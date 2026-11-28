@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.9
+
+- Restore the earlier live route and estimated coverage from the selected
+  robot's private checkpoint after a Home Assistant restart. Match the
+  active mission and floor revision and keep its fresh Roomba positions.
+
 ## 0.104.8
 
 - Expose **Emptying bin during mission** as a binary sensor on robots

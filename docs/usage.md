@@ -374,6 +374,12 @@ and applies to the selected robot. A running mission that began before
 recording was enabled is skipped. Home Assistant saves checkpoints while
 receiving positions and when the active route is cleared at mission end.
 
+If Home Assistant restarts during a recorded run, the live card recovers
+earlier route and coverage when Roomba sends a fresh position for the
+same mission and floor revision. The marker uses the new position and
+its reported expiry. A gap between the checkpoint and the new positions
+stays visible in the route.
+
 If the signed report has no readable mission map, the card can show a
 matching **Locally recorded route** on its base floor. **Estimated coverage**
 is reconstructed from observed vacuuming and mopping positions. The

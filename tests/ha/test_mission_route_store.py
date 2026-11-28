@@ -10,7 +10,11 @@ import pytest
 
 from custom_components.roomba_home.core.errors import ProtocolError
 from custom_components.roomba_home.core.live_maps import RoutePoint
-from custom_components.roomba_home.core.mission_routes import RouteCaptureKey, captured_geometry
+from custom_components.roomba_home.core.mission_routes import (
+    RouteCaptureKey,
+    captured_geometry,
+    checkpoint_prefix,
+)
 from custom_components.roomba_home.mission_route_store import (
     MissionRouteStore,
     async_remove_mission_routes,
@@ -24,6 +28,32 @@ FLOOR = ("map-floor", "reviewed-version")
 CAPTURE = RouteCaptureKey(STARTED, 22, FLOOR)
 EARLY = {1: RoutePoint(1, 1, 0), 2: RoutePoint(1.2, 1, 5)}
 LATE = {3: RoutePoint(1.4, 1, 5), 7: RoutePoint(4, 4, 4), 8: RoutePoint(4, 4.2, 6)}
+
+
+def test_live_restore_preserves_only_valid_samples_before_the_native_batch():
+    assert checkpoint_prefix([[1, 2, 3, 5], [4, 5, 6, 4]], 4) == ((1, RoutePoint(2, 3, 5)),)
+
+
+@pytest.mark.parametrize(
+    "samples",
+    [
+        None,
+        [[1, 2]],
+        [[True, 2, 3, 5]],
+        [[1, 2, 3, 5], [1, 2, 3, 5]],
+        [[1, float("inf"), 3, 5]],
+        [[1, 2, 3, True]],
+    ],
+)
+def test_live_restore_refuses_damaged_position_samples(samples):
+    with pytest.raises(ProtocolError):
+        checkpoint_prefix(samples, 10)
+
+
+def test_live_restore_refuses_overlong_checkpoint(monkeypatch):
+    monkeypatch.setattr("custom_components.roomba_home.core.mission_routes.MAX_SAMPLES", 1)
+    with pytest.raises(ProtocolError):
+        checkpoint_prefix([[1, 2, 3, 4], [2, 2, 3, 4]], 5)
 
 
 async def test_route_checkpoints_merge_and_reload_without_inventing_missing_positions(hass):
