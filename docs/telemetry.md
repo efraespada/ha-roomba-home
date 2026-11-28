@@ -69,6 +69,13 @@ continues at the active rate. Physical recharge and resume remains a
 separate test.
 [Max 700 recharge and resume](https://homesupport.irobot.com/articles/en_US/Knowledge/70501)
 
+**Emptying bin during mission** turns on when the robot reports a bin
+evacuation with its cleaning cycle still open. If Roomba switches to its
+generic `evac` cycle, Home Assistant requires the same mission number and
+start time previously seen while cleaning. An evacuation with no matching
+mission reads unknown. This sensor belongs to the robot with a compatible
+evacuation dock. [Automation example](usage.md#notify-when-the-bin-empties-during-a-mission)
+
 The most recent historical result includes `mode_statistics`, duration and
 area by mode, and whether the run began at the dock. Total duration, active
 duration, and per-mode readings measure different intervals.

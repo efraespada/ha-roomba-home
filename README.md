@@ -266,7 +266,7 @@ the map and last updated its revision. [Floor dates and automation example](docs
 
 1. Enable **Show saved floor plans and live room updates** in the integration
    options. This also creates the native floor plan image and live room sensors.
-2. Add `/roomba_home/roomba-home-map-card.js?v=0.104.7` as a **JavaScript module**
+2. Add `/roomba_home/roomba-home-map-card.js?v=0.104.8` as a **JavaScript module**
    in **Settings → Dashboards → Resources**. Set `v` to your installed version
    whenever you upgrade so the browser loads the updated card. Enable Advanced
    Mode in your user profile if Resources is hidden. [Home Assistant resource setup](https://contributors.home-assistant.io/frontend/custom-ui/resources/)
@@ -395,6 +395,7 @@ mode. [Side-by-side mopping trial](docs/validation.md#side-by-side-live-mopping)
   [Low-battery trial](docs/validation.md#charging-during-the-same-cleaning-mission)
 - **Emptying bin during mission** keeps the current route and destination
   progress visible when Roomba empties the bin in the middle of a run.
+  The robot's binary sensor of the same name can trigger automations.
   In a **Vacuum then mop** run, the room timer includes its earlier
   vacuuming when Roomba reports the completed pass and bin emptying.
   [Sequential cleaning trial](docs/validation.md#automatic-bin-emptying-between-cleaning-stages)

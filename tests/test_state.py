@@ -132,6 +132,36 @@ def test_automatic_emptying_requires_the_same_connected_cleaning_mission(mismatc
 
 
 @pytest.mark.parametrize(
+    ("phase", "cycle", "confirmed", "expected"),
+    [
+        ("evac", "evac", True, True),
+        ("evac", "evac", False, None),
+        ("evac", "clean", False, True),
+        ("evac", "none", False, False),
+        ("run", "clean", False, False),
+        (None, "clean", False, None),
+        ("evac", None, False, None),
+    ],
+)
+def test_mission_emptying_keeps_unconfirmed_dock_activity_unknown(
+    phase, cycle, confirmed, expected
+):
+    robot = RobotState(
+        "fixture",
+        "Robot",
+        "X185240",
+        True,
+        70,
+        phase,
+        cycle,
+        None,
+        0,
+        emptying_during_mission=confirmed,
+    )
+    assert robot.mission_bin_emptying is expected
+
+
+@pytest.mark.parametrize(
     "phase,cycle,error,expected",
     [
         ("padWash", "clean", 0, True),

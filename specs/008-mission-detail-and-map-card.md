@@ -130,7 +130,9 @@ trajectory contains observed positions and retains sequence gaps.
   `phase=evac`, `cycle=evac` and the mission number and start time match
   the previously tracked run. Keep the live subscription, route, coverage,
   and destination timing scoped to that mission while it empties.
-  Standalone bin emptying remains a dock operation.
+  Expose verified emptying during cleaning as a binary sensor on robots
+  with an evacuation dock. The sensor is unknown during an unassociated
+  `evac` cycle. Standalone bin emptying remains a dock operation.
   Omit missing readings and clear the summary at mission end or disconnect.
 - MAP-20: Offer pause, explicit resume, cancellation, and return from the
   floor plan to users with vacuum control permission. Bind the operation to

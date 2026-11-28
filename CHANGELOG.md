@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.104.8
+
+- Expose **Emptying bin during mission** as a binary sensor on robots
+  with a compatible dock, so automations can react to the verified phase.
+
 ## 0.104.7
 
 - Preserve the verified vacuuming time when a **Vacuum then mop** room
