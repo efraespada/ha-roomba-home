@@ -1947,7 +1947,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         active = any(
             state.activity in {"cleaning", "paused", "returning"}
             or state.mission_at_dock is True
-            or state.emptying_during_mission
+            or state.mission_bin_emptying is True
             or state.telemetry.get("evacuation_state") in {302, 304}
             or state.telemetry.get("refill_state") in {402, 403}
             or state.telemetry.get("pad_wash_state") in {602, 607}
