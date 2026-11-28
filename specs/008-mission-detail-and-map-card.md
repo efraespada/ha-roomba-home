@@ -165,10 +165,12 @@ trajectory contains observed positions and retains sequence gaps.
   show verified destination shapes. Original mission trajectories,
   hazards, and coverage require the mission archive.
 - MAP-26: Allow individual robots to opt in to private local recording
-  of live Roomba positions for future signed cleaning reports. Require
-  exact mission start, mission number, and floor correlation and show
-  saved positions only when the original mission archive is unavailable.
-  Preserve observed position gaps and label derived coverage as estimated.
+  of live Roomba positions. Require exact robot, mission start, mission
+  number, and floor revision to restore an active checkpoint after a
+  restart. Wait for a fresh position batch and keep native readings on
+  shared indices. For past missions, show the local capture when the
+  original mission archive is unavailable. Preserve observed position
+  gaps and label derived coverage as estimated.
 - MAP-27: If the report's archived geometry and requested base revision
   are unavailable, try an existing private map backup for one of the
   report's exact revisions. Validate the originating robot, file digest,
@@ -553,9 +555,11 @@ features, physical results, and open scenarios.
     re-enable it. Compare the current rooms to the signed targets and
     check that an earlier reply does not overwrite the new floor.
 17. Replay live samples for a recording-enabled robot with two activity
-    modes, duplicate indices, and a sequence gap. End the mission and
-    reopen the local store. Load the matching signed report without its
-    archive and verify the route, estimated coverage, and unchanged signed
+    modes, duplicate indices, and a sequence gap. Reopen the local store
+    during the same mission and verify that a fresh batch restores earlier
+    coverage and keeps the current marker. End the mission and load the
+    matching signed report without its archive. Verify the route,
+    estimated coverage, and unchanged signed
     outcome. Repeat with its archive present. Change the mission number,
     start, or floor and verify the recording is excluded. Disable or
     delete recording under control permission and verify other robots

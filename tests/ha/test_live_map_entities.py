@@ -17,14 +17,18 @@ from custom_components.roomba_home.core.errors import (
 )
 from custom_components.roomba_home.core.history import AreaResult, FloorCleaning, present_zones
 from custom_components.roomba_home.core.live_maps import (
+    MissionPath,
     MissionTimeline,
     Position,
     PositionBatch,
+    RoutePoint,
     position_batch,
 )
 from custom_components.roomba_home.core.live_route import raw_route_reference
 from custom_components.roomba_home.core.maps import CleaningRegion, PersistentMap, RegionKind
+from custom_components.roomba_home.core.mission_routes import RouteCaptureKey
 from custom_components.roomba_home.image import RoombaFloorPlan
+from custom_components.roomba_home.mission_route_store import MissionRouteStore
 
 MAP = PersistentMap(
     "map-a", "version.42", "Example floor", (CleaningRegion("room-a", RegionKind.ROOM, "Office"),)
@@ -605,6 +609,72 @@ async def test_stale_path_is_not_reassigned_to_a_new_mission_or_floor(
     assert await account.async_floor_plan(robot_id, other_version) is None
     await account._update_live_paths({robot_id: state}, {robot_id: [position]}, now)
     assert account.live_path(robot_id) is None
+    await account.async_close()
+
+
+@pytest.mark.parametrize("case", ["matching", "existing stream", "old revision", "damaged"])
+async def test_active_map_recovers_the_same_mission_checkpoint_after_restart(
+    hass, entry, robot_states, make_point_bundle, case
+):
+    hass.config_entries.async_update_entry(entry, options={CONF_SHOW_MAPS: True})
+    account = RoombaCoordinator(hass, entry)
+    now = datetime.now(UTC).replace(microsecond=0)
+    started = now - timedelta(minutes=1)
+    robot_id = "fixture-0"
+    floor = (MAP.map_id, MAP.version_id)
+    state = replace(
+        robot_states[robot_id],
+        phase="run",
+        cycle="clean",
+        mode=4,
+        telemetry={"mission_started": started, "mission_number": 23},
+    )
+    account.data = {robot_id: state}
+    account._maps = {robot_id: (MAP,)}
+    account._maps_available = {robot_id: True}
+    account.client.map_geometry = AsyncMock(return_value=make_point_bundle())
+    store = account._mission_routes
+    await store.async_settings(robot_id, enabled=True, now=started.timestamp() - 1)
+    key = RouteCaptureKey(started, 23, (MAP.map_id, "old") if case == "old revision" else floor)
+    await store.async_checkpoint(
+        robot_id,
+        key,
+        now.timestamp() - 30,
+        {1: RoutePoint(1, 1, 5), 2: RoutePoint(1.2, 1, 5), 4: RoutePoint(1.4, 1, 5)},
+    )
+    account._mission_routes = MissionRouteStore(hass, entry.entry_id)
+    lookup = (
+        AsyncMock(return_value={"points": [[1, 2]]})
+        if case == "damaged"
+        else AsyncMock(wraps=account._mission_routes.async_lookup)
+    )
+    account._mission_routes.async_lookup = lookup
+    stamp = int(now.timestamp())
+    earlier = PositionBatch(2, stamp - 1, stamp + 25, (Position(3, 2, 0, 4),))
+    fresh = PositionBatch(4, stamp, stamp + 30, (Position(3, 3, 0, 4),))
+    await account._update_live_paths(account.data, {}, now)
+    assert account.live_path(robot_id) is None
+    lookup.assert_not_awaited()
+    if case == "existing stream":
+        account._record_live_coverage(
+            robot_id, MissionPath(floor, started, earlier, ()), ((2, earlier.positions[0]),)
+        )
+    await account._update_live_paths(account.data, {robot_id: (earlier, fresh)}, now)
+    path = account.live_path(robot_id)
+    recovered = case in {"matching", "existing stream"}
+    assert path.latest is fresh
+    assert dict(path.points) == (
+        ({1: RoutePoint(1, 1, 5)} if recovered else {})
+        | {2: earlier.positions[0], 4: fresh.positions[0]}
+    )
+    rows = account.live_coverage_rows(robot_id, path)
+    assert {mask for runs in rows.values() for _, _, mask in runs} == ({1, 2} if recovered else {2})
+    await account._update_live_paths(account.data, {}, now + timedelta(seconds=1))
+    lookup.assert_awaited_once_with(robot_id, started, 23, floor, None)
+    ended = replace(state, phase="charge", cycle="none")
+    await account._update_live_paths({robot_id: ended}, {}, now + timedelta(seconds=2))
+    assert account.live_path(robot_id) is None
+    assert account.live_coverage_rows(robot_id, path) == {}
     await account.async_close()
 
 
