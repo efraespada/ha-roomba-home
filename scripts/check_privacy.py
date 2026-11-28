@@ -137,6 +137,9 @@ REVIEWED_BINARY_ASSETS = {
     "docs/screenshots/roomba-room-time-during-recharge.jpg": (
         "92e552e2965202daf3f1649798c7ed8148601cb732399cd3d60a9297ef00b226"
     ),
+    "docs/screenshots/roomba-sequential-room-time.jpg": (
+        "19146e89170669e4dcd205341832a937f28a4f1ffed2c4bddf2a1860782817b7"
+    ),
 }
 PATTERNS = {
     "private-key": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
