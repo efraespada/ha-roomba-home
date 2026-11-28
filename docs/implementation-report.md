@@ -83,12 +83,14 @@ images that omit home geometry and device identifiers.
   furniture run, then returned the robot to its dock. An unfiltered
   Roomba history read confirmed the canceled report and exact target.
   [Household mission control evidence](validation.md#reviewed-mission-controls)
+- The installed card preserves verified room cleaning time when Roomba
+  returns to recharge during a mission. [Active-recharge verification](validation.md#charging-during-the-same-cleaning-mission)
 
 ## Open verification
 
-Physical verification still includes automatic recharge and resume, the
-physical effect of remaining regional settings, and the conditions that
-trigger dock emptying at a selected area threshold. The Max 700 Combo's
+Physical verification still includes automatic resumption after a recharge,
+the effect of remaining regional settings, and the conditions that trigger
+dock emptying at a selected area threshold. The Max 700 Combo's
 full-floor recovery and device provisioning workflows require separate
 vendor verification. The physical spot command triggered by the robot's
 button and the app's map-based point command have separate contracts.

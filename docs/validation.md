@@ -28,6 +28,11 @@ recovered the original mission and charging stage. The room row showed
 **115:56 cleaning** on two reads 47 seconds apart, with no active countdown.
 [Reduced evidence](evidence/2026-11-28-active-recharge.json)
 
+Intermittent connectivity left a gap between the active charging phase
+and the next recorded terminal state. A matching signed history report
+was unavailable at the verification check. Automatic resumption and the
+completed report's recharge statistics remain open.
+
 ![Charging during the same mission in the installed card](screenshots/roomba-charging-during-mission.jpg)
 ![The installed card keeping the room's cleaning time during recharge](screenshots/roomba-room-time-during-recharge.jpg)
 
