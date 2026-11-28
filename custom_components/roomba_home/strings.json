@@ -512,6 +512,9 @@
       "mission_at_dock": {
         "name": "Docked during cleaning"
       },
+      "mission_bin_emptying": {
+        "name": "Emptying bin during mission"
+      },
       "mapping": {
         "name": "Mapping in progress"
       },

@@ -76,6 +76,14 @@ class RobotState:
         return self.cycle in CLEANING_CYCLES or self.emptying_during_mission
 
     @property
+    def mission_bin_emptying(self) -> bool | None:
+        if self.phase not in PHASES or self.cycle not in CYCLES:
+            return None
+        if self.phase == self.cycle == "evac" and not self.emptying_during_mission:
+            return None
+        return self.phase == "evac" and self.cleaning_mission_open
+
+    @property
     def live_mission_start(self) -> datetime | None:
         if (
             self.connected is True
@@ -83,7 +91,7 @@ class RobotState:
             and (
                 self.activity in {"cleaning", "paused", "returning"}
                 or self.mission_at_dock is True
-                or self.emptying_during_mission
+                or self.mission_bin_emptying is True
             )
         ):
             return self.telemetry.get("mission_started")

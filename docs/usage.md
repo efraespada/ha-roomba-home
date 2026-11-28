@@ -127,6 +127,25 @@ emptying, refill, mop wash, and mop dry errors have separate labels.
 Open **Robot help** to check linked articles for recognized current codes.
 [Installed live trial](validation.md#household-live-coverage-and-active-errors)
 
+#### Notify when the bin empties during a mission
+
+Use the robot's **Emptying bin during mission** binary sensor to react to
+a confirmed evacuation during cleaning. Replace the example entity ID
+with the one on your robot device.
+
+```yaml
+alias: Notify when the attic Roomba empties its bin mid-mission
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.attic_roomba_emptying_bin_during_mission
+    to: "on"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: "Roomba is emptying its bin"
+      message: "The attic Roomba still has a cleaning mission open."
+```
+
 ### Control the current mission
 
 Use **Pause mission** above the floor plan while Roomba is cleaning, and

@@ -56,6 +56,8 @@ def binary_candidates(state):
         yield "maintenance_required", RoombaMetricBinary
     if state.capabilities.dock.recognized is True:
         yield "dock_problem", RoombaMetricBinary
+        if state.capabilities.dock.evacuation is True:
+            yield "mission_bin_emptying", RoombaMetricBinary
         if state.capabilities.dock.refill is True or state.capabilities.dock.wash is True:
             yield "dock_clean_water", RoombaMetricBinary
         codes = observations(state)
@@ -114,6 +116,8 @@ class RoombaMetricBinary(RoombaEntity, BinarySensorEntity):
             return self.robot.preparing_mop
         if self.key == "mission_at_dock":
             return self.robot.mission_at_dock
+        if self.key == "mission_bin_emptying":
+            return self.robot.mission_bin_emptying
         if self.key == "mapping":
             return self.robot.mapping
         if self.key in PHASE_PROBLEMS:

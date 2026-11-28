@@ -115,6 +115,34 @@ async def test_dock_telemetry_can_discover_its_parent_before_vacuum_setup(
     assert sensor.device_info.parent_device_id == parent.id
 
 
+async def test_mission_bin_emptying_can_trigger_automations(hass, entry, account):
+    registry = entity_registry.async_get(hass)
+    sensor = entity_id(hass, entry, "mission_bin_emptying", "binary_sensor")
+    assert registry.async_get(sensor).device_id == registry.async_get("vacuum.robot_0").device_id
+    assert hass.states.get(sensor).state == "off"
+    assert (
+        registry.async_get_entity_id(
+            "binary_sensor", DOMAIN, f"{entry.unique_id}_fixture-1_mission_bin_emptying"
+        )
+        is None
+    )
+    running = replace(
+        account.data["fixture-0"],
+        phase="run",
+        cycle="clean",
+        telemetry=HEALTHY | {"mission_started": datetime.now(UTC), "mission_number": 13},
+    )
+    emptying = replace(running, phase="evac", cycle="evac")
+    for state, expected in (
+        (emptying, "unknown"),
+        (emptying.with_mission_context(running), "on"),
+        (running, "off"),
+        (replace(running, connected=False), "unavailable"),
+    ):
+        account.async_set_updated_data({**account.data, state.robot_id: state})
+        assert hass.states.get(sensor).state == expected
+
+
 async def test_wash_button_is_available_during_drying(hass, entry, account):
     robot = account.data["fixture-0"]
     account.async_set_updated_data(
