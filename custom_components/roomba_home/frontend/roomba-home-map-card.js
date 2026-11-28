@@ -43,6 +43,7 @@ const ROBOT_ACTIVITY = {
   returning: "Returning to dock", error: "Needs attention", mapping: "Mapping",
 };
 const CHARGING_DURING_MISSION = "Charging during mission";
+const EMPTYING_DURING_MISSION = "Emptying bin during mission";
 const DOCK_ACTIVITY = {
   wash_mop: "Washing mop and tray", dry_mop: "Drying mop",
   empty_bin: "Emptying bin", refill_tank: "Refilling tank",
@@ -4010,9 +4011,14 @@ class RoombaHomeMapCard extends HTMLElement {
     const status = overview?.robot_status;
     const reported = [];
     if (status?.connected === true) {
-      reported.push(overview.current_mission?.charging_at_dock === true
-        ? CHARGING_DURING_MISSION : (ROBOT_ACTIVITY[status.activity] ?? "Connected"));
+      const mission = overview.current_mission;
+      const emptyingDuringMission = mission?.phase === "evac";
+      let activity = ROBOT_ACTIVITY[status.activity] ?? "Connected";
+      if (mission?.charging_at_dock === true) activity = CHARGING_DURING_MISSION;
+      if (emptyingDuringMission) activity = EMPTYING_DURING_MISSION;
+      reported.push(activity);
       for (const [action, label] of Object.entries(DOCK_ACTIVITY)) {
+        if (emptyingDuringMission && action === "empty_bin") continue;
         if (overview.dock_controls?.[action]?.active === true) reported.push(label);
       }
       if (Number.isInteger(status.battery_pct)) reported.push(`Battery ${status.battery_pct}%`);
@@ -4051,7 +4057,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const view = this.$("current-mission");
     const phaseLabels = { charge: "At dock", hmUsrDock: "Returning to dock", hmUsrChrg: "Returning to dock",
       hmPostMsn: "Returning to dock", hmMidMsn: "Returning to dock", padWash: "Washing mop", refill: "Refilling tank",
-      evac: "Emptying bin", padDry: "Drying mop", mapupd: "Updating map" };
+      evac: EMPTYING_DURING_MISSION, padDry: "Drying mop", mapupd: "Updating map" };
     const activityLabels = { cleaning: "Cleaning", returning: "Returning to dock", docked: "At dock",
       paused: "Paused", error: "Needs attention" };
     const phase = mission?.charging_at_dock === true

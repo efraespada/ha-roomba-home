@@ -406,6 +406,20 @@ def test_history_detects_finished_missions_without_assuming_missing_state(
     assert ended_mission_start(None, after) is None
 
 
+def test_history_refreshes_when_a_verified_emptying_is_the_last_open_phase(account):
+    state = account.data["fixture-0"]
+    cleaning = replace(
+        state,
+        phase="run",
+        cycle="clean",
+        telemetry={"mission_started": MARK, "mission_number": 7},
+    )
+    emptying = replace(cleaning, phase="evac", cycle="evac")
+    ended = replace(emptying, phase="charge", cycle="none")
+    assert ended_mission_start(emptying.with_mission_context(cleaning), ended) == MARK
+    assert ended_mission_start(emptying, ended) is None
+
+
 async def test_finished_mission_refreshes_only_that_robot_and_retries_once(account):
     key = "fixture-0"
     state = account.data[key]

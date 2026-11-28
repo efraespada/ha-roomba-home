@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.6
+
+- Show **Emptying bin during mission** when a bin emptying matches a
+  previously observed cleaning mission. Keep that mission's live route,
+  coverage, and destination progress available as cleaning continues.
+
 ## 0.104.5
 
 - Keep the verified cleaning time of a directed room while Roomba recharges

@@ -36,7 +36,6 @@ from .core.restriction_edits import EDITABLE_RESTRICTIONS
 from .core.room_edits import MAX_ROOM_NAME_LENGTH, ROOM_TYPES
 from .core.routine_presets import routine_presets, supports_routine_presets
 from .core.state import RobotState
-from .core.telemetry import CLEANING_CYCLES
 from .core.zone_edits import zone_corners
 from .entity import entity_unique_id
 from .vacuum import RoombaVacuum
@@ -46,7 +45,7 @@ IDENTIFIER = vol.All(str, vol.Length(min=1, max=128))
 
 
 def current_mission(state: RobotState, now: datetime) -> dict | None:
-    if state.connected is not True or state.cycle not in CLEANING_CYCLES:
+    if state.connected is not True or not state.cleaning_mission_open:
         return None
     return {
         "activity": state.activity,

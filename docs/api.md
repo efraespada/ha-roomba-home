@@ -324,9 +324,12 @@ and current activity appear on the verified floor.
 ### Current mission readout
 
 The authenticated `roomba_home/floor_plan` response includes optional
-`current_mission` for the selected robot. It is null when Roomba reports
-no active cleaning cycle or when the device disconnects. The projection
-uses the same current-state shadow as the vacuum and sensors.
+`current_mission` for the selected robot. It uses the same current-state
+shadow as the vacuum and sensors. When Roomba reports `phase` and `cycle`
+as `evac`, the summary and live map remain scoped to the prior cleaning
+mission if the robot is still connected and both `nMssn` and `mssnStrtTm`
+match. A disconnected robot, a standalone dock operation, or an ended
+cleaning mission yields `current_mission: null`.
 
 | Field | Source |
 | --- | --- |

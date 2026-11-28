@@ -8,7 +8,7 @@ from homeassistant.components.image import async_get_image
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry
 
-from custom_components.roomba_home.const import CONF_SHOW_MAPS, DOMAIN
+from custom_components.roomba_home.const import ACTIVE_POLL_SECONDS, CONF_SHOW_MAPS, DOMAIN
 from custom_components.roomba_home.coordinator import RoombaCoordinator
 from custom_components.roomba_home.core.errors import (
     AuthenticationError,
@@ -383,24 +383,14 @@ async def test_live_frames_flow_through_normal_account_refresh(
         },
         int(now.timestamp()),
     )
+    mission_status = {"phase": "run", "cycle": "clean", "mssnStrtTm": start, "nMssn": 19}
     valid_documents = [
         ShadowReply(robot_id, "rw-constatus", True, {"state": {"reported": {"connectedv2": 1}}}),
         ShadowReply(
             robot_id,
             "ro-currentstate",
             True,
-            {
-                "state": {
-                    "reported": {
-                        "cleanMissionStatus": {
-                            "phase": "run",
-                            "cycle": "clean",
-                            "mssnStrtTm": start,
-                            "nMssn": 19,
-                        }
-                    }
-                }
-            },
+            {"state": {"reported": {"cleanMissionStatus": mission_status}}},
         ),
     ]
 
@@ -417,19 +407,20 @@ async def test_live_frames_flow_through_normal_account_refresh(
         if live_topics:
             assert live_topics == {topic: robot_id}
             assert raw_routes == {}
-            positions[robot_id] = [position]
-            assert timeline_requests == {robot_id: 19}
-            timelines[robot_id] = MissionTimeline(
-                19,
-                now,
-                "start",
-                (room,),
-                (room,),
-                (zone,),
-                (zone,),
-                stage_started_at=now - timedelta(seconds=1),
-                localized_maps=frozenset({MAP.map_id}) if extra_floor else frozenset(),
-            )
+            if timeline_requests is not None:
+                assert timeline_requests == {robot_id: 19}
+                positions[robot_id] = [position]
+                timelines[robot_id] = MissionTimeline(
+                    19,
+                    now,
+                    "start",
+                    (room,),
+                    (room,),
+                    (zone,),
+                    (zone,),
+                    stage_started_at=now - timedelta(seconds=1),
+                    localized_maps=frozenset({MAP.map_id}) if extra_floor else frozenset(),
+                )
             return valid_documents
         return []
 
@@ -438,6 +429,24 @@ async def test_live_frames_flow_through_normal_account_refresh(
         return_value=Mock(read=read),
     ):
         state = (await account._read_account_state())[robot_id]
+        initial_path = account._live_paths[robot_id]
+        initial_watch = account._map_watch(state)
+        account.data = {robot_id: state}
+        mission_status.update(phase="evac", cycle="evac")
+        for _ in range(2):
+            emptying = (await account._read_account_state())[robot_id]
+            assert emptying.emptying_during_mission
+            assert emptying.telemetry["live_timeline_stage"] == "start"
+            assert account._live_paths[robot_id] == initial_path
+            assert account._map_watch(emptying) == initial_watch
+            assert account.update_interval == timedelta(seconds=ACTIVE_POLL_SECONDS)
+            account.data = {robot_id: emptying}
+        mission_status.update(phase="run", cycle="clean", operatingMode=4)
+        resumed = (await account._read_account_state())[robot_id]
+        assert resumed.mode == 4 and not resumed.emptying_during_mission
+        assert resumed.telemetry["live_timeline_stage"] == "start"
+        assert account._map_watch(resumed) == initial_watch
+        assert account._live_paths[robot_id] == initial_path
     assert state.telemetry["current_room"] == "Office"
     assert account.live_floor(state) == MAP
     assert state.telemetry["live_timeline_rooms"][0]["room"] == "Office"

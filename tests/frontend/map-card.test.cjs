@@ -4201,6 +4201,19 @@ test("mission header shows reported totals and phase without a destination plan"
   assert.equal(card.$("robot-status").textContent, "Charging during mission · Battery 14%");
   assert.deepEqual(rows(), [["Phase", "Charging during mission"], ["Mode", "Vacuum"],
     ["Time since start", "2:00"], ["Reported area", "3.8 m²"]]);
+  const emptying = {
+    robot_status: { connected: true, battery_pct: 98 },
+    dock_controls: { empty_bin: { active: true } },
+  };
+  card.updateRobotOverview({ ...emptying,
+    current_mission: { ...current, phase: "evac", activity: null, mode: null, elapsed_seconds: 88 },
+  });
+  assert.equal(card.$("robot-status").textContent, "Emptying bin during mission · Battery 98%");
+  assert.deepEqual(rows(), [["Phase", "Emptying bin during mission"],
+    ["Time since start", "1:28"], ["Reported area", "0 m²"]]);
+  card.updateRobotOverview(emptying);
+  assert.equal(card.$("robot-status").textContent, "Connected · Emptying bin · Battery 98%");
+  assert.equal(panel.hidden, true);
   card.renderCurrentMission({ phase: "charge", activity: "error", error_code: 48 });
   assert.deepEqual(rows(), [["Phase", "At dock"]]);
   card.renderCurrentMission({ activity: "error" });
