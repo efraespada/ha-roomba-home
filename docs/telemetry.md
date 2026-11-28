@@ -192,52 +192,59 @@ The **Device problems** entity emits:
 | `problem_changed` | The same source goes to another active code |
 | `problem_cleared` | That origin explicitly indicates a normal state |
 
-His attributes are `source`, `code`, `previous_code`, `reason` and the baseline
-`problem_codes`. To repeat the same code doesn't generate another event. The base line
-remains with recharges so as to avoid re-announcing errors that have been activated.
-Simultaneous changes from different backgrounds generate separate events.
+Event attributes include `source`, `code`, `previous_code`, `reason`, and
+the current `problem_codes`. Reloading restores the baseline. A repeated
+reading of the same code leaves the event unchanged. Independent source
+changes produce separate events.
 
-On the tab **Base** Section 3 **challenges of the dock** emits the faults of emptying,
-filling up and washing them with their common code or maintenance. The entity **Device
-problems** of the robot retains its complete set. In an automation only for the base, use
-your entity. Each component resolves its alert with a status of their own table.
+Use **Dock problems** on the linked dock for automations about dock
+components and maintenance. **Device problems** on the robot includes
+its complete set of observed sources. Each component clears when a valid
+reading for that component reports a normal state.
 
-Each alert identifies the origin. The equipment has independent sensors for mission error,
-jamming and loading problem. The error sensor keeps its numerical value and adds an
-attribute `meaning` for the active code.
+Robot sensors expose the mission error, stuck status, and charging
+problem separately. The error sensor preserves the provider's numeric
+code and supplies its known `meaning`.
 
-| Origin | Information and effect on orders |
+| Source | Information and effect on controls |
 | --- | --- |
-| `connection` | The remote robot keeps previous warnings and prevents sending orders. |
-| `mission` | Codes such as clicked brush or wheel, navigation and battery with a map mop while an error prevents them from starting to re-cleanup. |
-| `firmware` | The SDK identifies installation malfunctions, WiFi and packages at `rw-software.deploymentState`. The sensor indicates the phase of downloading and installation. The orders check the current readiness and misconduct. |
-| `readiness`, `readiness_conditions` | The production code and list `condNotReady` can block the start. |
-| `stuck`, `charging_problem` | The phases of the SDK indicate shortcut or load failure, even with no mission code. |
-| `bin_missing`, `bin_full` | The explicit absence blocks vacuum and emptying. The full sign generates a alert The robot's status of preparation determines if it can start. |
-| `dock` | Common errors such as communications, drains or overloaded tray. A common malfunction or an currently occurring update block the mopping and start of manual operations of the dock. |
-| `refill`, `pad_wash` | Insufficient water, absent tanks or tracks-- pump and actuator. If the water system indicates a malfunction, start or resume with mopping are blocked. |
-| `evacuation`, `pad_dry` | Absence or full bag, obstruction and drying engine with other malfunctions per component. A separate defect prevents them from starting that operation |
-| `part_<part code>` | The counter points to maintenance. Robot production and active malfunctions govern the start of a mission |
+| `connection` | A reported disconnection blocks device actions and preserves previous fault observations. |
+| `mission` | The robot reports brush, wheel, navigation, battery, pad, and other mission faults. Device readiness guards applicable starts and resumes. |
+| `firmware` | `rw-software.deploymentState` reports update stages and installation or download failures. |
+| `readiness`, `readiness_conditions` | The readiness code and `condNotReady` list can block a start. |
+| `stuck`, `charging_problem` | Dedicated robot phases report these problems independently of the mission error code. |
+| `bin_missing`, `bin_full` | A reported missing bin blocks vacuuming and emptying. A full bin raises an alert. |
+| `dock` | Common dock failures and software updates affect wet cleaning and supported dock controls. |
+| `refill`, `pad_wash` | Water, tank, pump, and wash faults affect wet cleaning and the corresponding dock operations. |
+| `evacuation`, `pad_dry` | The operation's own fault can block emptying or drying. |
+| `part_<part code>` | The usage counter indicates maintenance. Mission guards use the robot's current readiness and problems. |
 
-To `readiness_conditions`, `code` and `previous_code` count the active conditions. The code of origin are at `condition_codes` and `previous_condition_codes`. Any change of the set generates alert, even if it remains as big. For jamming, loading and storage the value `1` indicates that a sign is activated. Unknown numeric codes are preserved for diagnosis. The table of iRobot helps to identify causes and check components. [Roomba Max's official error table 700](https://homesupport.irobot.com/articles/en_US/Knowledge/10502)
+For `readiness_conditions`, `code` and `previous_code` count the active
+conditions. The corresponding identifiers are in `condition_codes` and
+`previous_condition_codes`. Changing the set produces an event, including
+when the total is unchanged. For the stuck, charging problem, and bin
+flags, `1` indicates an active condition. Unknown numeric error codes
+remain available for diagnosis. [Roomba Max 700 error list](https://homesupport.irobot.com/articles/en_US/Knowledge/10502)
 
-If the robot reports code 1026 as an error of mission, the attribute `meaning` indicates `mop_stuck`. If the mission reports a code from its table of the dock, as 451 or 670, keeps his source `mission` with documented meaning. [Code 1026 at Max 700](https://homesupport.irobot.com/articles/en_US/Knowledge/10527) · [Max firmware notes 700](https://homesupport.irobot.com/articles/en_US/Knowledge/70550)
+Mission code `1026` is labeled `mop_stuck`. Dock-related codes such as
+`451` or `670` retain the `mission` source when reported there.
+[Max 700 code 1026](https://homesupport.irobot.com/articles/en_US/Knowledge/10527) ·
+[Max 700 firmware notes](https://homesupport.irobot.com/articles/en_US/Knowledge/70550)
 
-Connectivity uses states 0 and 1 of `rw-constatus.connectedv2` as defined by the SDK. If
-that data lacks or brings an unknown value, use the boolean `connected` while present. A
-reading malfunction keeps the above warnings.
+Connectivity uses valid `rw-constatus.connectedv2` values `0` and `1`,
+then falls back to the valid boolean `connected`. An unavailable read
+preserves the previous problem baseline.
 
-The child blockade is shown as an adjustment. iRobot confirms that it applies to the physical buttons and allows you continue using app controls. [Children's and pets' blockade](https://homesupport.irobot.com/articles/en_US/Knowledge/64000)
+**Child and pet lock** controls the robot's physical buttons. App controls
+remain available. [iRobot child and pet lock guide](https://homesupport.irobot.com/articles/en_US/Knowledge/64000)
 
-Consultation may omit short mistakes between two readings. A clear or optional malfunction
-does not remove the base line from an earlier problem. If the source of consumables remains
-missing, an added sensor does not declare that everything is healthy. No physical
-malfunctions have been caused: error transitions are tested with synthetic data at the
-official HA Harness.
+Polling can miss brief transitions. Missing optional data leaves any
+previous problem in place until the corresponding source reports a
+valid resolution. Synthetic Home Assistant tests exercise fault codes
+and event transitions.
 
-No warnings are sent to mobile phones, mail or other services automatically. The following
-optional automation shows and removes warnings **Local** in HA. Replace the generic entity
-with an event of your robots:
+This automation shows and dismisses local Home Assistant notifications.
+Use the problem event entity associated with your robot or dock.
 
 ```yaml
 alias: Local Roomba problem alerts

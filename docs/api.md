@@ -1,9 +1,9 @@
 # Observed Roomba Home API
 
-Observation date: 2026-11-23. Android App `com.irobot.home.prime`, version 3.4.1. That
-document describes traffic and evidence of this version, but not a public API guaranteed by
-iRobot. The client and account values are obtained as they run, with examples omitting their
-value.
+The initial capture was made on 2026-11-23 with Roomba Home Android 3.4.1
+(`com.irobot.home.prime`). This reference describes the observed cloud
+contract and links the available validation evidence. Example routes omit
+account and session values.
 
 ## Authentication
 
@@ -56,14 +56,14 @@ error and configuration reports a connection failure.
 
 ## Verified HTTP reads
 
-They are all `GET` signed. The parameters reproduce only when they have been observed and
-their private values stay out of the repository
+The client signs these `GET` requests against the discovered authenticated
+deployment. The table lists observed parameters. Examples use placeholders.
 
 | Route | Parameters observed | Purpose |
 | --- | --- | --- |
 | `/v1/user/associations/robots` | `include_passwords` | Associated inventory |
 | `/v1/user/households` | — | Households |
-| `/v1/households/{id}/settings` | — | Home adjustments |
+| `/v1/households/{id}/settings` | — | Household settings |
 | `/v1/households/{id}/settings/schedule` | — | Household schedules |
 | `/v1/user/favorites` | `app_edition` | Favorites |
 | `/v1/user/timeline` | `include_robots`, `details_type_filter`, `limit`, `show_all`, `app_version` | General app activity. Captured Android responses contained `HKC` events with `eCommerce` details. Cleaning history uses the per-robot mission endpoint. |
@@ -749,7 +749,7 @@ the directed cleaning command for the active revision.
 
 ## MQTT of modern models
 
-The app sets up `wss://{mqttAts}/mqtt` at the port 443 with these header:
+The app connects to `wss://{mqttAts}/mqtt` on port 443 with the following headers.
 
 | Header | `connection_tokens` |
 | --- | --- |
@@ -757,49 +757,60 @@ The app sets up `wss://{mqttAts}/mqtt` at the port 443 with these header:
 | `x-amz-customauthorizer-name` | `iot_authorizer_name` |
 | `x-amz-customauthorizer-signature` | `iot_signature` |
 
-Each token provides its `client_id` and his list `devices`. The evidence was given by two groups of his association. The prefixes are solved by the `svcDeplId` of each robot and should not be assumed to belong as currently deployed. Subscriptions are sent in lots of up to eight, as per [AWS IoT's share](https://docs.aws.amazon.com/general/latest/gr/iot-core.html).
+Each token carries a `client_id` and a `devices` list. Resolve each robot's
+topic prefix from its `svcDeplId`. The reader subscribes in batches of at
+most eight filters. [AWS IoT quotas](https://docs.aws.amazon.com/general/latest/gr/iot-core.html)
 
-Reading: To be published at `{iotTopics}/things/{robot_id}/shadow/name/{shadow}/get` and
-listen to his sufixes `/accepted` and `/rejected`. A `get` demand status stored in the
-cloud: **doesn't itself prove that the robot's connected or recent data**. The state of
-connectivity is consulted separately.
+Subscribe to `/accepted` and `/rejected` for the selected named shadow
+before publishing `{iotTopics}/things/{robot_id}/shadow/name/{shadow}/get`.
+Correlate each reply with the request's `clientToken`. The shadow contains
+stored cloud state. Use `rw-constatus` for reported robot connectivity.
 
-| Shadow | Data observed | Retirement of initial evidence |
+| Shadow | Data observed | Initial verification |
 | --- | --- | --- |
-| `ro-currentstate` | Batteries, mission and base | 3 accepted |
-| `rw-settings` | Vacuuming, moisture and washing. | 3 accepted |
+| `ro-currentstate` | Battery, mission, and dock state | 3 accepted |
+| `rw-settings` | Cleaning and dock settings | 3 accepted |
 | `ro-services` | Optional functions | 3 accepted |
-| `rw-software` | Version and update | 3 accepted |
+| `rw-software` | Installed versions and software status | 3 accepted |
 | `ro-configinfo` | Hardware and private fields | 3 accepted |
-| `ro-stats` | Accountants and errors | 3 accepted |
-| `rw-schedule` | Programming | 3 accepted |
+| `ro-stats` | Usage counters and errors | 3 accepted |
+| `rw-schedule` | Schedules | 3 accepted |
 | `rw-constatus` | `connected` and `connectedv2` | 3 accepted |
-| `ro-sensor` | Not available in these models | 3 Rejected 404 |
+| `ro-sensor` | Unavailable on the tested robots | 3 correlated rejections with code 404 |
 
-The SDK plays `connectedv2=0` as disconnected and `connectedv2=1` as connected. The integration prioritizes these values and uses `connected` as backrest when the code cannot be interpreted. The three robots have been caught and reported `connected=true` and `connectedv2=1`. [Standard evidence](evidence/2026-11-23-dock-diagnostics.json)
+`connectedv2=0` means disconnected and `connectedv2=1` means connected.
+The integration uses the boolean `connected` when the integer reading is
+missing or invalid. The provider timestamp comes from the same selected
+field. [Connectivity evidence](evidence/2026-11-23-dock-diagnostics.json)
 
-The prefix `rw-` does not allow them to write these data. The reader MqttShadowReader only
-publishes reading applications `get` with `retain=False`. The name-less classic state does
-not contain all information about modern models.
+For state reads, `MqttShadowReader` publishes `get` with `retain=False`.
+Typed settings and commands use separate validated operations. Eligible
+live polls can also request the current mission timeline using a
+correlated nonce. A separately authorized subscription receives positions
+between those polls. [MQTT specification](../specs/002-mqtt-state.md)
 
-The integration consults status and connection with fast cadency. Adjustments, software and statistics have a range of five minutes. The responses MQTT accepted before the deadline are applied by robot. The status and base error code was contrasted with models from the official SDK. The [inventory](telemetry.md) document fields, units and problem events.
+The integration reads fast state and connectivity separately from
+five-minute settings, software, statistics, and schedule observations.
+Accepted MQTT replies are scoped by robot. [Fields, units, and faults](telemetry.md)
 
 ## Verified commands
 
-It's published with QoS 1 and `retain=False` in `{irbtTopics}/things/{robot_id}/cmd` solving
-the robot prefix. The body includes `command`, `time` in seconds and `initiator=rmtApp`. In
-0.1.0 and 0.2.0, `start` adds `params.operatingMode=2`, vacuuming. The branch 0.3.0
-serializes a tipized profile validated by capabilities. The dedicated missions add the map,
-version and regions verified at today's reading.
+The command sender publishes with QoS 1 and `retain=False` to the robot's
+resolved `{irbtTopics}/things/{robot_id}/cmd`. The body includes `command`,
+`time` in seconds, and `initiator=rmtApp`. A regular vacuum start uses
+`params.operatingMode=2`. The current profile can select other supported
+modes. Directed missions include the validated map ID, revision, and
+destinations.
 
-| Order | Reported actual cycle result |
+| Command | Initial physical observation |
 | --- | --- |
-| `start` | `run / clean` Mode 2 and 5,5 s |
-| `pause` | `stop / clean` after 210 Test s |
-| `stop` | `stop / none`, mission cancelled |
-| `dock` | `hmUsrDock / dock` and after `charge / none` |
+| `start` | `run / clean`, mode 2 |
+| `pause` | `stop / clean` with the same mission open |
+| `stop` | `stop / none`, mission canceled |
+| `dock` | `hmUsrDock / dock`, followed by `charge / none` |
 
-The cycle ended at the dock with no misstatement. The normalised sequence is at [public evidence without identities](evidence/2026-11-23-control.json). The start and final status were also contrasted with an emulator's app.
+The initial trial ended at the dock. Start and final state were also
+compared with Roomba Home in the emulator. [Reduced evidence](evidence/2026-11-23-control.json)
 
 `MqttCommandSender` returns a transport receipt with
 `physical_result=unconfirmed`. The Home Assistant coordinator checks the
