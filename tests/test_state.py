@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -81,6 +82,53 @@ def test_manual_mop_wash_is_docked_but_not_ready_to_start(
 def test_mission_at_dock_uses_only_known_phase_cycle_and_error(phase, cycle, error, expected):
     robot = RobotState("fixture", "Robot", "X185240", True, 50, phase, cycle, 2, error)
     assert robot.mission_at_dock is expected
+
+
+@pytest.mark.parametrize(
+    "mismatch",
+    [
+        None,
+        "first",
+        "robot",
+        "connection",
+        "prior_connection",
+        "manual",
+        "fault",
+        "phase",
+        "cycle",
+        "start",
+        "number",
+        "missing_start",
+        "missing_number",
+    ],
+)
+def test_automatic_emptying_requires_the_same_connected_cleaning_mission(mismatch):
+    started = datetime(2026, 1, 1, tzinfo=UTC)
+    telemetry = {"mission_started": started, "mission_number": 42}
+    cleaning = RobotState("fixture", "Robot", "X185240", True, 50, "run", "clean", 2, 0, telemetry)
+    emptying = replace(cleaning, phase="evac", cycle="evac", mode=None)
+    previous = {
+        "first": None,
+        "robot": replace(cleaning, robot_id="other"),
+        "prior_connection": replace(cleaning, connected=False),
+        "manual": replace(cleaning, phase="charge", cycle="none"),
+        "fault": replace(cleaning, phase="stuck", error=48),
+    }.get(mismatch, cleaning)
+    fields = {
+        "connection": {"connected": None},
+        "phase": {"phase": "stop"},
+        "cycle": {"cycle": "none"},
+        "start": {"telemetry": telemetry | {"mission_started": started + timedelta(seconds=1)}},
+        "number": {"telemetry": telemetry | {"mission_number": 43}},
+        "missing_start": {"telemetry": {"mission_number": 42}},
+        "missing_number": {"telemetry": {"mission_started": started}},
+    }.get(mismatch, {})
+    observed = replace(emptying, **fields).with_mission_context(previous)
+    assert observed.cleaning_mission_open is (mismatch is None)
+    assert observed.live_mission_start == (started if mismatch is None else None)
+    assert observed.mission_at_dock is False
+    assert not observed.confirms("start")
+    assert emptying.with_mission_context(observed).emptying_during_mission is (mismatch is None)
 
 
 @pytest.mark.parametrize(

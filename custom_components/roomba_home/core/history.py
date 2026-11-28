@@ -20,7 +20,7 @@ from .mission_plan import (
 from .mission_time import MissionTiming, reported_interruptions, with_destination_elapsed
 from .point_maps import Polygon
 from .state import RobotState
-from .telemetry import CLEANING_CYCLES, at, convert, integer, number
+from .telemetry import at, convert, integer, number
 
 OUTCOMES = {"ok": "completed", "cncl": "cancelled", "inc": "incomplete", "stuck": "stuck"}
 DEFAULT_HISTORY_DAYS = 10
@@ -351,7 +351,7 @@ def ended_mission_start(previous: RobotState | None, current: RobotState) -> dat
         return None
     earlier = previous.telemetry.get("mission_started")
     latest = current.telemetry.get("mission_started")
-    if previous.cycle in CLEANING_CYCLES and isinstance(earlier, datetime):
+    if previous.cleaning_mission_open and isinstance(earlier, datetime):
         return earlier
     if isinstance(latest, datetime) and (not isinstance(earlier, datetime) or latest > earlier):
         return latest

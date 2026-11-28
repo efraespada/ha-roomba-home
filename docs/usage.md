@@ -93,6 +93,12 @@ for automations. If the live timeline identifies one open room and the
 completed trip to the dock, that room keeps its verified cleaning time.
 The cleaning estimate is hidden during this charging phase.
 
+In a **Vacuum then mop** run, the card can show **Emptying bin during
+mission** between the two stages. When the reported mission number and
+start time still match the active run, the map retains its route and
+destination progress. When the dock empties the bin on its own, the robot
+status shows the separate dock activity.
+
 This automation creates a local notification when the robot begins charging
 in an open cleaning mission. Replace the entity ID with the binary sensor
 on your robot device.

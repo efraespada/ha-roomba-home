@@ -1,5 +1,18 @@
 # Roomba Home validation
 
+## Automatic bin emptying between cleaning stages
+
+A native **Vacuum then mop** run on a Max 700 Combo reported vacuuming,
+then `evac` in both the phase and cycle fields, then mopping. The signed
+Roomba readings kept the same mission number and start across the three
+states. The robot transitioned to mopping without another command.
+
+Home Assistant regression tests replay this sequence through the account
+refresh and authenticated floor-plan response. They check that the route,
+destination plan, and timing stay associated with the same mission. The
+card displays **Emptying bin during mission** once in the status line and
+in the current mission readout. Standalone bin emptying uses the dock label.
+
 ## Charging during the same cleaning mission
 
 A two-pass vacuum run reached 10% battery after almost two hours of

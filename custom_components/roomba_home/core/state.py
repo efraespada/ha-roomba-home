@@ -1,6 +1,8 @@
 """Pure state projection: retain unknown values and separate connectivity facts."""
 
-from dataclasses import dataclass, field
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from .capabilities import DeviceCapabilities
@@ -33,6 +35,7 @@ class RobotState:
     observed_at: datetime | None = None
     capabilities: DeviceCapabilities = field(default_factory=DeviceCapabilities)
     reported_name: str | None = None
+    emptying_during_mission: bool = False
 
     @property
     def ready(self) -> bool | None:
@@ -67,6 +70,44 @@ class RobotState:
         if self.phase not in PHASES or self.cycle not in CYCLES:
             return None
         return self.activity == "docked" and self.cycle in CLEANING_CYCLES
+
+    @property
+    def cleaning_mission_open(self) -> bool:
+        return self.cycle in CLEANING_CYCLES or self.emptying_during_mission
+
+    @property
+    def live_mission_start(self) -> datetime | None:
+        if (
+            self.connected is True
+            and self.cleaning_mission_open
+            and (
+                self.activity in {"cleaning", "paused", "returning"}
+                or self.mission_at_dock is True
+                or self.emptying_during_mission
+            )
+        ):
+            return self.telemetry.get("mission_started")
+        return None
+
+    def with_mission_context(self, previous: RobotState | None) -> RobotState:
+        """Keep a confirmed cleaning mission open through a matching bin evacuation."""
+        if (
+            self.connected is not True
+            or (self.phase, self.cycle) != ("evac", "evac")
+            or previous is None
+            or previous.robot_id != self.robot_id
+        ):
+            return self
+        started = self.telemetry.get("mission_started")
+        number = self.telemetry.get("mission_number")
+        if (
+            started is not None
+            and number is not None
+            and previous.live_mission_start == started
+            and previous.telemetry.get("mission_number") == number
+        ):
+            return replace(self, emptying_during_mission=True)
+        return self
 
     @property
     def preparing_mop(self) -> bool | None:
