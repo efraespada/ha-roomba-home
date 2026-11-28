@@ -101,7 +101,7 @@ from .core.map_snapshots import capture_snapshot, read_snapshot, with_backup_pro
 from .core.maps import SAVED_ZONE_IDS, AreaTarget, CleaningRegion, RegionKind, resolve_segments
 from .core.mission_map import read_backed_up_floor, read_mission_map, read_requested_floor
 from .core.mission_plan import present_mission_plan
-from .core.mission_routes import RouteCaptureKey, captured_geometry
+from .core.mission_routes import RouteCaptureKey, captured_geometry, checkpoint_prefix
 from .core.mission_time import (
     RoomTiming,
     estimate_durations,
@@ -194,6 +194,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         self._live_floor_pins = {}
         self._live_coverage = {}
         self._mission_routes = mission_route_store(hass, entry.entry_id)
+        self._live_checkpoint_reads = {}
         self._live_obstacles = {}
         self._stream_route_references = {}
         self._live_stream = LiveMapStream(
@@ -1235,6 +1236,37 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         except OSError, ProtocolError:
             _LOGGER.debug("Local Roomba mission route checkpoint failed")
 
+    async def _restore_live_checkpoint(self, state, path):
+        number = integer(state.telemetry.get("mission_number"))
+        if number is None:
+            return path
+        robot_id = state.robot_id
+        key = RouteCaptureKey(path.started, number, path.map_version)
+        if self._live_checkpoint_reads.get(robot_id) == key:
+            return path
+        self._live_checkpoint_reads[robot_id] = key
+        try:
+            capture = await self._mission_routes.async_lookup(
+                robot_id, key.started, key.number, key.floor, None
+            )
+            if capture is None:
+                return path
+            points = await self._executor(checkpoint_prefix, capture["points"], path.latest.index)
+        except KeyError, OSError, ProtocolError, TypeError:
+            _LOGGER.debug("Local Roomba live route checkpoint unavailable")
+            return path
+        observed = {index for index, _ in path.points}
+        points = tuple((index, point) for index, point in points if index not in observed)
+        for batch in batched(points, 64, strict=False):
+            scope, coverage = self._live_coverage.get(robot_id, (None, None))
+            if scope == (path.started, path.map_version):
+                batch = tuple(
+                    (index, point) for index, point in batch if index not in coverage.samples()
+                )
+            self._record_live_coverage(robot_id, path, batch)
+            await asyncio.sleep(0)
+        return replace(path, points=points).merge(path)
+
     def live_point(self, robot_id, now):
         state = (self.data or {}).get(robot_id)
         if state is None:
@@ -1587,6 +1619,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
                 path = None
             if floor is None:
                 self._live_coverage.pop(key, None)
+                self._live_checkpoint_reads.pop(key, None)
                 self._live_obstacles.pop(key, None)
                 self._live_route_attempts.pop(key, None)
                 self._stream_route_references.pop(key, None)
@@ -1613,6 +1646,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             ):
                 reference = streamed_reference
             path = await self._recover_live_route(key, path, reference, now)
+            path = await self._restore_live_checkpoint(state, path)
             live = self._live_paths.get(key)
             if live is not None and (live.started, live.map_version) == (started, version):
                 path = path.merge(live)
@@ -3018,6 +3052,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             self._live_paths.clear()
             self._live_floor_pins.clear()
             self._live_coverage.clear()
+            self._live_checkpoint_reads.clear()
             self._live_obstacles.clear()
             self._stream_route_references.clear()
             self._live_route_attempts.clear()

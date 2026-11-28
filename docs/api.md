@@ -710,6 +710,13 @@ confirmed live scope change. Repeated checkpoints merge point indices.
 Clearing the history while recording also moves the eligibility threshold
 to the time of deletion.
 
+The live floor plan can restore the exact active checkpoint once a fresh
+position batch confirms the same robot, mission start, mission number,
+and floor revision. It reads validated saved indices before that batch
+once per live scope. Native samples take precedence on shared indices.
+The saved prefix contributes to route and estimated coverage while the
+marker continues to use fresh Roomba positions and their expiry.
+
 An available mission archive takes precedence. Otherwise, the signed
 report must match the capture's exact mission start and number. An
 explicit requested revision must match the captured revision, and a

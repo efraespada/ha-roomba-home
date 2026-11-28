@@ -3,8 +3,10 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from .errors import ProtocolError
 from .live_coverage import CELL_SIZE, MAX_SAMPLES, LiveCoverage
 from .live_maps import RoutePoint
+from .telemetry import integer
 
 MAX_LOCAL_ROUTES = 12
 ROUTE_CHECKPOINT_SECONDS = 60
@@ -27,6 +29,29 @@ def merge_samples(previous, current):
     for index, point in current.items():
         points[index] = [index, point.x, point.y, point.modes]
     return [points[index] for index in sorted(points)[-MAX_SAMPLES:]]
+
+
+def checkpoint_prefix(samples, before: int) -> tuple[tuple[int, RoutePoint], ...]:
+    """Read the validated portion that precedes a fresh native position batch."""
+    if not isinstance(samples, list) or len(samples) > MAX_SAMPLES:
+        raise ProtocolError("The local mission route is damaged.")
+    points = []
+    previous = -1
+    for sample in samples:
+        if not isinstance(sample, list) or len(sample) != 4:
+            raise ProtocolError("The local mission route is damaged.")
+        index, x, y, mode = sample
+        if (
+            integer(index) is None
+            or index <= previous
+            or not all(type(value) in (int, float) and -1e9 <= value <= 1e9 for value in (x, y))
+            or integer(mode) is None
+        ):
+            raise ProtocolError("The local mission route is damaged.")
+        if index < before:
+            points.append((index, RoutePoint(x, y, mode)))
+        previous = index
+    return tuple(points)
 
 
 def captured_geometry(samples):
