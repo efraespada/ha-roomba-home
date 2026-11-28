@@ -264,5 +264,6 @@ def test_reported_interruptions_use_only_completed_known_downtime():
             {"type": "pause", "ts": [], "ets": 110},
             {"type": "pause", "ts": 100, "ets": 150},
             {"type": "padWash", "ts": 200, "ets": 250},
+            {"type": "evac", "ts": 300, "ets": 315},
         ]
-    ) == ((100, 150), (200, 250))
+    ) == ((100, 150), (200, 250), (300, 315))

@@ -15,7 +15,7 @@ PENDING = {"pending", "traveling"}
 RESOLVED = {"finished", "skipped"}
 COUNTDOWN_STAGES = {"start", "reloc", "travel", "room", "pause"}
 ACTIVE_AREA_STAGES = {"room", "zone"}
-INTERRUPTIONS = ("pause", "charge", "padWash")
+INTERRUPTIONS = ("pause", "charge", "padWash", "evac")
 
 type Interval = tuple[int, int]
 

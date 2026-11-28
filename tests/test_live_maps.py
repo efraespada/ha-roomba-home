@@ -173,6 +173,77 @@ def test_room_visit_needs_a_completed_dock_trip_before_charging():
         assert mission_timeline(raw | overrides, 12, 8, NOW).timing.areas == ()
 
 
+@pytest.mark.parametrize(
+    "variant",
+    [
+        None,
+        "mode",
+        "pass",
+        "emptying",
+        "incomplete_emptying",
+        "checkpoint_status",
+        "checkpoint_pass",
+        "checkpoint_duration",
+        "checkpoint_after_emptying",
+        "other_room",
+    ],
+)
+def test_sequential_room_retains_a_completed_pass_before_bin_emptying(variant):
+    started = NOW - 600
+
+    def room(offset, revision, pass_count, **values):
+        return {
+            "type": "room",
+            "ts": started + offset,
+            "room": {
+                "p2mapId": MAP.map_id,
+                "p2mapvId": revision,
+                "rid": "room-a",
+                "passCount": pass_count,
+            }
+            | values,
+        }
+
+    checkpoint_stamp = 350 if variant == "checkpoint_after_emptying" else 150
+    checkpoint = room(
+        checkpoint_stamp,
+        "internal-checkpoint",
+        0 if variant == "checkpoint_pass" else 1,
+        rid="other-room" if variant == "other_room" else "room-a",
+        status=2 if variant == "checkpoint_status" else 1,
+    ) | {"ets": started + checkpoint_stamp}
+    if variant == "checkpoint_duration":
+        checkpoint["ets"] -= 1
+    emptying = {"type": "evac", "ts": started + 300}
+    if variant != "incomplete_emptying":
+        emptying["ets"] = started + 325
+    completed = [checkpoint] if variant == "emptying" else [checkpoint, emptying]
+    command = POINT_COMMAND | {
+        "command": "start",
+        "params": {"operatingMode": 2 if variant == "mode" else 512},
+        "regions": [{"type": "rid", "region_id": "room-a"}],
+    }
+    report = mission_timeline(
+        {
+            "timelineRequestId": 12,
+            "nMssn": 8,
+            "cmd": command,
+            "event": [room(10, "vacuum", 0), room(450, "mop", 2 if variant == "pass" else 1)],
+            "finEvents": completed,
+        },
+        12,
+        8,
+        NOW,
+    )
+    assert len(report.timing.areas) == (2 if variant is None else 1)
+    assert report.timing.elapsed(
+        report.plan,
+        datetime.fromtimestamp(started, UTC),
+        datetime.fromtimestamp(NOW, UTC),
+        (report.running_room(report.stage_started_at), NOW),
+    ) == ((290,) if variant is None else (150,))
+
+
 def test_live_floor_can_use_a_whole_floor_request_without_a_directed_plan():
     raw = {
         "timelineRequestId": 12,
