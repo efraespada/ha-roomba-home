@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from itertools import pairwise
 
+from .cleaning import CleaningMode
 from .errors import ProtocolError
 from .furniture_targets import furniture_links
 from .maps import PersistentMap, RegionKind, map_identifier
@@ -17,7 +18,7 @@ from .mission_plan import (
     mission_plan,
     present_mission_plan,
 )
-from .mission_time import MissionTiming, reported_interruptions, with_destination_elapsed
+from .mission_time import Interval, MissionTiming, reported_interruptions, with_destination_elapsed
 from .point_maps import Polygon
 from .state import RobotState
 from .telemetry import at, convert, integer, number
@@ -176,9 +177,15 @@ def _correlate_zones(results: tuple[AreaResult, ...], command: object) -> tuple[
 
 
 def _room_visit_intervals(
-    active_events: object, finished_events: list, plan: MissionPlan, charge_started: int | None
+    active_events: object,
+    finished_events: list,
+    plan: MissionPlan,
+    charge_started: int | None,
+    completed_rooms: tuple[AreaResult, ...],
 ) -> Iterable[AreaResult]:
-    declared = {("room", item.identity) for item in plan.destinations if item.kind == "room"}
+    declared = {
+        ("room", item.identity): item.mode for item in plan.destinations if item.kind == "room"
+    }
     entries = {}
     open_targets = set()
     for area in _area_events(active_events, "room", "rid"):
@@ -188,21 +195,61 @@ def _room_visit_intervals(
             if key in declared:
                 entries.setdefault(key, {})[area.timestamp] = area
     departures = sorted(reported_interruptions(finished_events, stages=("travel", "reloc")))
-    for visits in entries.values():
+    emptyings = reported_interruptions(finished_events, stages=("evac",))
+    for target, visits in entries.items():
         stamps = sorted(visits)
         for entered, reentered in pairwise(stamps):
-            departure = next(
+            ended = next(
                 (start for start, end in departures if entered < start <= end <= reentered), None
             )
-            if departure is not None:
+            if ended is None and declared[target] is CleaningMode.VACUUM_THEN_MOP:
+                ended = _pass_end_before_emptying(
+                    plan, visits[entered], visits[reentered], completed_rooms, emptyings
+                )
+            if ended is not None:
                 # A later entrance alone cannot tell us when the earlier work stopped.
-                yield replace(visits[entered], ended_at=departure)
+                yield replace(visits[entered], ended_at=ended)
         if charge_started is not None and len(open_targets) == 1:
             entered = stamps[-1]
             if (
                 departure := _room_departure_for_charge(finished_events, entered, charge_started)
             ) is not None:
                 yield replace(visits[entered], ended_at=departure)
+
+
+def _pass_end_before_emptying(
+    plan: MissionPlan,
+    first_visit: AreaResult,
+    next_visit: AreaResult,
+    completed_rooms: tuple[AreaResult, ...],
+    emptyings: tuple[Interval, ...],
+) -> int | None:
+    """Bound earlier work by a matched completed-pass checkpoint."""
+    if (first_visit.pass_count, next_visit.pass_count) != (0, 1):
+        return None
+    emptying = min(
+        (
+            start
+            for start, end in emptyings
+            if first_visit.timestamp < start < end <= next_visit.timestamp
+        ),
+        default=None,
+    )
+    if emptying is None:
+        return None
+    target = destination_key(plan, first_visit)
+    return max(
+        (
+            room.timestamp
+            for room in completed_rooms
+            if room.status == 1
+            and room.pass_count == next_visit.pass_count
+            and room.ended_at == room.timestamp
+            and first_visit.timestamp < room.timestamp <= emptying
+            and destination_key(plan, room) == target
+        ),
+        default=None,
+    )
 
 
 def _room_departure_for_charge(events: list, entered: int, charge_started: int) -> int | None:
@@ -238,7 +285,7 @@ def mission_timing(
     rooms = tuple(_area_events(events, "room", "rid"))
     zones = _correlate_zones(tuple(_area_events(events, "zone", "zid")), command)
     if plan is not None:
-        rooms += tuple(_room_visit_intervals(active_events, events, plan, charge_started))
+        rooms += tuple(_room_visit_intervals(active_events, events, plan, charge_started, rooms))
     return MissionTiming((*rooms, *zones), reported_interruptions(events))
 
 

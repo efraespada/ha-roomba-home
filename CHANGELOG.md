@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.7
+
+- Preserve the verified vacuuming time when a **Vacuum then mop** room
+  resumes after the dock empties the bin. Use the completed pass marker
+  and exclude the reported emptying interval from destination time.
+
 ## 0.104.6
 
 - Show **Emptying bin during mission** when a bin emptying matches a

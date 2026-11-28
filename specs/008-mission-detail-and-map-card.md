@@ -268,8 +268,11 @@ room or zone stage with one matching destination. Hide this time during a
 pause or travel and when the start time is missing or out of scope.
 Use the complete correlated area sequence for the destination's elapsed
 cleaning time. Merge overlapping area intervals and exclude overlapping
-recorded pauses, recharge, and pad washes. Freeze an open area at the
-pause timestamp and recover earlier passes when a viewer joins late.
+recorded pauses, recharge, pad washes, and bin emptying. Freeze an open
+area at the pause timestamp and recover earlier passes when a viewer joins
+late. In a vacuum-then-mop room, accept an earlier completed pass marker
+as the end of its open interval when a completed bin emptying separates
+that pass from the same room's next reported entry.
 Use elapsed cleaning time for the directed-room countdown when available.
 Archived plans sum closed intervals from the same mission.
 Count distinct saved-zone pass indexes from completion events that
