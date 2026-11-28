@@ -131,7 +131,6 @@ from .core.schedules import next_schedule_start, once_weekday
 from .core.settings_protocol import DEVICE_CONFIGURATION_SETTINGS, RobotSetting
 from .core.state import RobotState, project_state
 from .core.telemetry import (
-    CLEANING_CYCLES,
     DETAIL_SHADOWS,
     FAST_SHADOWS,
     RESETTABLE_PARTS,
@@ -1257,7 +1256,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         if plan is None:
             return None
         stage = self._estimate_stage(state, report)
-        started = self._live_mission(state)
+        started = state.live_mission_start
         stage_started = self._stage_started_during_mission(report, started, now)
         report = self._with_room_timing(state.robot_id, started, report)
         plan = self._plan_with_elapsed(plan, report, state, started, stage_started, now)
@@ -1308,23 +1307,10 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             return replace(report, room_timing=timing)
         return report
 
-    @staticmethod
-    def _live_mission(state):
-        if (
-            state.connected is True
-            and state.cycle in CLEANING_CYCLES
-            and (
-                state.activity in {"cleaning", "paused", "returning"}
-                or state.mission_at_dock is True
-            )
-        ):
-            return state.telemetry.get("mission_started")
-        return None
-
     async def _live_topics(self, session):
         topics = {}
         for key, state in (self.data or {}).items():
-            started = self._live_mission(state)
+            started = state.live_mission_start
             if not started or key not in session.raw["robots"] or not self.maps_for_robot(key):
                 self._live_announcements.pop(key, None)
                 continue
@@ -1360,7 +1346,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         for key in topics:
             state = self.data[key]
             number = state.telemetry.get("mission_number")
-            started = self._live_mission(state)
+            started = state.live_mission_start
             previous, due = self._timeline_due.get(key, (None, 0))
             scheduled = previous != started or now >= due
             transition = self._timeline_transitions.pop(key, None)
@@ -1372,7 +1358,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
 
     async def _timeline_metrics(self, state, report, now):
         key = state.robot_id
-        started = self._live_mission(state)
+        started = state.live_mission_start
         number = state.telemetry.get("mission_number")
         if not started:
             self._live_timelines.pop(key, None)
@@ -1394,7 +1380,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             (stage_started is None or awaiting_update)
             and previous is not None
             and (previous.phase, state.phase) in {("run", "stop"), ("stop", "run")}
-            and self._live_mission(previous) == started
+            and previous.live_mission_start == started
             and previous.telemetry.get("mission_number") == number
         ):
             # Request once on the next normal MQTT poll for this verified phase change.
@@ -1505,7 +1491,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         started, report = self._live_timelines.get(state.robot_id, (None, None))
         if (
             report is not None
-            and started == self._live_mission(state)
+            and started == state.live_mission_start
             and report.mission_number == state.telemetry.get("mission_number")
             and (now is None or (now - report.observed_at).total_seconds() <= TIMELINE_MAX_AGE)
         ):
@@ -1587,7 +1573,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
     async def _update_live_paths(self, robots, positions, now, raw_routes=None):
         raw_routes = raw_routes or {}
         for key, state in robots.items():
-            started = self._live_mission(state)
+            started = state.live_mission_start
             if started is None:
                 self._live_floor_pins.pop(key, None)
             floor = self.live_floor(state)
@@ -1654,7 +1640,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
 
     def live_floor(self, state):
         robot_id = state.robot_id
-        started = self._live_mission(state)
+        started = state.live_mission_start
         if started is None or not self._maps_available.get(robot_id):
             return None
         generation, pinned = self._live_floor_pins.get(robot_id, (None, None))
@@ -1667,7 +1653,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
     def _map_watch(self, state):
         if not self.show_maps or (floor := self.live_floor(state)) is None:
             return None
-        return MapWatch(state.robot_id, self._live_mission(state), (floor.map_id, floor.version_id))
+        return MapWatch(state.robot_id, state.live_mission_start, (floor.map_id, floor.version_id))
 
     @callback
     def _receive_live_map_sample(self, watch, sample):
@@ -1896,6 +1882,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
                 {**self._details.get(robot_id, {}), **live},
             )
             previous = (self.data or {}).get(robot_id)
+            state = state.with_mission_context(previous)
             last_observed = previous.observed_at if previous else None
             if (
                 state.capabilities.docking is None
@@ -1960,6 +1947,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         active = any(
             state.activity in {"cleaning", "paused", "returning"}
             or state.mission_at_dock is True
+            or state.emptying_during_mission
             or state.telemetry.get("evacuation_state") in {302, 304}
             or state.telemetry.get("refill_state") in {402, 403}
             or state.telemetry.get("pad_wash_state") in {602, 607}

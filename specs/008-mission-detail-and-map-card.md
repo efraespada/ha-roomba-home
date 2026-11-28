@@ -126,6 +126,11 @@ trajectory contains observed positions and retains sequence gaps.
   summary available without a saved floor or a correlated destination plan.
   Show **Charging during mission** in the mission phase and robot status
   when the same reported condition turns on **Docked with active cleaning**.
+  Show **Emptying bin during mission** for the same connected robot when
+  `phase=evac`, `cycle=evac` and the mission number and start time match
+  the previously tracked run. Keep the live subscription, route, coverage,
+  and destination timing scoped to that mission while it empties.
+  Standalone bin emptying remains a dock operation.
   Omit missing readings and clear the summary at mission end or disconnect.
 - MAP-20: Offer pause, explicit resume, cancellation, and return from the
   floor plan to users with vacuum control permission. Bind the operation to
@@ -478,7 +483,7 @@ restart before operating the two authorized robots.
 | Check | Required evidence |
 |---|---|
 | Room parsing | Duplicates, unknown codes, zero values, units, and exact map revision |
-| Live data | Retained, invalid, expired, unmatched, late, and bounded messages. Verify travel, vacuuming, mopping, and simultaneous activity against the same mission's archive. |
+| Live data | Retained, invalid, expired, unmatched, late, and bounded messages. Verify travel, vacuuming, mopping, and simultaneous activity against the same mission's archive. Exercise route and destination retention through matched bin emptying and reject standalone or unmatched emptying. |
 | Dashboard | Click and keyboard selection, bulk room selection, furniture footprint and outline, ordered confirmation, zoom, exclusions, and stale maps |
 | 3D view | Optional layer decoding, wall gaps, supported map detection, camera alignment, furniture visibility, and flat editing |
 | Household | Complete sequential cycle, saved zone with matching history, and automatic recharge and resume |
@@ -499,6 +504,8 @@ features, physical results, and open scenarios.
 2. Observe fresh positions and active mission detail with expiry and no cross-mission carryover.
 3. Start a confirmed room selection and observe provider state. Reject unknown, excluded, or stale choices.
 4. Observe vacuuming, mopping, the same mission identity, and a final outcome.
+   If the robot empties the bin in between, verify that the card reports
+   the dock operation and keeps the same live route and destination plan.
 5. Observe a saved-zone mission with the matching history destination and return.
 6. Observe a low-battery return, charging, and automatic resumption of the
    same mission. Match the mission number and start time across the three
