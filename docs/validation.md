@@ -13,6 +13,14 @@ destination plan, and timing stay associated with the same mission. The
 card displays **Emptying bin during mission** once in the status line and
 in the current mission readout. Standalone bin emptying uses the dock label.
 
+The same physical run's timeline contained two entries into the room,
+a completed pass marker, and the completed emptying between the two passes.
+The early room entry had no closing timestamp. The timing calculation now
+uses the matching pass marker as the verified end of the earlier interval
+and excludes the completed dock emptying from overlapping cleaning time.
+Regression tests cover an unmatched room, open emptying, a different mode,
+and inconsistent pass numbers and timestamps.
+
 ## Charging during the same cleaning mission
 
 A two-pass vacuum run reached 10% battery after almost two hours of
