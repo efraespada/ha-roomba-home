@@ -96,6 +96,8 @@ isolated rollback, 0.1.0 restored the original twelve entities. Reinstalling
 | 0.104.4 | The installed card recovered the same running mission after a restart. Its corrected two-pass countdown matched Roomba Home. [Validation](validation.md#earlier-room-visits-during-a-two-pass-clean) |
 | 0.104.5 | Core configuration check and restart passed during a recharge. The card recovered the same open mission and kept 115:56 of room cleaning time across two reads. [Validation](validation.md#charging-during-the-same-cleaning-mission) |
 | 0.104.6 and 0.104.7 | Both upgrades passed the Core configuration check and restart. The three robots and their docks remained registered. The same active run recovered its live route, and 0.104.7 included the earlier vacuuming in the destination timer. [Validation](validation.md#automatic-bin-emptying-between-cleaning-stages) |
+| 0.104.8 | The integrated devices remained registered after restart. Three robot entities exposed **Emptying bin during mission**. The selected robot showed the sensor off during a live mopping stage. [Sensor and automation](usage.md#notify-when-the-bin-empties-during-a-mission) |
+| 0.104.9 | The configuration check and restart passed. Home Assistant retained three robots, three docks, and 555 entities. The running mission recovered its position stream and drew live estimated coverage. [Live route recording](usage.md#local-route-recording) |
 
 ## Troubleshooting
 

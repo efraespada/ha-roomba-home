@@ -751,164 +751,130 @@
   current-room sensor, and the last live position timestamp.
 - Use English for repository documentation and integration strings.
 
-## 0.10.0 - destination and result of last mission
+## 0.10.0
 
-- The sensor **Last recorded mission destination** shows the target type and, where
-  available with number of regions.
-- When you complete a cleanup, check that robot's history to update the result and error
-  code. If the mission doesn't come up yet, it's retrying once before returning to its usual
-  range.
+- Add **Last recorded mission destination** with a target type and the
+  reported count of requested regions.
+- Refresh the selected robot's history when its mission ends. Retry once
+  when the finished report takes time to appear.
 
-## 0.9.0 - Exits, carpets and automatic emptying
+## 0.9.0
 
-- The switches **Two passes** and **Carpet boost Default** Reforms the values saved by a
-  robot.
-- **Area for automatic emptying** allows to tipple the threshold at device of the dock When
-  the robot and base are supported by surface adjustment.
+- Change the robot's saved **Two passes** and **Carpet boost** defaults.
+- Set the **Area for automatic emptying** on a compatible dock.
 
-## 0.8.0 - preset
+## 0.8.0
 
-- **Suction power** allows to change the level stored in a robot. The check checks the
-  confirmation reading and keeps next cleanup preference set at Home Assistant.
+- Change the robot's saved **Suction power** and confirm the value with
+  a fresh read. Keep the Home Assistant next-cleaning preference separate.
 
-## 0.7.0 — vacuuming by point
+## 0.7.0
 
-- The action **Vacuum a map point** leads the robot to a relative position within an inner
-  room. Valids the active version and exclusion zones before issuing an order.
+- Add **Vacuum a map point**. Convert a point within a room to Roomba map
+  coordinates and verify the current revision and exclusions before start.
+- Identify point cleaning in the **Last recorded mission command** sensor
+  and expose the associated capability in diagnostics.
 
-- The record distinguishes the order of last cleanup, including that directed at a point on
-  his map. The diagnoses reflect the tiptooling capacity that a robot announces.
+## 0.6.1
 
-## 0.6.1 - diagnoses of the dock
+- Add a dock problem event to the dock device. Confirm recovery with the
+  affected component's status and expose its reported error and meaning.
+- Recognize mop jams and additional dock faults.
+- Read connectivity from `connectedv2` with the earlier boolean as fallback.
 
-- The device of the dock includes its own event entity.
-- Each component confirms the resolution of a decision with its own status. Reported
-  incompatible components are outside health calculation
-- The bug sensors show their code and meaning. Documented mission errors include the mop
-  jammed and advertised of the dock.
-- Connectivity prioritizes `connectedv2` and preserves earlier boolean as backrest when code
-  missing or unknown.
+## 0.6.0
 
-## 0.6.0 - adjustments of mopping of the robot
+- Add persistent **Default mop wetness** and **Default SmartScrub** controls.
+  Confirm their writes with a fresh robot read and preserve the local
+  next-cleaning controls.
+- Scope cleaning estimates by destination kind and identifier. A room and a
+  saved zone can have independent estimates even when they share an ID.
 
-- Configure entities **Default mop** and **SmartScrub Default** They read and put up with
-  the values that have been preserved by a robot. The writing is confirmed with a later
-  reading.
-- The next cleanup controls preserve their local identifiers and overlays.
-- A room's estimate remains associated with its type and identifier. One saved zone with the
-  same identifier remains without an estimate until his own reading exists.
+## 0.5.0
 
-## 0.5.0 - high and retirement
+- Create and remove weekly schedules for an active map. Set the mode and
+  preferences per area. A new schedule starts disabled.
+- Verify schedule creation and deletion by reading back the schedule list.
+  A repeated identical creation returns the existing disabled schedule.
+- Verify this behavior on Home Assistant Green with six devices and
+  431 registered entities.
 
-- actions to create weekly schedules from an active map with a mode and preferences by
-  region, as well how we withdraw the chosen schedule.
-- The new schedule remains disabled. Integration confirms release and retirement with a
-  later reading. Repeat an identical release returns the existing deactivated schedule.
-- The domestic installation preserved all 6 devices and 431 entities. Two identical
-  applications for discharge returned the same schedule disabled.
+## 0.4.1
 
-## 0.4.1 - timings and mission origin
+- Enable or disable weekly schedules while keeping their time and routine.
+  Verify the change by reading back the schedule.
+- Expose current and last recorded mission origin. A physical scheduled
+  start reported a cloud origin.
+- Preserve the recorded `stuck` outcome and terminal error after the robot
+  returns to the dock. Verify this behavior and schedule toggling on the
+  installed integration with 431 entities.
 
-- Action to activate or deactivate a weekly schedule while maintaining its start and
-  routine. A later reading confirms the change
-- Separate sensors for the origin of his mission and its last registered assignment. A
-  schedule's physical evidence published `cloud`
-- The track record remains `stuck` and the last reported error code at end of mission. It
-  was checked with a navigation block
-- The domestic installation shown 431 entities and confirmed the activation or deactivation
-  of a time schedule with historic error after his return.
+## 0.4.0
 
-## 0.4.0 - weekly cleaning hours
+- List editable weekly cleaning schedules and change the local start time
+  while retaining the saved cleaning command and enabled state.
+- Verify the selected robot's schedule before saving, then read back the
+  updated schedule. Test the change on Home Assistant Green.
 
-- Home Assistant actions to check weekly editable hours and change their local time, while
-  maintaining the robot's command of cleanliness with its activation status.
-- The editing relays the schedule associated with his robot before saving and requires later
-  confirmation. The issue was checked from the domestic installation with a time-frame
-  disabled and its withdrawal tested.
+## 0.3.1
 
-## 0.3.1 - status correction during manual washing
+- Keep the vacuum docked during a verified manual mop wash in an inactive
+  robot cycle. Guard cleaning starts until the manual wash clears.
+- Verify the installed integration with three robots, three docks, and
+  425 entities.
 
-- When the base confirms a manual washing mop and the robot report an inactive soil cycle,
-  entity `vacuum` preserves status At the dock.
-- The start of a mission remains blocked while that washing is confirmed.
-- Reported domestic update with three robots, 3 bases and 425 entities.
+## 0.3.0 — local release, 2026-11-23
 
-## 0.3.0 - local version, 2026-11-23
+- Add a capability-scoped cleaning mode and per-robot next-cleaning
+  preferences for suction, wetness, SmartScrub, two passes, and carpet
+  boost. Reset the local profile from a button.
+- Resume a paused mission through the vacuum's standard start action.
+  Confirm starts with the reported mode and account for mop preparation.
+- Discover capabilities through one shared session. Use independent
+  cadences for maps and mission history and keep previously known data
+  across partial reads and retry delays.
+- Expose last mission activity, pause, recharge, and per-mode statistics.
+  Identify a cleaning cycle that is still open at the dock.
+- List local and cloud schedules and calculate the next weekly cloud start
+  in the robot's time zone.
+- Add Home Assistant area selection and regional cleaning preferences.
+  Keep area associations through map read failures and verify the active
+  map before sending a directed command.
+- Serialize commands per robot and allow confirmation across different
+  robots without bypassing the cloud retry window.
+- Expose problem codes by source and group dock controls, consumables,
+  and diagnostics on the dock child device.
+- Distinguish successful empty history or schedule results from failed
+  reads. Validate consumable responses and expose room cleaning estimates.
+- Verify physical vacuuming, mopping, pause, cancellation, return, and dock
+  operations on Home Assistant Green. Verify a two-room command and
+  preserve three robot and three dock devices and 415 entities after
+  restarting. Require full statement and branch coverage.
 
-- Mode select for next cleaning, limited by announced capacity.
-- Power, moisture SmartScrub Two passing and carpet boost as local preferences.
-- Robot persistency and button to remove overlays without moving the robot.
-- Cases of use and independent semantic ports with HA MQTT.
-- To start with a paused mission, she requested to resume his existing assignment.
-- Confirmation by mode, phase of preparation mop and update adjustments after start.
-- Alert and preparations mop and delayed confirmation at the start of his clearance phase.
-- Tests of mopping and simultaneous mode at authorized robot with pause, cancellation or
-  confirmed base.
-- Required cover of complete component: 100% judgements and branches.
-- Central capacity discovery and device co-ordination with shared session.
-- Reading of active maps and history with separate cadences or private summaries.
-- The activity, pause and recharge times have been emptied with statistics by way of the
-  last mission. Robot indicator with an active cleaning cycle.
-- Local and family programs with counts independent weekly schedules.
-- Next weekly start of Roomba Home computed with the robot's time zone.
-- Targeted vacuuming and re-establishment directly verified on the robot.
-- Standard HA areas, actions with regional adjustments and basic monitoring by capacity.
-- Exponential recovery after reading malfunctions. A response MQTT absent preserves the
-  other robot's readings and previous mark of an affected device.
-- Retirement of orders by robot, concurrent confirmations between robots and shared readings
-  that respect the retest period.
-- Proof by source diagnosis for jammings, loads and production conditions with documented
-  motif to known mission codes.
-- Specific checks before vacuum, mop or to operate the base with an observed recovery at all
-  ads of a simulated suite.
-- Each recognised base brings its buttons and diagnoses together into a child device with an
-  indicator of maintenance by consumables. Institutions retain their identities as they
-  change groups.
-- The areas preserve their association during misreading of maps. A current reading remains
-  obligatory before sending a directed cleanup.
-- Robot Indicators for Readings of History and Timelines. The diagnoses distinguish the
-  empty results of a failed consultation and detect invalid consumer responses.
-- Readying only to check the intended duration per room, mode and cleaning settings.
-- Updatingand re-startup verified at Home Assistant Green with three robots, 3 bases. 415
-  visible entities and icon. Timely cycle of vacuuming pause, cancellation and return
-  checked from Home Assistant. The mopping passing from washing mop and resumed after a
-  pause.
-- The emptying button of the dock confirmed the passing from resting to empty and back at
-  rest.
-- The recharging retained all 6 devices and 415 entities. Manual washing, manual drying and
-  his arrest with the coupled robot were checked.
-- A second robot initiated a mission that requested two rooms from Home Assistant.
-  Reconfirmed pause, cancellation and return to the dock.
-- To complete physical validation of the sequential, zones and options mopping.
+## 0.2.0 — local release, 2026-11-23
 
-## 0.2.0 - local version, 2026-11-23
+- Add the supplied iOS app icon in transparent 256 and 512 pixel PNGs.
+- Add mission timing, area and readiness, dock operations, module firmware,
+  settings, and usage statistics. Expose supported consumable usage and
+  remaining quantities.
+- Add a problem sensor and events for source-specific detection, changes,
+  and recovery.
+- Preserve known values and identities across reloads and partial reads.
+  Poll every 15 seconds during activity and 60 seconds at rest. Refresh
+  slower settings and consumables on separate cadences.
+- Verify up to 103 entities per robot in the integration harness and retain
+  earlier entity IDs and controls.
 
-- Icon Roomba Home for iOS and provided by the incumbent in local NGPs of 256 and 512 demand
-  them with transparency.
-- Mission, surface and time from start to lock conditions.
-- Base information: emptied, filled up and washed.
-- Information adjustments, module firmware and statistics.
-- Use and remaining quantity per consumable. No disabled conttors have been shown as
-  wholesome
-- Added problem sensor and source events with detection, change or resolution.
-- Maintenance of information between recharges and absence from false data loss solved.
-- Active consultation of 15 seconds, rest from 60, slow data every 5 minutes and pieces
-  every 30.
-- Reactual reading compatible with 103 entities per robot and pending domestic update.
-- It keeps the identifiers and controls from its previous version.
+## 0.1.0 — local release, 2026-11-23
 
-## 0.1.0 - local version, 2026-11-23
-
-- Native Access Gigya / iRobot, AWS signature and shared session renewal.
-- HTTP and MQTT with an account of several modern robots.
-- Vacuuming, pause and cancellation or return verified at an authorized physical cycle.
-- HA integration with configuration, robot selection and stable identities.
-- Check each 60 seconds and confirm status after orders.
-- Vacuum, battery and mission error. Connectivity with robot-censored diagnoses
-- SDDs following vypdev / copilot, validated catalogue and documentation with no
-  credentials.
-- HA Green installation and recharging 2026.11.2: 3 devices with 12 entities.
-- Home, pause and cancellation with confirmed return from standard HA controls.
-
-Without remote publication. It includes no resumption, fringes and zones with interactive
-maps or persistent stream of events
+- Add Roomba Home account sign-in, AWS request signing, session renewal, and
+  HTTP and MQTT reads for modern robots on the same account.
+- Add the Home Assistant configuration flow, robot selection, and stable
+  device and entity identities. Poll every 60 seconds and refresh after
+  commands.
+- Expose the vacuum, battery, current mission error, and Roomba connection
+  status. Verify vacuuming, pause, cancellation, and return to dock on an
+  authorized robot using Home Assistant controls.
+- Verify a Home Assistant Green installation with three devices and
+  twelve entities on Core 2026.11.2.
+- Add the SDD catalog and verification following the vypdev/copilot model.
