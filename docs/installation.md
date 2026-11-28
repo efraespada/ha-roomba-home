@@ -95,6 +95,7 @@ isolated rollback, 0.1.0 restored the original twelve entities. Reinstalling
 | 0.86.1 | Core configuration check and restart passed. The installed card showed all three robots and retained two local records with recording off. A physical mop-only return stayed pending through the dock wash and was confirmed at 338 seconds. [Validation](validation.md#physical-confirmation-on-0861) |
 | 0.104.4 | The installed card recovered the same running mission after a restart. Its corrected two-pass countdown matched Roomba Home. [Validation](validation.md#earlier-room-visits-during-a-two-pass-clean) |
 | 0.104.5 | Core configuration check and restart passed during a recharge. The card recovered the same open mission and kept 115:56 of room cleaning time across two reads. [Validation](validation.md#charging-during-the-same-cleaning-mission) |
+| 0.104.6 and 0.104.7 | Both upgrades passed the Core configuration check and restart. The three robots and their docks remained registered. The same active run recovered its live route, and 0.104.7 included the earlier vacuuming in the destination timer. [Validation](validation.md#automatic-bin-emptying-between-cleaning-stages) |
 
 ## Troubleshooting
 

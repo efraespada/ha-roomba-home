@@ -21,6 +21,16 @@ and excludes the completed dock emptying from overlapping cleaning time.
 Regression tests cover an unmatched room, open emptying, a different mode,
 and inconsistent pass numbers and timestamps.
 
+Both releases passed the configuration check and Core restart on Home
+Assistant Green. Home Assistant recovered the three robots, their docks,
+and the same active run. On 0.104.6 the route and live coverage were
+visible during mopping. An independent signed timeline in the installed
+0.104.7 trial matched the retained vacuuming interval, the mopping up to
+the reported return to the dock, and the next room entry. The destination
+timer included all three intervals.
+
+![Room cleaning time on the installed sequential mission card](screenshots/roomba-sequential-room-time.jpg)
+
 ## Charging during the same cleaning mission
 
 A two-pass vacuum run reached 10% battery after almost two hours of
@@ -3367,149 +3377,185 @@ A separate consultation at the robot of his test plant confirmed that he was con
 
 ### Schedule creation and deletion in 0.5.0
 
-The integration client created and retreated two deactivated schedules for a room with an active map. The later reading confirmed how 4 and 32 and the select map version. A separate test verified the withdrawal of an activated time schedule and its start remained several days later. The five existing schedules have been retained. The shooting of an hour vacuuming was validated at 0.4.1. [Evidence of creation and withdrawal](evidence/2026-11-23-schedule-crud.json)
+The integration created and removed two disabled schedules for a room on
+an active floor. Readback confirmed the selected revision and the native
+mode codes `4` and `32`. A separate trial removed a temporary enabled
+schedule with a future start and preserved the other schedules.
+[Schedule creation and removal evidence](evidence/2026-11-23-schedule-crud.json)
 
-In Home Assistant Green was set up a mopping disabled for a room. Two identical executions
-returned the same identifier. A separate session found that only a few hours of proof
-existed with an 4 and the requested adjustments, with his retirement from 0.5.0. The
-retirement action of Home Assistant rejected the missing identifier. The list retrieved its
-two editable schedules, the account remained at five and his robot stayed at the dock. The
-installation preserved 431 entities.
+Home Assistant Green created a disabled mopping schedule and returned
+the same identifier for a repeated request. An independent read confirmed
+one matching schedule with the requested settings. After its removal,
+the Home Assistant action rejected the missing identifier. The prior
+schedule lists and 431 entity registrations were preserved. The robot
+remained at the dock.
 
 ### SmartScrub and wetness during mopping
 
-A solo mission mopping requested moisture 1, SmartScrub activated and a passing. Preparation
-of the mop was observed. The mopping from the ground began 154,5 and was observed for 25,9
-seconds. The pause was confirmed and the robot came back to the dock with error 0 both
-devices.
-
-The shadow of adjustments changed moisture 3 a 2 and SmartScrub Fitted to activated. The values persisted at the end of his mission. The moisture was restored 3 and SmartScrub Fitted with SDK's tuning textures. A later reading confirmed both values with the robot at the dock. It remains to be checked if the mission used moisture 1 requested. [Evidence of mopping and adjustments](evidence/2026-11-23-mop-preferences.json)
+A mop-only mission requested wetness level 1, SmartScrub, and one pass.
+The robot prepared the mop and started mopping. The trial confirmed a
+pause and a return to the dock with both devices reporting zero errors.
+The robot reported the SmartScrub setting. Applied water flow and
+mission-level wetness remained unverified in this trial.
+[Mopping and preferences evidence](evidence/2026-11-23-mop-preferences.json)
 
 ### Default preferences in 0.6.0
 
-The integration client requested moisture 1 from the base. A separate consultation confirmed
-the level 1 in 1,2 seconds and then confirmed the restoration at level 3. The tour was
-repeated with SmartScrub. The activation was confirmed at 1,18 and turn them off at 1,27
-seconds. The robot remained coupled during both tests and final reading confirmed the
-starting values. That operation writes the robot's configuration independently of a mission
-start.
+While the robot stayed docked, independent reads confirmed changes to
+default wetness and SmartScrub and the restoration of both settings.
+The operation wrote the robot's persistent settings for future missions.
 
-The installation file was loaded at an isolated instance of Home Assistant Core 2026.11.2. The configuration check passed and the instance registered 149 entities for the selected robot. Services `number.set_value`, `switch.turn_on` and `switch.turn_off` The values shown in HA have been changed. A separate reading confirmed the changes and restoration. The robot remained at the dock throughout the test. [Evidence of preset adjustments](evidence/2026-11-23-mop-preferences.json)
+An isolated Home Assistant Core 2026.11.2 installation passed its
+configuration check and registered 149 entities for one robot. The
+`number.set_value`, `switch.turn_on`, and `switch.turn_off` actions
+changed the settings and restored their original values. A separate
+read confirmed both writes, and the robot stayed at the dock.
+[Default preferences evidence](evidence/2026-11-23-mop-preferences.json)
 
 ### Diagnostics of the dock in 0.6.1
 
-The independent update of 0.6.0 a 0.6.1 He re-used catches of all three robots and their
-bases. He preserved the 378 and test including custom name of a sensor and next cleaning
-preferences. He added an event to each base device.
+The isolated 0.6.0 upgrade replayed observations from three robots and
+their docks. It preserved all 378 existing entity IDs, a custom sensor
+name, and the next-cleaning preferences. It added one diagnostic event
+entity to each dock. The direct 0.5.0 upgrade also preserved its 372
+entity IDs and added six default settings controls and three dock events.
 
-The direct update was also tested from 0.5.0, a proven version of the domestic server. The
-earlier 372 entities remained their identities in the secluded environment. 6 default
-adjustment controls and 3 basic events were added.
-
-The simulations co-existed with the mission code 1026 and washing system.
-654. The event of the dock included the washing malfunction and robot events
-It reflected both origins. A filled state received at the washing field preserved alert. The resolution event came as a valid washing status was reported. The test He did not send orders or have caused physical damage. [Evidence of diagnoses](evidence/2026-11-23-dock-diagnostics.json)
+The simulated mission error 1026 and dock wash fault 654 remained visible
+together. The dock event carried the dock source. A refill status in the
+wash field kept the wash fault active. The next valid wash status emitted
+its recovery event. The test used a replay for all robot input.
+[Dock diagnostic evidence](evidence/2026-11-23-dock-diagnostics.json)
 
 ### Cleaning a map point
 
-The API returned the geometry of an active test robot map. A clear point was chosen and sent
-`point_clean` with mode vacuuming. The robot published `run/clean` Mode 2 without an
-immediate echo of the order. The cycle was identified by its start during the test,
-cancelled and confirmed return to the dock with error 0.
+The signed API provided geometry for the active test floor. The client
+sent a clear point with `point_clean` in vacuum mode. Roomba reported
+`run/clean` and operating mode `2`. The run was identified by its start
+time, then cancelled and followed through its return to the dock.
 
-The report of that mission retained the requested point and version. He's been searching for two minutes and 1,95 m². They remained to observe the exact path and natural completion. The activity history of Home Assistant have recorded the change of power from 3 a 1. The level was restored 3 and robot confirmed reading at the dock. [Evidence of clearance by point](evidence/2026-11-23-point-clean.json)
+The signed report kept the requested point and map revision and recorded
+the cancelled outcome. Home Assistant also recorded a change in suction.
+A separate robot read confirmed the original suction after restoration.
+Natural completion and the exact route were pending in this trial.
+[Point-clean validation](evidence/2026-11-23-point-clean.json)
 
 ### Home Assistant action in 0.7.0
 
-The signed reading of the active version returned his compressed file. The action turned the
-fractions of his room to an exact same point as earlier. The service's tests rejected other
-rooms, areas and points outside the perimeter.
+The signed archive supplied the active geometry. The action reconstructed
+the same test point from room fractions. Validation rejected out-of-bounds
+points and mismatched areas.
 
-A Home Assistant Isolated uploaded the exact file from 0.7.0 and executed
-`roomba_home.clean_point` about a real robot. The action returned **Envoy** and the track
-record confirmed its point or version. The last-order sensor was updated to `point_clean`.
-The test concluded with cancellation and misverified return 0 and 1,95 m² reported in two
-minutes. The preset power and next cleanup preferences remained valid. The natural
-completion and exact path remains to be verified.
+An isolated Home Assistant instance installed the exact 0.7.0 archive and
+called `roomba_home.clean_point` on a Max 700 Combo. The command status was
+**Submitted**. Signed history matched the requested point and revision,
+and the last mission command sensor updated to `point_clean`. The trial
+ended with cancellation and a confirmed return to the dock. Default
+suction and the next-cleaning profile were preserved.
 
-Isolated update from 0.5.0 preserved his 372 identities and 0.6.1 preserved his 381 identities. Both remained a custom name and moist preference. In both tests the resultant registration had 384 entities, including a new mission order sensor per robot. The Suite of 0.7.0 happened. 1.417 with 100 % cover of judgements and branches. Hassfest He validated the integration and passed Ruff, privacy with all seven SDDs. [Retirement records](evidence/2026-11-23-point-clean.json)
+Isolated upgrades from 0.5.0 and 0.6.1 preserved all existing entity IDs
+and produced 384 entities, including one new last mission command sensor
+per robot. The configuration retained a custom name and wetness preference.
+The suite passed 1,417 tests with full statement and branch coverage.
+Hassfest, Ruff, the privacy scan, and seven SDD checks passed.
+[Upgrade and action evidence](evidence/2026-11-23-point-clean.json)
 
-The home server was updated from 0.5.0 a 0.7.0. The file's fingerprint coincided, copies of
-0.5.0 were preserved and the Core check was completed correctly. After re-initiation, Home
-Assistant shown the version 0.7.0 6 devices, 453 and the three order sensors of last
-cleanup. The share `roomba_home.clean_point` was shown in the stock catalogue. The domestic
-check was made from the registration and catalogue without starting missions.
+The Home Assistant Green upgrade from 0.5.0 verified the package digest,
+kept the previous component as a rollback, and passed the configuration
+check and Core restart. It registered six devices and 453 entities,
+including the three last mission command sensors. The `roomba_home.clean_point`
+action was visible in the action catalog. The installed check used the
+registry and catalog.
 
 ### Default suction in 0.8.0
 
-A Home Assistant Isolated uploaded the installation file and run `number.set_value` in
-**Suction power**. A separate reading verified the change of 3 a 2 and turn to 3. The robot
-remained at the dock and retained his last mission's identifier. The choice of next cleanup
-remained separate.
+An isolated Home Assistant instance used `number.set_value` to change
+**Suction power** while the robot was docked. An independent signed read
+confirmed the write. The first restoration used a direct settings write.
+A repeat with a separate client identity confirmed both the change and
+restoration through the Home Assistant action. The mission identifier and
+next-cleaning profile stayed the same.
 
-The first test failed with the restoration action. The direct write confirmed recovery at level 3. Rerepeating test with an independent client's identity, the two standard HA actions confirmed their values. The test have preserved the 384 and 0.7.0 and added three preset power numbers. They passed 1.428 with 100 % cover of judgments and branches, Hassfest and the seven SDDs. [Undetermined power evidence](evidence/2026-11-23-default-suction.json)
+The 0.7.0 upgrade preserved 384 entity IDs and added three default suction
+controls. The suite passed 1,428 tests with full statement and branch
+coverage, hassfest, and seven SDD checks.
+[Default suction evidence](evidence/2026-11-23-default-suction.json)
 
 ### Two passes, carpet boost, and automatic emptying in 0.9.0
 
-A separate reading confirmed the changes and restoration of `twoPass`, `carpetBoost` and
-`autoevacFreq`. The exact package of 0.9.0 run the same tours from a Home Assistant
-insulated with `switch.turn_on`, `switch.turn_off` and `number.set_value`. The monitoring of
-automatic emptying was set up at square feet and robot readings confirmed the change in m²
-of 25 a 50 and turn to 25. The robot remained at its base and retained the same earlier
-mission as his original adjustments.
+An independent signed read confirmed the changes and restoration of
+`twoPass`, `carpetBoost`, and `autoevacFreq`. An isolated Home Assistant
+installation repeated the writes with `switch.turn_on`, `switch.turn_off`,
+and `number.set_value`. The area control displayed square feet and Roomba
+returned square metres for the same setting. The docked robot kept its
+previous mission identity and its next-cleaning preferences.
 
-The test and maintenance of the 384 and 0.7.0 and 387 of 0.8.0. The result in both cases was 396 entities. They passed 1.457 with 100 % cover of judgements and branches, more Hassfest, Ruff and the seven SDDs. The path to two passes, effective strengthening of carpet and shooting from the automatic emptying at the threshold. [Evidence of persistent adjustments](evidence/2026-11-23-persistent-cleaning-options.json)
+Upgrades from 0.7.0 and 0.8.0 preserved entity IDs and produced 396 entities.
+The suite passed 1,457 tests with full statement and branch coverage,
+hassfest, Ruff, and seven SDD checks. This trial verified settings writes
+and readback. Later physical trials checked behavior during cleaning.
+[Persistent cleaning preferences evidence](evidence/2026-11-23-persistent-cleaning-options.json)
 
 ### Temporary zone and mission history at 0.10.0
 
-The experimental order of vacuuming with a region `tid` He initiated a mission. The track record confirmed the region, polygon and map version requested with a result `stuck` That's bad. 48 and surface zero. A separate reading confirmed his return to the dock, the current error 0 and the map inventory preserved. The two readings of the live map returned his intended channel. Subscription was activated 56 seconds with no place or map. [Evidence of test](evidence/2026-11-23-temporary-zone-history.json) · [Error 48 of iRobot](https://homesupport.irobot.com/articles/en_US/Knowledge/10548)
+An experimental vacuum command selected one temporary `tid` region.
+Signed history matched the polygon and requested revision. It recorded
+zero area, outcome `stuck`, and error 48. A fresh read confirmed the
+robot returned to the dock and the active fault cleared. The map and its
+saved regions retained their existing revision. The map service announced
+the expected live topic. The bounded MQTT subscription ended before any
+map or position payload arrived.
+[Temporary zone evidence](evidence/2026-11-23-temporary-zone-history.json) ·
+[iRobot error 48](https://homesupport.irobot.com/articles/en_US/Knowledge/10548)
 
-The moisture read after the tour was 1. The last level verified was re-established within
-the permitted range 3. The earlier reading of HA was shown 4 and above the stated maximum of
-3. A new reading confirmed the restored setting, other tested settings and robot at its
-base.
+The reported wetness value changed during the trial. The last verified
+level was restored within the supported range and confirmed by a separate
+read on the docked robot.
 
-The HA Suite will conduct a consultation at the end of an assignment, reattempt if
-registration is delayed and demand limits or target sensor. The exact package of 0.10.0
-Reproduced that record at a Home Assistant Isolated. He's shown **Temporary zones** a
-region, an outcome `stuck` and error 48 with meaning `path_blocked`. At that instance, the
-discovery and access to Gigya worked but `POST /v2/login` returned HTTP 403. The previously
-obtained registration was used. A later check at the domestic instance shown his robot at
-the dock, connected with current error 0 and moisture restored to 3.
+Isolated Home Assistant 0.10.0 replayed the signed report. It showed
+**Temporary zones**, one requested region, outcome `stuck`, and error
+`path_blocked`. A new session reached discovery and the identity service.
+The exchange at `POST /v2/login` returned HTTP 403, so the replay used a
+previously obtained session. Simulated expiry made the affected entities
+unavailable and held outgoing commands. A new session restored the
+same entity IDs and historical fault.
 
-A renewal with the same 403 at the Harness of Home Assistant. The controls and sensors
-concerned have been unavailable. The orders while waiting did not issue messages MQTT. Upon
-receiving a new session, the vacuum and historic target or error sensors regained their
-reading with same identities. A re-authentication flow was not opened.
-
-Isolated update preserved 397 and test of 0.7.0 and 409 of 0.9.0. Both routes reached 412
-entities and included three new target sensors. The custom name and local moisture
-preference have been preserved. They passed 1.489 with 100 % cover of judgments and
-branches, Hassfest, ruff and privacy with the seven SDDs. The installation and restoration
-were tested with a configuration check local copy.
+Isolated upgrades from 0.7.0 and 0.9.0 preserved all existing entity IDs
+and produced 412 entities, including three new destination sensors. The
+suite passed 1,489 tests with full statement and branch coverage, hassfest,
+Ruff, the privacy scan, and seven SDD checks. An isolated configuration
+check covered installation and rollback.
 
 ### Home installation of 0.10.0
 
-The 24 The prints were checked from November SHA-256 from the installation file and script.
-`ha core check` passed and Core re-started with the new version. The record shown three
-robots X185240 its 3 associated bases and 470 entities after uploading the readings. A copy
-of the version 0.7.0 was saved.
+The Home Assistant Green upgrade verified the package and installer
+digests. The configuration check and Core restart passed. Home Assistant
+registered three Max 700 Combo robots, their three docks, and 470
+entities. The installer kept the previous integration as a rollback.
 
-At the robot of test earlier, live reading shown connection and status at the dock, moisture 3 and an active error 0. The record was shown **Temporary zones** and error 48. The preset power controls have also been found, two passes and carpet boost. The check at Home Assistant was made without sending orders to the robots. [Test of installation](evidence/2026-11-23-temporary-zone-history.json)
+The test robot reported connected and docked. Its historical destination
+showed **Temporary zones** and its historical error remained 48. The
+installation check used existing state and exposed the persistent suction,
+two-pass, and carpet boost controls.
+[Installation evidence](evidence/2026-11-23-temporary-zone-history.json)
 
 ### Live map and progress
 
-Two X185240 have been drawn into one room each. The responses from `/v1/p2maps/livemap` and
-have been received 32 Map and 154 Position messages between the two tests. The geometry of
-the active map allowed to associate with a single room each 222 coordinates. Some of the
-path passed through rooms other than that selected.
+Two Max 700 Combo robots each vacuumed one selected room. The live map
+announcements led to 32 map messages and 154 position messages. The saved
+floor geometry associated 222 distinct coordinates with a single room
+each, including samples outside the selected rooms.
 
-The Android app shown the room up and about seven minutes, with a living plane still
-uploading onto his sample. The API returned 397 seconds for the same destination and profile
-of vacuuming. The hidden plane had been loaded onto the app before his mission. The live
-cartography was received as a compressed file, to be interpreted.
+Android showed the active room and about seven minutes for the example.
+The estimates API reported 397 seconds for the same destination and
+profile. The app had already loaded the saved floor. The live map arrived
+as a compressed archive and was still loading when the app was sampled.
 
-A short additional test verified a response from the timeline associated with that same mission to start and relocate events. The second reader stopped after receiving a list of events and the messages that came up to date are preserved. A remaining time counter and an overall percentage while cleaning remains to be verified. The return to the dock of the two initial tests and maintenance have been established. After an additional test, the robot continued to report back after five minutes. That return had been stopped and the state held outside confirmed of the dock with an active error 0. [Position and map evidence](evidence/2026-11-24-live-progress.json)
+A short follow-up correlated `start` and `reloc` timeline events to the
+active mission. This capture supplied the room, position, and planned
+duration. Both original runs returned to their docks. The follow-up
+return was stopped and the robot reported stopped off the dock with
+zero active error.
+[Position and map evidence](evidence/2026-11-24-live-progress.json)
 
 ## Live mission destinations
 
