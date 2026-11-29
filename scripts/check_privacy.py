@@ -20,6 +20,9 @@ REVIEWED_BINARY_ASSETS = {
     "custom_components/roomba_home/fonts/NotoSans-Regular.ttf": (
         "478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823"
     ),
+    "docs/screenshots/roomba-mobile-summary.png": (
+        "249c0c82a0ad0bba68ab827ffd8bd330484a8efad84a1e2cfd460e528851b06c"
+    ),
     "docs/screenshots/roomba-mobile-map.png": (
         "d8ce6c73d26ec0d46043fc98accd5d28684936195d6da25098d2219a9ae7d3b7"
     ),

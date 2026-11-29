@@ -7,8 +7,18 @@ Use your own IDs from the entity registry and the region listing action.
 
 ## Compact Roomba dashboard
 
-The compact card reads the selected robot's latest status and opens its
-workspace when tapped. It works for robots without a saved floor plan.
+The compact card shows the robot's status, battery, and a preview of its
+active floor or first saved floor. When Roomba reports a current position
+on that floor, the preview marks it. Tap the preview to open the robot's
+workspace. The card also works with maps disabled or before the first
+map is saved.
+
+The error and maintenance banners appear above the map whenever their
+conditions apply. The error banner shows an active code and its available
+description. The maintenance banner names the relevant part, shows its
+remaining life when reported, and opens the part's care instructions.
+The **Maintenance** link opens the complete parts list.
+
 The workspace has four views:
 
 - **Map** shows live progress, faults, room selection, and map tools. Expand
@@ -63,12 +73,31 @@ the floor, room, and program names you saved in Roomba.
 [Home Assistant views and subviews](https://www.home-assistant.io/dashboards/views/)
 
 
+### Dock supply indicators
+
+A compatible dock adds compact **Clean water**, **Dirty water**, and
+**Dust bag** tiles under the battery. They show Roomba's current alerts,
+such as low clean water, a full dirty-water tank, or a possibly full bag.
+**No alert** indicates that the relevant dock components reported states
+without a current supply warning. **No reading** indicates incomplete
+or unavailable telemetry. The Max 700 exposes a tank code with an
+unverified scale and a disabled bag counter. The tiles represent
+reported conditions as text and icons.
+[iRobot dock indications](https://homesupport.irobot.com/articles/en_US/Knowledge/40360)
+
 ### One-tap cleaning
 
-Add `quick_start: true` to a compact robot card to show **Start cleaning**.
-One tap starts an untargeted mission with that robot's next-cleaning
-preferences. The control is enabled when Roomba reports an idle or docked
-robot and the signed-in user has control permission.
+Add `quick_start: true` to a compact robot card to show **Routines** and
+the one-tap shortcut. Choose a saved routine to make its name appear on
+**Start cleaning**. The selection is remembered in that browser for each
+Home Assistant user and robot. Selecting a routine leaves the robot idle.
+
+**Start cleaning** runs the selected routine with its saved destinations,
+order, and settings. With an empty or deleted selection, **Choose a
+routine** opens the saved list. The list includes routines whose
+destinations and settings can be run by the integration, and starts
+require an idle or docked robot and control permission. Use the
+workspace's cleaning controls for a whole-floor start.
 
 ```yaml
 type: custom:roomba-home-robot-card
@@ -1249,11 +1278,12 @@ a saved map.
 ## Reset a maintenance counter
 
 After servicing a part, open **Maintenance** on the floor plan card and
-choose **Reset counter** beside that part. Review its name and confirm the
-reset. Home Assistant rereads the selected counter from Roomba and updates
-the panel and its sensor. The button requires control access to the robot
-and a currently available counter. The maintenance panel also works before
-the robot has a saved map.
+choose **Reset counter** beside that part. The washing systems use
+**Mark as cleaned** to record completed cleaning. Review the part name
+and confirm. Home Assistant rereads the selected counter from Roomba and
+updates the panel and its sensor. The button requires control access to
+the robot and a currently available counter. The maintenance panel also
+works before the robot has a saved map.
 
 The same action is available to automations through the robot's vacuum entity.
 

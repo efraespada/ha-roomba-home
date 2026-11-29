@@ -1934,6 +1934,109 @@ async def test_dock_controls_use_the_linked_buttons_and_signed_component_status(
     assert await controls(6) == {key: {"active": False, "entity_id": None} for key in expected}
 
 
+async def test_compact_preview_projects_the_current_floor_and_omits_known_geometry(
+    configured, hass_ws_client
+):
+    robot_id = "fixture-0"
+    client = await hass_ws_client()
+    stamp = datetime.now(UTC)
+    batch = PositionBatch(1, stamp.timestamp(), stamp.timestamp() + 30, (Position(2, 3, 0, 5),))
+    path = MissionPath((MAP.map_id, MAP.version_id), stamp, batch, ())
+    query = {
+        "type": "roomba_home/robot_overview",
+        "entity_id": ENTITY,
+        "include_preview": True,
+    }
+    with (
+        patch.object(configured, "live_floor", return_value=MAP),
+        patch.object(configured, "live_path", return_value=path) as live_path,
+    ):
+        await client.send_json(query | {"id": 1})
+        preview = (await client.receive_json())["result"]["map_preview"]
+        assert preview["name"] == MAP.name
+        assert preview["position"]["x"] == 2
+        assert preview["geometry"]["rooms"][0]["polygons"]
+        assert preview["geometry"]["docks"] == [[8, 1]]
+
+        live_path.return_value = replace(path, map_version=("other-floor", MAP.version_id))
+        await client.send_json(query | {"id": 2, "known_preview": preview["key"]})
+        snapshot = (await client.receive_json())["result"]["map_preview"]
+        assert snapshot["key"] == preview["key"]
+        assert snapshot["position"] is None
+        assert "geometry" not in snapshot
+
+        live_path.return_value = None
+        await client.send_json(query | {"id": 3, "known_preview": preview["key"]})
+        assert (await client.receive_json())["result"]["map_preview"]["position"] is None
+
+    next_floor = replace(MAP, version_id="next-version")
+    configured._floor_plans[robot_id, next_floor.geometry_key] = configured._floor_plans[
+        robot_id, MAP.geometry_key
+    ]
+    configured._maps[robot_id] = (next_floor, MAP)
+    await client.send_json(query | {"id": 4, "known_preview": preview["key"]})
+    next_preview = (await client.receive_json())["result"]["map_preview"]
+    assert next_preview["key"] != preview["key"]
+    assert next_preview["geometry"]["rooms"]
+    assert next_preview["position"] is None
+
+
+@pytest.mark.parametrize(
+    "invalidated",
+    (
+        "maps_disabled",
+        "disconnected",
+        "missing_inventory",
+        "no_floors",
+        "no_geometry",
+        "disabled_while_loading",
+        "failed_while_loading",
+        "changed_while_loading",
+    ),
+)
+async def test_compact_preview_availability_never_hides_robot_status(
+    configured, hass_ws_client, invalidated
+):
+    robot_id = "fixture-0"
+    robot = configured.data[robot_id]
+    if invalidated == "maps_disabled":
+        configured.show_maps = False
+    elif invalidated == "disconnected":
+        configured.last_update_success = False
+    elif invalidated == "missing_inventory":
+        configured.data[robot_id] = replace(robot, telemetry={})
+    elif invalidated == "no_floors":
+        configured._maps[robot_id] = ()
+
+    read_plan = configured.async_floor_plan
+
+    async def load_plan(*args):
+        if invalidated == "no_geometry":
+            return None
+        plan = await read_plan(*args)
+        if invalidated == "disabled_while_loading":
+            configured.show_maps = False
+        elif invalidated == "failed_while_loading":
+            configured.last_update_success = False
+        elif invalidated == "changed_while_loading":
+            configured._maps[robot_id] = ()
+        return plan
+
+    client = await hass_ws_client()
+    with patch.object(configured, "async_floor_plan", side_effect=load_plan):
+        await client.send_json(
+            {
+                "id": 1,
+                "type": "roomba_home/robot_overview",
+                "entity_id": ENTITY,
+                "include_preview": True,
+            }
+        )
+        result = (await client.receive_json())["result"]
+    assert result["robot"] == robot.name
+    assert result["map_preview"] is None
+
+
 async def test_robot_overview_is_available_without_maps_and_reuses_the_current_account_state(
     hass, configured, hass_ws_client, hass_admin_user
 ):
@@ -1945,8 +2048,17 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
         cycle="none",
         connected=True,
         battery=0,
+        capabilities=replace(
+            robot.capabilities,
+            dock=DockCapabilities(True, evacuation=True, wash=True, refill=True),
+        ),
         telemetry=robot.telemetry
         | {
+            "dock_known": True,
+            "dock_error": 0,
+            "refill_state": 451,
+            "pad_wash_state": 654,
+            "evacuation_state": 353,
             "parts_available": True,
             "part_148_usage": 100,
             "part_148_remaining": 0,
@@ -1967,6 +2079,11 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
     expected = {"connected": True, "battery_pct": 0, "activity": "docked"}
     assert floor["robot_status"] == expected
     assert floor["can_clean_everywhere"] is True
+    assert floor["dock_supplies"] == {
+        "clean_water": "low",
+        "dirty_water": "full",
+        "dust_bag": "possibly_full",
+    }
     assert floor["maintenance_reminders"] == [
         {
             "part": "mop_roller",
@@ -1983,6 +2100,7 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
         assert floor["robot"] == current["robot"]
         assert current["robot_status"] == expected
         assert current["can_clean_everywhere"] is True
+        assert current["dock_supplies"] == floor["dock_supplies"]
         assert current["maintenance_reminders"] == floor["maintenance_reminders"]
         assert "map" not in current
         configured.client.map_geometry.assert_not_called()
@@ -1992,7 +2110,12 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
             "check_entity",
             side_effect=lambda _, policy: policy == POLICY_READ,
         ):
-            assert (await request(4))["result"] == current | {"can_clean_everywhere": False}
+            read_only = (await request(4))["result"]
+            assert read_only["dock_supplies"] == current["dock_supplies"]
+            assert read_only["can_clean_everywhere"] is False
+            assert all(
+                control["entity_id"] is None for control in read_only["dock_controls"].values()
+            )
 
         with patch.object(type(hass_admin_user.permissions), "check_entity", return_value=False):
             assert (await request(5))["error"]["code"] == "unauthorized"
@@ -2039,6 +2162,7 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
         assert unavailable["current_mission"] is None
         assert not unavailable["dock_controls"] and not unavailable["active_errors"]
         assert unavailable["maintenance_reminders"] == []
+        assert unavailable["dock_supplies"] == dict.fromkeys(floor["dock_supplies"], "unknown")
 
         configured.async_set_updated_data(
             {

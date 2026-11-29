@@ -1,4 +1,5 @@
-import { CardLocale, translate } from "./roomba-home-localization.js";
+import { CardLocale, historyLabel, maintenanceRemaining, translate } from "./roomba-home-localization.js";
+import { floorProjection, HEIGHT, mapBounds, WALL_HEIGHT, WIDTH } from "./roomba-home-geometry.js";
 import { registerRobotCard } from "./roomba-home-robot-card.js";
 import {
   registerButton, registerCard, registerCheckbox, registerDialog, registerFeedback, registerField, registerGrid,
@@ -19,8 +20,6 @@ const VIEW_ACTIONS = [
   ["open-robot-help", "Robot help", "outlined"],
 ];
 
-const WIDTH = 920;
-const HEIGHT = 520;
 const QUARTER_TURN = Math.PI / 2;
 const MAX_LIVE_POINTS = 2048;
 const MAX_LIVE_TRANSITION_SECONDS = 6;
@@ -28,8 +27,6 @@ const MAX_LIVE_TRANSITION_MS = 1800;
 const MAX_CLEANING_AREAS = 32;
 const DEFAULT_HISTORY_DAYS = 10;
 const RECOMMENDATION_REFRESH_MS = 5 * 60 * 1000;
-const WALL_HEIGHT = 2.2;
-const OBLIQUE_PITCH = 0.55;
 const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : null;
 const THEMES = {
   room: ["#243b4d", "#688294"],
@@ -88,10 +85,7 @@ const ROUTINE_PALETTE = [
 ];
 const RESTRICTION_TYPES = { keep_out: "Keep-out zone", no_mop: "No-mop zone", wall: "Virtual wall" };
 const HISTORY_PATH_LAYERS = ["cleaning", "travel", "unclassified"];
-const MAINTENANCE_UNITS = {
-  minutes: "min", missions: "missions", combo_missions: "combo missions",
-  evacs: "emptying cycles", pad_washes_used: "wash cycles", sqft: "m²",
-};
+const CLEANABLE_PARTS = new Set(["mop_washing_system", "dock_washing_system"]);
 const SOFTWARE_STATUS = {
   up_to_date: "Roomba reports that the robot is up to date.",
   catalog_candidates: "The catalog lists other versions. Roomba manages availability for this robot.",
@@ -1169,12 +1163,6 @@ function ensureModal(dialog) {
   dialog.showModal();
 }
 
-function mapBounds(points) {
-  return points.reduce(([left, top, right, bottom], [x, y]) =>
-    [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)],
-    [Infinity, Infinity, -Infinity, -Infinity]);
-}
-
 function boundedMapPan([x, y], zoom) {
   const limit = (value, size) => Math.max(-size * zoom / 2, Math.min(size * zoom / 2, value));
   return [limit(x, WIDTH), limit(y, HEIGHT)];
@@ -1291,34 +1279,6 @@ function furnitureRing([x, y, width, depth, angle]) {
   const s = Math.sin(heading);
   return rectangleRing([-width / 2, -depth / 2, width / 2, depth / 2])
     .map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]);
-}
-
-function floorProjection(points, angle, zoom, pan, elevated) {
-  const cosine = Math.cos(angle);
-  const sine = Math.sin(angle);
-  const pitch = elevated ? OBLIQUE_PITCH : 1;
-  const elevation = elevated ? WALL_HEIGHT : 0;
-  const rotate = ([x, y]) => [x * cosine - y * sine, x * sine + y * cosine];
-  const [left, top, right, bottom] = mapBounds(points.map(rotate));
-  const scale = zoom * Math.min((WIDTH - 60) / (right - left || 1),
-    (HEIGHT - 60) / ((bottom - top) * pitch + elevation || 1));
-  const xCenter = (left + right) / 2;
-  const yCenter = (top + bottom) / 2;
-  const viewX = WIDTH / 2 + pan[0];
-  const viewY = HEIGHT / 2 + pan[1] + elevation * scale / 2;
-  return {
-    project(point) {
-      const [x, y] = rotate(point);
-      return [viewX + (x - xCenter) * scale, viewY - (y - yCenter) * pitch * scale];
-    },
-    unproject(screenX, screenY) {
-      const x = (screenX - viewX) / scale + xCenter;
-      const y = (viewY - screenY) / (pitch * scale) + yCenter;
-      return [x * cosine + y * sine, y * cosine - x * sine];
-    },
-    depth(point) { return rotate(point)[1] - yCenter; },
-    rise: (height) => height * scale,
-  };
 }
 
 function paintSurface(ctx, points, fill, stroke) {
@@ -1514,16 +1474,6 @@ function passSummary(completed, reported, current, t) {
   if (current != null) return [t("Pass {0}", current), completedLabel].filter(Boolean).join(" · ");
   if (completedLabel != null) return completedLabel;
   return reported != null ? t("Reported pass value {0}", reported) : null;
-}
-
-function historyLabel(value) {
-  return value ? value.replaceAll("_", " ").replace(/^./, (first) => first.toUpperCase()) : "Unknown";
-}
-
-function maintenanceRemaining(part, t) {
-  const unit = MAINTENANCE_UNITS[part.count_type];
-  if (part.remaining == null || !unit) return null;
-  return `${part.remaining} ${t(unit)}`;
 }
 
 function voiceName(code, language, t) {
@@ -2056,6 +2006,8 @@ class RoombaHomeMapCard extends HTMLElement {
         void this.refreshMissionHistory(this.$("history-mission").value, false, this.historyReport?.map_index);
       }
       this.setAttribute("data-ready", "");
+      if (this.$("maintenance-dialog").open && !this.maintenanceReset) void this.loadMaintenance();
+      this.openLinkedMaintenance();
     });
   }
 
@@ -2079,6 +2031,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.wifiStatus = null;
     this.$("wifi-dialog").open = false;
     if (this.$("maintenance-dialog").open) this.$("maintenance-dialog").close();
+    this.linkedMaintenance = null;
     if (this.$("robot-help-dialog").open) this.$("robot-help-dialog").close();
     if (this.$("robot-software-dialog").open) this.$("robot-software-dialog").close();
     if (this.$("voice-downloads-dialog").open) this.$("voice-downloads-dialog").close();
@@ -2117,6 +2070,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.resetView();
     this.refresh(true);
     if (this.isConnected && view === "history") this.selectView(view);
+    this.openLinkedMaintenance();
   }
 
   set hass(hass) {
@@ -2126,6 +2080,7 @@ class RoombaHomeMapCard extends HTMLElement {
     if (first && this.isConnected && this.view === "history") this.selectView(this.view);
     if (this.voiceDownloads?.pending) this.showVoiceDownloadProgress(this.voiceDownloads);
     if (first) this.refresh();
+    if (first) this.openLinkedMaintenance();
   }
 
   connectedCallback() {
@@ -2148,6 +2103,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.timer = window.setInterval(() => { this.draw(); this.refresh(); }, 5000);
     this.refresh();
     if (this.view === "history") this.selectView(this.view);
+    this.openLinkedMaintenance();
   }
 
   disconnectedCallback() {
@@ -2616,17 +2572,29 @@ class RoombaHomeMapCard extends HTMLElement {
     return new Set(rooms ? rooms.map(({ id }) => id) : []);
   }
 
-  async openMaintenance() {
+  openLinkedMaintenance() {
+    if (!this.isConnected || !this.config || !this._hass || !this.hasAttribute("data-ready")) return;
+    const route = new URLSearchParams(window.location?.search);
+    if (route.get("roomba_entity") !== this.config.entity) return;
+    const part = route.get("roomba_maintenance");
+    if (!part || part === this.linkedMaintenance) return;
+    this.linkedMaintenance = part;
+    this.selectView("settings");
+    void this.openMaintenance(part);
+  }
+
+  async openMaintenance(part = null) {
     if (!this.config || !this._hass) return;
     const dialog = this.$("maintenance-dialog");
     if (dialog.open) return;
+    this.maintenancePart = part;
     this.setMaintenanceReset(null);
     this.$("maintenance-title").textContent = this.t("Maintenance");
     dialog.showModal();
     await this.loadMaintenance();
   }
 
-  async loadMaintenance(feedback = "") {
+  async loadMaintenance(feedback = "", selectedPart = this.maintenancePart) {
     const { entity } = this.config;
     const dialog = this.$("maintenance-dialog");
     const title = this.$("maintenance-title");
@@ -2642,8 +2610,14 @@ class RoombaHomeMapCard extends HTMLElement {
       const report = await this._hass.callWS({ type: "roomba_home/maintenance", entity_id: entity });
       if (!current()) return;
       title.textContent = report.robot ? this.t("{0} maintenance", report.robot) : this.t("Maintenance");
+      let selectedRow;
       list.replaceChildren(...report.parts.map((part) => {
         const row = document.createElement("li");
+        const selected = part.part === selectedPart;
+        if (selected) {
+          row.tabIndex = -1;
+          selectedRow = row;
+        }
         const name = document.createElement("strong");
         name.textContent = this.historyLabel(part.part);
         row.append(name);
@@ -2675,7 +2649,8 @@ class RoombaHomeMapCard extends HTMLElement {
           summary.textContent = this.t("About this part");
           summary.setAttribute("aria-label", this.t("About this part ({0})", name.textContent));
           const description = document.createElement("p");
-          description.textContent = part.part_description;
+          description.textContent = this.t(part.part_description);
+          if (selected) guidance.open = true;
           guidance.append(summary, description);
           row.append(guidance);
         }
@@ -2688,19 +2663,23 @@ class RoombaHomeMapCard extends HTMLElement {
           row.append(link);
         }
         if (part.can_reset === true) {
+          const cleaned = CLEANABLE_PARTS.has(part.part);
           const reset = document.createElement("button");
-          reset.textContent = this.t("Reset counter");
-          reset.setAttribute("aria-label", this.t("Reset {0} counter", name.textContent.toLowerCase()));
+          reset.textContent = cleaned ? this.t("Mark as cleaned") : this.t("Reset counter");
+          reset.setAttribute("aria-label", cleaned
+            ? this.t("Mark {0} as cleaned", name.textContent.toLowerCase())
+            : this.t("Reset {0} counter", name.textContent.toLowerCase()));
           reset.onclick = () => {
             if (!current() || this.maintenanceReset) return;
             status.textContent = "";
-            this.setMaintenanceReset({ entity, part: part.part, label: name.textContent, opener: reset });
+            this.setMaintenanceReset({ entity, part: part.part, label: name.textContent, opener: reset, cleaned });
             this.$("back-maintenance-reset").focus();
           };
           row.append(reset);
         }
         return row;
       }));
+      selectedRow?.focus();
       const availability = report.parts.length
         ? (report.counters_available ? "" : this.t("Roomba's usage counters are unavailable."))
         : this.t("Roomba has no maintenance details for this robot.");
@@ -2716,7 +2695,9 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("maintenance-parts").hidden = Boolean(draft);
     this.$("maintenance-reset-review").hidden = !draft;
     this.$("maintenance-reset-prompt").textContent = draft
-      ? this.t("Reset the {0} counter after completing maintenance?", draft.label.toLowerCase()) : "";
+      ? this.t(draft.cleaned ? "Mark the {0} as cleaned and reset its counter?"
+        : "Reset the {0} counter after completing maintenance?", draft.label.toLowerCase()) : "";
+    this.$("confirm-maintenance-reset").textContent = draft?.cleaned ? this.t("Mark as cleaned") : this.t("Reset counter");
     this.$("confirm-maintenance-reset").disabled = !draft || Boolean(draft.pending);
     this.$("back-maintenance-reset").disabled = Boolean(draft?.pending);
     this.$("close-maintenance").disabled = Boolean(draft?.pending);
@@ -4324,7 +4305,7 @@ class RoombaHomeMapCard extends HTMLElement {
         : reminder.category === "replacement" ? this.t("Replacement due") : this.t("Maintenance due");
       const open = document.createElement("button");
       open.textContent = `${name} · ${detail}`;
-      open.onclick = () => this.openMaintenance();
+      open.onclick = () => this.openMaintenance(reminder.part);
       const dismiss = document.createElement("button");
       dismiss.textContent = this.t("Dismiss");
       dismiss.setAttribute("aria-label", this.t("Dismiss {0} reminder", name.toLowerCase()));
