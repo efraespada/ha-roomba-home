@@ -105,6 +105,13 @@ and the next recorded terminal state. A matching signed history report
 was unavailable at the verification check. Automatic resumption and the
 completed report's recharge statistics remain open.
 
+In a separate low-battery run, 0.104.10 again showed the robot return to
+the dock under the same open cleaning mission. When Roomba Home showed
+**Limpieza en pausa. Cargando...**, Home Assistant turned on **Docked
+during cleaning** and kept the room's accumulated cleaning time. The
+remaining estimate was hidden on successive reads during the recharge.
+
+![The installed Docked during cleaning binary sensor turned on](screenshots/roomba-docked-during-cleaning.jpg)
 ![Charging during the same mission in the installed card](screenshots/roomba-charging-during-mission.jpg)
 ![The installed card keeping the room's cleaning time during recharge](screenshots/roomba-room-time-during-recharge.jpg)
 

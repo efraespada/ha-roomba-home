@@ -125,7 +125,8 @@ trajectory contains observed positions and retains sequence gaps.
   since start, and reported cleaned area above its floor plan. Keep the
   summary available without a saved floor or a correlated destination plan.
   Show **Charging during mission** in the mission phase and robot status
-  when the same reported condition turns on **Docked with active cleaning**.
+  when charging keeps the cleaning cycle open. Expose the open mission at
+  the dock through the **Docked during cleaning** binary sensor.
   Show **Emptying bin during mission** for the same connected robot when
   `phase=evac`, `cycle=evac` and the mission number and start time match
   the previously tracked run. Keep the live subscription, route, coverage,
