@@ -187,6 +187,7 @@ def _open_room_timing(
     finished_events: list,
     plan: MissionPlan,
     charge_starts: tuple[int, ...],
+    dock_departure: int | None,
     completed_rooms: tuple[AreaResult, ...],
 ) -> MissionTiming:
     declared = {
@@ -237,11 +238,11 @@ def _open_room_timing(
             if ended is not None:
                 # A later entrance alone cannot tell us when the earlier work stopped.
                 closed_rooms.append(replace(visits[entered], ended_at=ended))
-        if charge_starts and len(open_targets) == 1:
+        if (charge_starts or dock_departure is not None) and len(open_targets) == 1:
             entered = stamps[-1]
-            # A completed charge can still bound the last open visit when the
-            # robot has already moved its newer room interval to finEvents.
-            departure = _room_departure_for_charge(finished_events, entered, charge_starts)
+            departure = _room_departure_to_dock(
+                finished_events, entered, charge_starts, dock_departure
+            )
             if departure is not None:
                 closed_rooms.append(replace(visits[entered], ended_at=departure))
     return MissionTiming(tuple(closed_rooms), tuple(overlapping_relocations))
@@ -282,12 +283,14 @@ def _pass_end_before_emptying(
     )
 
 
-def _room_departure_for_charge(
-    events: list, entered: int, charge_starts: tuple[int, ...]
+def _room_departure_to_dock(
+    events: list, entered: int, charge_starts: tuple[int, ...], dock_departure: int | None
 ) -> int | None:
     charge_started = min((stamp for stamp in charge_starts if entered < stamp), default=None)
     if charge_started is None:
-        return None
+        return dock_departure if dock_departure is not None and entered < dock_departure else None
+    # Match the trip before the first charge after this room entry, even when
+    # that recharge is already complete.
     dock_travel = [
         event
         for event in events
@@ -313,6 +316,7 @@ def mission_timing(
     active_events: object = None,
     plan: MissionPlan | None = None,
     charge_starts: tuple[int, ...] = (),
+    dock_departure: int | None = None,
 ) -> MissionTiming:
     """Preserve every timed area event before the outcome projection deduplicates them."""
     if not isinstance(events, list):
@@ -320,7 +324,7 @@ def mission_timing(
     rooms = tuple(_area_events(events, "room", "rid"))
     zones = _correlate_zones(tuple(_area_events(events, "zone", "zid")), command)
     open_rooms = (
-        _open_room_timing(active_events, events, plan, charge_starts, rooms)
+        _open_room_timing(active_events, events, plan, charge_starts, dock_departure, rooms)
         if plan is not None
         else MissionTiming()
     )

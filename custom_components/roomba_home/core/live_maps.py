@@ -16,7 +16,7 @@ from .mission_areas import AreaResult, confirmed_relocation_map
 from .mission_plan import MissionPlan, destination_key, mission_plan
 from .mission_time import MissionTiming, RoomTiming, reported_interruptions
 from .point_maps import PointTarget
-from .telemetry import integer
+from .telemetry import at, integer
 
 MAX_PATH_POINTS = 2048
 LIVE_CLOCK_SKEW_SECONDS = 5
@@ -268,10 +268,14 @@ def mission_timeline(document, request_id, mission_number, now) -> MissionTimeli
     active_zones = zone_results(events, command)
     stage_started_at = datetime.fromtimestamp(current[0], UTC) if 0 < current[0] <= now else None
     charge_starts = ()
+    dock_departure = None
     if not active_zones:
         charge_starts = tuple(start for start, _ in completed_charges)
-        if current[2] == "charge" and stage_started_at is not None:
-            charge_starts += (current[0],)
+        if stage_started_at is not None:
+            if current[2] == "charge":
+                charge_starts += (current[0],)
+            if current[2] == "travel" and at(events[current[1]], "travel.dest") == "dock":
+                dock_departure = current[0]
     return MissionTimeline(
         mission_number,
         datetime.fromtimestamp(now, UTC),
@@ -292,7 +296,12 @@ def mission_timeline(document, request_id, mission_number, now) -> MissionTimeli
         _requested_floor(command),
         _localized_maps(events) | _localized_maps(finished),
         mission_timing(
-            finished, command, active_events=events, plan=plan, charge_starts=charge_starts
+            finished,
+            command,
+            active_events=events,
+            plan=plan,
+            charge_starts=charge_starts,
+            dock_departure=dock_departure,
         ),
     )
 

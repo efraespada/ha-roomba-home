@@ -1409,11 +1409,16 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         )
         previous = (self.data or {}).get(key)
         if (
-            (stage_started is None or awaiting_update)
-            and previous is not None
-            and (previous.phase, state.phase) in {("run", "stop"), ("stop", "run")}
+            previous is not None
             and previous.live_mission_start == started
             and previous.telemetry.get("mission_number") == number
+            and (
+                (previous.phase, state.phase) == ("run", "hmMidMsn")
+                or (
+                    (stage_started is None or awaiting_update)
+                    and (previous.phase, state.phase) in {("run", "stop"), ("stop", "run")}
+                )
+            )
         ):
             # Request once on the next normal MQTT poll for this verified phase change.
             self._timeline_transitions[key] = (started, number)

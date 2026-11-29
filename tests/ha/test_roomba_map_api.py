@@ -3003,6 +3003,20 @@ async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
         return
 
     if interruption == "charge":
+        returning = replace(state, phase="hmMidMsn")
+        sample = started + timedelta(seconds=7190)
+        departure = {"type": "travel", "ts": stamp + 7160, "travel": {"dest": "dock"}}
+        traveling = document | {"event": [departure, *document["event"]]}
+        report = mission_timeline(traveling, 17, 53, int(sample.timestamp()))
+        metrics = await configured._timeline_metrics(returning, report, sample)
+        configured.async_set_updated_data(
+            {robot: replace(returning, telemetry=state.telemetry | metrics)}
+        )
+        held = await snapshot(sample, 3)
+        assert held["estimated_remaining_seconds"] is None
+        assert held["destinations"][0]["cleaning_elapsed_seconds"] == 6956
+        assert "stage_elapsed_seconds" not in held["destinations"][0]
+
         at_dock = started + timedelta(seconds=7201)
         charging = replace(state, phase="charge")
         on_dock = document | {
@@ -3020,7 +3034,7 @@ async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
             configured.async_set_updated_data(
                 {robot: replace(charging, telemetry=state.telemetry | metrics)}
             )
-            held = await snapshot(sample, 3 + int(offset > 0))
+            held = await snapshot(sample, 4 + int(offset > 0))
             assert held["estimated_remaining_seconds"] is None
             assert held["destinations"][0]["cleaning_elapsed_seconds"] == 6956
             assert "stage_elapsed_seconds" not in held["destinations"][0]
@@ -3036,7 +3050,7 @@ async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
         configured.async_set_updated_data(
             {robot: replace(state, telemetry=state.telemetry | metrics)}
         )
-        live = await snapshot(resumed, 5)
+        live = await snapshot(resumed, 6)
         assert live["estimated_remaining_seconds"] == 37
         assert live["destinations"][0]["cleaning_elapsed_seconds"] == 6981
         assert live["destinations"][0]["stage_elapsed_seconds"] == 25
@@ -3060,7 +3074,7 @@ async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
         configured.async_set_updated_data(
             {robot: replace(emptying, telemetry=state.telemetry | metrics)}
         )
-        held = await snapshot(sample, 6)
+        held = await snapshot(sample, 7)
         assert held["estimated_remaining_seconds"] is None
         assert held["destinations"][0]["cleaning_elapsed_seconds"] == 6991
         assert "stage_elapsed_seconds" not in held["destinations"][0]
@@ -3075,7 +3089,7 @@ async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
         configured.async_set_updated_data(
             {robot: replace(state, telemetry=state.telemetry | metrics)}
         )
-        held = await snapshot(sample, 7)
+        held = await snapshot(sample, 8)
         assert held["estimated_remaining_seconds"] is None
         assert held["destinations"][0]["cleaning_elapsed_seconds"] == 6991
         assert "stage_elapsed_seconds" not in held["destinations"][0]
@@ -3087,7 +3101,7 @@ async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
         configured.async_set_updated_data(
             {robot: replace(state, telemetry=state.telemetry | metrics)}
         )
-        live = await snapshot(sample, 8)
+        live = await snapshot(sample, 9)
         assert live["estimated_remaining_seconds"] == 2
         assert live["destinations"][0]["cleaning_elapsed_seconds"] == 7016
         assert live["destinations"][0]["stage_elapsed_seconds"] == 25

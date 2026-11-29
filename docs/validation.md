@@ -128,6 +128,14 @@ three robots and their docks. The active vacuum mission recovered its
 destination, fresh positions, accumulated room time, and remaining
 estimate. The room time included work from before the charge.
 
+The same mission later returned for another recharge. The room counter
+briefly lost its most recent visit on the way to the dock and recovered
+it when charging began. The signed timeline after docking confirmed the
+departure was a trip to the dock and bounded the earlier room work.
+The 0.104.12 Home Assistant replay uses a matching active dock trip to
+preserve that work before the charge starts. A verified mid-mission
+return also requests a fresh timeline on the next active poll.
+
 ![The installed Docked during cleaning binary sensor turned on](screenshots/roomba-docked-during-cleaning.jpg)
 ![Charging during the same mission in the installed card](screenshots/roomba-charging-during-mission.jpg)
 ![The installed card keeping the room's cleaning time during recharge](screenshots/roomba-room-time-during-recharge.jpg)

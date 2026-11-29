@@ -231,6 +231,28 @@ def test_room_visit_needs_a_completed_dock_trip_before_charging():
         assert timeline.stage == "room"
         assert timeline.timing.areas == ()
 
+    departure = {"type": "travel", "ts": NOW - 12, "travel": {"dest": "dock"}}
+    returning = raw | {"event": [room, departure], "finEvents": []}
+    (interval,) = mission_timeline(returning, 12, 8, NOW).timing.areas
+    assert (interval.timestamp, interval.ended_at) == (room["ts"], departure["ts"])
+    for events in (
+        [room, departure | {"travel": {"dest": "room"}}],
+        [room, departure | {"ts": NOW + 1}],
+        [room, departure | {"ts": room["ts"]}],
+        [room, zone, departure],
+        [room, foreign, departure],
+    ):
+        assert mission_timeline(returning | {"event": events}, 12, 8, NOW).timing.areas == ()
+
+    later_return = departure | {"ts": later_trip["ts"]}
+    (interval,) = mission_timeline(
+        resumed | {"event": [room, later_return], "finEvents": [finished_charge, dock_trip]},
+        12,
+        8,
+        NOW + 20,
+    ).timing.areas
+    assert interval.ended_at == dock_trip["ts"]
+
 
 @pytest.mark.parametrize(
     "variant",
