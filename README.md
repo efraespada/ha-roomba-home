@@ -395,6 +395,7 @@ mode. Toggle **Vacuum** or **Mop** to inspect each coverage layer.
   [Live progress and automation example](docs/usage.md#telemetry-progress-and-problems)
 - The status and current mission readout show **Charging during mission**
   when Roomba reports charging with the cleaning cycle still open. The
+  **Docked during cleaning** binary sensor can trigger automations, and the
   room row keeps the verified cleaning time up to the trip to the dock.
   [Current mission readout](docs/usage.md#current-mission-readout) ·
   [Low-battery trial](docs/validation.md#charging-during-the-same-cleaning-mission)

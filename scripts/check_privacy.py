@@ -143,6 +143,9 @@ REVIEWED_BINARY_ASSETS = {
     "docs/screenshots/roomba-live-coverage-controls.jpg": (
         "13250e8b3c1d25f114ad29878ff09d8d440f1d122629239f5bf71e4cfa2a7657"
     ),
+    "docs/screenshots/roomba-docked-during-cleaning.jpg": (
+        "033a9060311cf64ba45ac0eea6e5da5db77f5de91a3b4b89d54a4f9c8d9c0e37"
+    ),
 }
 PATTERNS = {
     "private-key": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
