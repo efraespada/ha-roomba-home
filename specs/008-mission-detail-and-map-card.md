@@ -386,6 +386,9 @@ contains a completed travel or relocation stage between entrances.
 Close each earlier segment at the recorded departure and count its time
 only for that mission's room. Merge overlaps with explicitly timed
 results and retain the latest stage duration separately.
+Allow the new entry to precede the end of a completed relocation when
+Roomba confirms the same floor. Close the previous visit at the
+relocation start and subtract the relocation from active cleaning time.
 
 During a valid charging stage with a single identifiable open room, close
 its last visit at the beginning of the latest completed trip whose reported
