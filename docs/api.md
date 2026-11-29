@@ -1592,6 +1592,11 @@ completed travel or relocation event between entries closes the earlier
 interval at its start. Include those intervals alongside the current
 visit. A new entry alone supplies no departure time. Point-in-time
 room completion records add zero seconds.
+After a Roomba relocation that confirms the same floor, the next room
+entry can precede the reported end of that relocation. Retain the previous
+visit up to the relocation start and exclude the overlap from cleaning
+time. A relocation with an unconfirmed or different floor cannot establish
+an overlapping return.
 When the robot confirms a pause or resume and the same mission's timeline
 is missing or still shows the previous stage, request it on the next
 active poll. This queues one early read for that robot and transition.

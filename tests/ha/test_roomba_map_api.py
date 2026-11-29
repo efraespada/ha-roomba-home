@@ -2858,7 +2858,7 @@ async def test_floor_plan_reports_estimated_time_and_reuses_the_same_mission_rea
     assert configured._live_room_timing == {}
 
 
-@pytest.mark.parametrize("interruption", ["pause", "charge"])
+@pytest.mark.parametrize("interruption", ["pause", "charge", "relocation"])
 async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
     configured, hass_ws_client, interruption
 ):
@@ -2973,6 +2973,34 @@ async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
     assert held["estimated_remaining_seconds"] is None
     assert "stage_elapsed_seconds" not in held["destinations"][0]
     assert held["destinations"][0]["cleaning_elapsed_seconds"] > 0
+
+    if interruption == "relocation":
+        sample = now + timedelta(seconds=70)
+        arrived = document | {
+            "event": [room(5260, "returned", 1), *document["event"]],
+            "finEvents": [
+                *document["finEvents"],
+                span("reloc", 5255, 5261)
+                | {
+                    "reloc": {
+                        "p2mapId": MAP.map_id,
+                        "confp2mapId": MAP.map_id,
+                        "confp2mapvId": "returned",
+                    },
+                },
+            ],
+        }
+        report = mission_timeline(arrived, 17, 53, int(sample.timestamp()))
+        metrics = await configured._timeline_metrics(state, report, sample)
+        assert metrics["live_estimated_remaining"] == 1958
+        configured.async_set_updated_data(
+            {robot: replace(state, telemetry=state.telemetry | metrics)}
+        )
+        live = await snapshot(sample, 3)
+        assert live["estimated_remaining_seconds"] == 1958
+        assert live["destinations"][0]["cleaning_elapsed_seconds"] == 5060
+        assert live["destinations"][0]["stage_elapsed_seconds"] == 10
+        return
 
     if interruption == "charge":
         at_dock = started + timedelta(seconds=7201)

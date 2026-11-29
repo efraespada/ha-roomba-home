@@ -12,7 +12,7 @@ from .cleaning import CleaningMode
 from .cleaning_protocol import reported_cleaning_mode
 from .history import identify_zones, mission_timing, room_results, zone_results
 from .maps import PersistentMap, map_identifier
-from .mission_areas import AreaResult
+from .mission_areas import AreaResult, confirmed_relocation_map
 from .mission_plan import MissionPlan, destination_key, mission_plan
 from .mission_time import MissionTiming, RoomTiming
 from .point_maps import PointTarget
@@ -210,18 +210,7 @@ def _requested_floor(command) -> tuple[str, str] | None:
 def _localized_maps(events) -> frozenset[str]:
     if not isinstance(events, list):
         return frozenset()
-    matched = set()
-    for event in events:
-        if (
-            isinstance(event, dict)
-            and event.get("type") == "reloc"
-            and isinstance(relocation := event.get("reloc"), dict)
-            and map_identifier(map_id := relocation.get("confp2mapId"))
-            and map_identifier(relocation.get("confp2mapvId"))
-            and relocation.get("p2mapId") == map_id
-        ):
-            matched.add(map_id)
-    return frozenset(matched)
+    return frozenset(map_id for event in events if (map_id := confirmed_relocation_map(event)))
 
 
 def resolve_live_floor(

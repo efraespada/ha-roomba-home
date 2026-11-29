@@ -124,6 +124,27 @@ def test_two_room_entries_need_a_verified_departure_between_them():
     (interval,) = mission_timeline(narrowed, 12, 8, NOW).timing.areas
     assert (interval.timestamp, interval.ended_at) == (begin + 10, begin + 80)
 
+    overlap = raw["finEvents"][1]
+    relocation = {
+        "p2mapId": MAP.map_id,
+        "confp2mapId": MAP.map_id,
+        "confp2mapvId": "robot-map-version",
+    }
+    different_floor = overlap | {
+        "reloc": relocation | {"p2mapId": "another-map", "confp2mapId": "another-map"}
+    }
+    assert mission_timeline(raw | {"finEvents": [different_floor]}, 12, 8, NOW).timing.areas == ()
+
+    matched = overlap | {"reloc": relocation}
+    live = mission_timeline(raw | {"finEvents": [different_floor, matched]}, 12, 8, NOW)
+    (interval,) = live.timing.areas
+    assert (interval.timestamp, interval.ended_at) == (begin + 10, begin + 90)
+    assert live.timing.interruptions == ((begin + 90, begin + 103),)
+    active = max(live.active_rooms, key=lambda area: area.timestamp)
+    started = datetime.fromtimestamp(begin, UTC)
+    observed = datetime.fromtimestamp(NOW, UTC)
+    assert live.timing.elapsed(live.plan, started, observed, (active, NOW)) == (157,)
+
 
 def test_room_visit_needs_a_completed_dock_trip_before_charging():
     room = {
