@@ -3,12 +3,12 @@
 - Status: Draft
 - Date: 2026-11-24
 - Catalog capability ID: mission-detail-and-map-card
-- Last verified: 2026-11-28
+- Last verified: 2026-11-29
 - Owners: ha-roomba-home maintainer
 - Scope: Per-destination results, live progress, physical scenario verification, and map-based cleaning selection.
 - Related issues/PRs: Local development and authorized household validation.
 - Required review gates: product, UX, architecture, testing, documentation, and security/operations
-- Open decisions blocking readiness: Independently published live coverage and timing across automatic recharge and resume.
+- Open decisions blocking readiness: Independently published live coverage and completed recharge statistics.
 
 ## 1. Executive summary
 
@@ -594,14 +594,14 @@ features, physical results, and open scenarios.
 |---|---|---|
 | MAP-01 | [Telemetry](005-telemetry-and-problems.md) | [History parser tests](../tests/test_history.py), [card tests](../tests/frontend/map-card.test.cjs), [signed zone area comparison](../docs/validation.md#saved-zone-area-measurements), and [telemetry](../docs/telemetry.md) |
 | MAP-02 | [Capabilities](007-device-capabilities.md) | [Transport tests](../tests/test_mqtt.py), [route correlation tests](../tests/test_live_route.py), [late join evidence](../docs/validation.md#live-route-recovery), and [active timeline evidence](../docs/validation.md#mission-detail-and-dashboard-validation) |
-| MAP-03 | [Profiles](006-cleaning-profiles.md) and [capabilities](007-device-capabilities.md) | [Household validation](../docs/validation.md#mission-detail-and-dashboard-validation) |
+| MAP-03 | [Profiles](006-cleaning-profiles.md) and [capabilities](007-device-capabilities.md) | [Household validation](../docs/validation.md#mission-detail-and-dashboard-validation) and [automatic recharge and resumption](../docs/validation.md#charging-during-the-same-cleaning-mission) |
 | MAP-04 | [Home Assistant](003-home-assistant.md) | [Authenticated endpoint and command-scope tests](../tests/ha/test_roomba_map_api.py) and [card screenshots](../README.md#floor-plan-dashboard) |
 | MAP-05 | [Map and zone editor](009-map-zone-editor.md) | [Archive parser tests](../tests/test_live_maps.py), [live entity tests](../tests/ha/test_live_map_entities.py), [authenticated snapshot tests](../tests/ha/test_roomba_map_api.py), [card tests](../tests/frontend/map-card.test.cjs), and [physical carpet validation](../docs/validation.md#carpet-boost-and-mapped-surface) |
 | MAP-06 | [Capabilities](007-device-capabilities.md) | [Point timeline tests](../tests/test_live_maps.py), [authenticated snapshot tests](../tests/ha/test_roomba_map_api.py), and [card tests](../tests/frontend/map-card.test.cjs) |
 | MAP-07 | [Archived report contract](../docs/api.md#archived-cleaning-reports) | [Archive tests](../tests/test_mission_map.py), [authenticated reports](../tests/ha/test_roomba_map_api.py), [card tests](../tests/frontend/map-card.test.cjs), and [device validation](../docs/validation.md#archived-cleaning-reports) |
 | MAP-08 | [Cleaning score contract](../docs/api.md#room-cleaning-score-reads) | [Parser tests](../tests/test_clean_scores.py), [Home Assistant tests](../tests/ha/test_roomba_map_api.py), [card tests](../tests/frontend/map-card.test.cjs), and [device validation](../docs/validation.md#room-cleaning-scores) |
 | MAP-09 | [Live timeline contract](../docs/api.md#live-mission-destinations) | [Parser tests](../tests/test_mission_plan.py), [Home Assistant tests](../tests/ha/test_roomba_map_api.py), [card tests](../tests/frontend/map-card.test.cjs), and [device evidence](../docs/validation.md#live-mission-destinations) |
-| MAP-10 | [Estimated time contract](../docs/api.md#estimated-time-remaining) | [Timing tests](../tests/test_mission_time.py), [Home Assistant tests](../tests/ha/test_roomba_map_api.py), [timeline refresh tests](../tests/ha/test_live_map_entities.py), and [installed pause and resume trial](../docs/validation.md#timeline-updates-on-pause-and-resume) |
+| MAP-10 | [Estimated time contract](../docs/api.md#estimated-time-remaining) | [Timing tests](../tests/test_mission_time.py), [Home Assistant tests](../tests/ha/test_roomba_map_api.py), [timeline refresh tests](../tests/ha/test_live_map_entities.py), [installed pause and resume trial](../docs/validation.md#timeline-updates-on-pause-and-resume), and [installed recovery after automatic recharge](../docs/validation.md#charging-during-the-same-cleaning-mission) |
 | MAP-11 | [Live delivery evidence](../docs/validation.md#continuous-position-and-cleaning-coverage), [coverage replay](../docs/validation.md#live-coverage-reconstruction), and [paired mopping comparison](../docs/validation.md#side-by-side-live-mopping) | [MQTT tests](../tests/test_mqtt.py), [subscription tests](../tests/test_live_stream.py), [renewal tests](../tests/ha/test_live_map_entities.py), [coverage tests](../tests/test_live_coverage.py), [authenticated endpoint tests](../tests/ha/test_roomba_map_api.py), [card tests](../tests/frontend/map-card.test.cjs), and [household renewal with Android in the background](../docs/validation.md#live-positions-with-android-in-the-background). Native live polygon publication remains open. |
 | MAP-12 | [Physical obstacle comparison](../docs/validation.md#live-temporary-obstacles) | [Snapshot decoder tests](../tests/test_live_route.py), [coordinator tests](../tests/ha/test_live_map_entities.py), [authenticated subscription tests](../tests/ha/test_roomba_map_api.py), and [card tests](../tests/frontend/map-card.test.cjs). Household dashboard verification remains open. |
 | MAP-13 | [Confirmed floor associations from native missions](../docs/validation.md#multiple-saved-floors) | [Parser tests](../tests/test_live_maps.py), [coordinator tests](../tests/ha/test_live_map_entities.py), [WebSocket tests](../tests/ha/test_roomba_map_api.py), and [floor picker tests](../tests/frontend/map-card.test.cjs). An installed multi-floor cleaning trial remains open. |
