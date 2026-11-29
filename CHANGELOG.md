@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.11
+
+- Keep the cleaning time accumulated before a recharge when Roomba
+  resumes the same mission and temporarily reports no new room entry.
+  Start the live room timer again when Roomba reports the next entry.
+
 ## 0.104.10
 
 - Preserve the previous room visit when Roomba reports a new entry just
