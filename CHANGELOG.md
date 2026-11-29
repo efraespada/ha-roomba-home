@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.105.0
+
+- Localize integration and dashboard labels in English, Spanish, French, German, and Italian.
+- Add a compact robot card and split the dashboard into Map, Routines, History, and Settings.
+- Reuse ha-ui navigation, buttons, cards, dialog, feedback, text inputs, dropdowns, and checkboxes.
+- Add optional one-tap whole-floor cleaning and a guided Wi-Fi reconnection panel.
+
 ## 0.104.12
 
 - Keep accumulated room time while Roomba reports traveling to the dock

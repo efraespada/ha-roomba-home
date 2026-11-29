@@ -4018,3 +4018,24 @@ respect to HA package restrictions: botocore 1.42.97 and Peaho 2.1.0.
 ## Feasibility decision
 
 Authentication, reading and tested orders support local version 0.1.0 with regular consultation. The continuous events and additional capabilities preserve their explicit boundaries. The [catalogue](../specs/CATALOG.md) keeps separate evidence from the native client, MQTT, physical monitoring and HA adapter.
+
+
+## Localized responsive dashboard
+
+The dashboard release candidate was exercised in Chrome with a synthetic
+robot, floor and cleaning report. All five languages were tested at 320 CSS pixels. Additional passes at
+360, 390 and 1024 CSS pixels covered light and dark themes.
+English, Spanish, French, German and Italian were selected through
+the Home Assistant profile language property. A Dutch profile used the
+English fallback. Changing language repainted the tabs and preserved the
+robot name and map selection.
+
+Keyboard testing used focus, End and Enter to select the Settings pane.
+The touch-sized layout kept all controls in the viewport, preserved the
+selected room when returning from History, and opened the routine and
+device settings dialogs. The browser traffic contained only scoped
+reads and listing saved routines. Home Assistant's test server served
+every JavaScript module and locale from its own HTTP origin. The
+catalog tests check matching keys, translation placeholders, fallback,
+and out-of-order responses.
+[Dashboard setup](usage.md#compact-roomba-dashboard)

@@ -48,3 +48,11 @@ The integration includes the unmodified, hinted Noto Sans Regular from the
 The font is copyright 2022 The Noto Project Authors and licensed under the SIL
 Open Font License 1.1. The [license](custom_components/roomba_home/fonts/OFL.txt)
 ships with the font.
+
+
+## Dashboard components
+
+The dashboard bundles selected controls, forms, and layouts from [vypdev/ha-ui](https://github.com/vypdev/ha-ui)
+version `0.1.0-next.5`, with the Lit runtime. The
+[bundled notices](custom_components/roomba_home/frontend/vendor/ha-ui-notices.txt)
+include the applicable licenses and adaptations.

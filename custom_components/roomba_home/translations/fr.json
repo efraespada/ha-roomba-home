@@ -1,0 +1,1373 @@
+{
+  "title": "Roomba Home",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connectez-vous à Roomba Home",
+        "description": "Connectez-vous avec le compte utilisé par l'application Roomba Home.",
+        "data": {
+          "username": "Courriel",
+          "password": "Mot de passe",
+          "country": "Code pays"
+        }
+      },
+      "robots": {
+        "title": "Sélectionnez des robots",
+        "description": "Seuls les robots modernes validés sont répertoriés.",
+        "data": {
+          "robots": "Robots"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Authentifiez-vous à nouveau",
+        "description": "Entrez le mot de passe actuel. Les appareils et entités existants seront conservés.",
+        "data": {
+          "password": "Mot de passe"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Le compte n'a pas pu être authentifié.",
+      "cannot_connect": "Impossible de se connecter à Roomba Home.",
+      "invalid_country": "Saisissez un code de pays à deux lettres.",
+      "invalid_selection": "Sélectionnez au moins un robot répertorié.",
+      "rate_limited": "Trop de demandes. Attendez avant de réessayer.",
+      "unsupported_response": "Le service a renvoyé une réponse non prise en charge."
+    },
+    "abort": {
+      "already_configured": "Ce compte est déjà configuré.",
+      "no_supported_robots": "Aucun robot moderne validé n'a été trouvé.",
+      "reauth_different_account": "Utilisez le compte initialement configuré.",
+      "reauth_successful": "Authentification mise à jour."
+    }
+  },
+  "device": {
+    "dock": {
+      "name": "Station"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Batterie"
+      },
+      "mission_error": {
+        "name": "Erreur de mission"
+      },
+      "mission_phase": {
+        "name": "Phase de mission"
+      },
+      "mission_cycle": {
+        "name": "Cycle de missions"
+      },
+      "operating_mode": {
+        "name": "Code du mode de nettoyage"
+      },
+      "mission_area": {
+        "name": "Zone de mission"
+      },
+      "mission_started": {
+        "name": "Début de la dernière mission"
+      },
+      "mission_number": {
+        "name": "Numéro de mission"
+      },
+      "not_ready_code": {
+        "name": "Code pas prêt"
+      },
+      "detected_pad": {
+        "name": "Tampon de vadrouille détecté"
+      },
+      "dock_error": {
+        "name": "Erreur de station d'accueil"
+      },
+      "evacuation_state": {
+        "name": "Code de l'état d'évacuation"
+      },
+      "refill_state": {
+        "name": "Code d'état de recharge"
+      },
+      "pad_wash_state": {
+        "name": "Code d'état de lavage de la vadrouille"
+      },
+      "pad_dry_state": {
+        "name": "Code d'état de séchage de la vadrouille"
+      },
+      "dock_firmware": {
+        "name": "Micrologiciel de la station d'accueil"
+      },
+      "dock_tank_level": {
+        "name": "Code de niveau du réservoir de quai"
+      },
+      "runtime_hours": {
+        "name": "Heures d'exécution"
+      },
+      "runtime_minutes": {
+        "name": "Minutes d'exécution"
+      },
+      "connection_code": {
+        "name": "Code de connexion"
+      },
+      "software_version": {
+        "name": "Micrologiciel du robot"
+      },
+      "software_updated_at": {
+        "name": "Dernière mise à jour du micrologiciel du robot"
+      },
+      "activation_date": {
+        "name": "Date d'activation du robot"
+      },
+      "controller_firmware": {
+        "name": "Micrologiciel du contrôleur"
+      },
+      "mcu_firmware": {
+        "name": "Micrologiciel du microcontrôleur"
+      },
+      "navigation_firmware": {
+        "name": "Micrologiciel de navigation"
+      },
+      "software_deployment_state": {
+        "name": "Code de déploiement du logiciel"
+      },
+      "charging_errors": {
+        "name": "Total des erreurs de charge"
+      },
+      "successful_charges": {
+        "name": "Total des charges réussies"
+      },
+      "hours_on_dock": {
+        "name": "Nombre total d'heures à quai"
+      },
+      "total_missions": {
+        "name": "Missions totales"
+      },
+      "successful_missions": {
+        "name": "Total des missions réussies"
+      },
+      "navigation_resets": {
+        "name": "Réinitialisation de la navigation"
+      },
+      "system_hours": {
+        "name": "Heures système"
+      },
+      "system_minutes": {
+        "name": "Minutes système"
+      },
+      "audio_volume": {
+        "name": "Volume audio configuré"
+      },
+      "auto_evacuation_frequency": {
+        "name": "Code de fréquence d'évacuation automatique"
+      },
+      "obstacle_avoidance_mode": {
+        "name": "Code du mode d'évitement d'obstacles"
+      },
+      "pad_dry_duration": {
+        "name": "Code durée de séchage de la vadrouille"
+      },
+      "pad_wetness": {
+        "name": "Niveau d'humidité de la vadrouille"
+      },
+      "pad_wash_area_interval": {
+        "name": "Code d'intervalle de zone de lavage"
+      },
+      "pad_wash_heat": {
+        "name": "Code thermique de lavage"
+      },
+      "pad_wash_return": {
+        "name": "Code retour lavage"
+      },
+      "pad_wash_time_interval": {
+        "name": "Code d'intervalle de temps de lavage"
+      },
+      "suction_level": {
+        "name": "Niveau d'aspiration"
+      },
+      "scrub_setting": {
+        "name": "Code de réglage du gommage"
+      },
+      "detergent_setting": {
+        "name": "Code de réglage du détergent"
+      },
+      "mission_elapsed": {
+        "name": "Temps écoulé depuis le début de la mission"
+      },
+      "not_ready_condition_count": {
+        "name": "Conditions pas prêtes"
+      },
+      "evacuation_error": {
+        "name": "Erreur d'évacuation"
+      },
+      "refill_error": {
+        "name": "Erreur de recharge"
+      },
+      "pad_wash_error": {
+        "name": "Erreur de lavage de la vadrouille"
+      },
+      "pad_dry_error": {
+        "name": "Erreur de séchage de la vadrouille"
+      },
+      "last_command": {
+        "name": "Dernière commande",
+        "state": {
+          "pending": "En attente",
+          "confirmed": "Confirmé",
+          "unconfirmed": "Non confirmé",
+          "submitted": "Soumis"
+        }
+      },
+      "cloud_read": {
+        "name": "Dernier nuage lu"
+      },
+      "part_67_usage": {
+        "name": "Utilisation de la brosse latérale"
+      },
+      "part_67_remaining": {
+        "name": "Brosse latérale restante"
+      },
+      "part_67_used": {
+        "name": "Brosse latérale utilisée"
+      },
+      "part_71_usage": {
+        "name": "Utilisation des pinceaux principaux"
+      },
+      "part_71_remaining": {
+        "name": "Brosses principales restantes"
+      },
+      "part_71_used": {
+        "name": "Principales brosses utilisées"
+      },
+      "part_72_usage": {
+        "name": "Utilisation du filtre"
+      },
+      "part_72_remaining": {
+        "name": "Filtre restant"
+      },
+      "part_72_used": {
+        "name": "Filtre utilisé"
+      },
+      "part_147_usage": {
+        "name": "Utilisation du sac à poussière"
+      },
+      "part_147_remaining": {
+        "name": "Sac à poussière restant"
+      },
+      "part_147_used": {
+        "name": "Sac à poussière utilisé"
+      },
+      "part_148_usage": {
+        "name": "Utilisation du rouleau de vadrouille"
+      },
+      "part_148_remaining": {
+        "name": "Rouleau de vadrouille restant"
+      },
+      "part_148_used": {
+        "name": "Rouleau de vadrouille utilisé"
+      },
+      "part_202_usage": {
+        "name": "Utilisation du système de lavage de quai"
+      },
+      "part_202_remaining": {
+        "name": "Système de lavage de quai restant"
+      },
+      "part_202_used": {
+        "name": "Système de lavage de quai utilisé"
+      },
+      "part_212_usage": {
+        "name": "Utilisation du système de lavage avec vadrouille"
+      },
+      "part_212_remaining": {
+        "name": "Système de lavage à vadrouille restant"
+      },
+      "part_212_used": {
+        "name": "Système de lavage à vadrouille utilisé"
+      },
+      "mission_counter_c": {
+        "name": "Compteur de mission nMssnC"
+      },
+      "mission_counter_f": {
+        "name": "Compteur de mission nMssnF"
+      },
+      "voice_language": {
+        "name": "Langue vocale"
+      },
+      "schedule_count": {
+        "name": "Horaires stockés sur le robot"
+      },
+      "dock_capability_evac": {
+        "name": "Code de capacité d'évacuation"
+      },
+      "dock_capability_refill": {
+        "name": "Code de capacité de recharge"
+      },
+      "dock_capability_dry": {
+        "name": "Code de capacité de séchage"
+      },
+      "dock_capability_wash": {
+        "name": "Code de capacité de lavage"
+      },
+      "dock_capability_pwo": {
+        "name": "Code de capacité Dock pwo"
+      },
+      "dock_capability_detergent": {
+        "name": "Code de capacité détergent"
+      },
+      "map_count": {
+        "name": "Cartes actives"
+      },
+      "room_count": {
+        "name": "Pièces cartographiées"
+      },
+      "zone_count": {
+        "name": "Zones de nettoyage cartographiées"
+      },
+      "history_count": {
+        "name": "Missions récentes"
+      },
+      "last_mission_started": {
+        "name": "Début de la dernière mission"
+      },
+      "last_mission_active_duration": {
+        "name": "Heure d'activité de la dernière mission"
+      },
+      "last_mission_pause_duration": {
+        "name": "Temps de pause de la dernière mission"
+      },
+      "last_mission_charge_duration": {
+        "name": "Temps de chargement de la dernière mission"
+      },
+      "last_mission_recharges": {
+        "name": "Recharges de la dernière mission"
+      },
+      "last_mission_evacuations": {
+        "name": "Évacuations des poubelles de la dernière mission"
+      },
+      "last_mission_finished": {
+        "name": "Fin de la dernière mission"
+      },
+      "last_mission_duration": {
+        "name": "Durée de la dernière mission"
+      },
+      "last_mission_area": {
+        "name": "Dernière zone de mission"
+      },
+      "last_mission_outcome": {
+        "name": "Résultat de la dernière mission",
+        "state": {
+          "completed": "Terminé",
+          "cancelled": "Annulé",
+          "incomplete": "Incomplet",
+          "stuck": "Coincé"
+        }
+      },
+      "reported_cleaning_mode": {
+        "name": "Mode de nettoyage signalé",
+        "state": {
+          "vacuum": "Vide",
+          "mop": "Vadrouille",
+          "vacuum_mop": "Aspirateur et vadrouille",
+          "vacuum_then_mop": "Passer l'aspirateur puis passer la vadrouille"
+        }
+      },
+      "robot_timezone": {
+        "name": "Fuseau horaire du robot"
+      },
+      "next_cloud_schedule": {
+        "name": "Suivant Roomba Home nettoyage programmé"
+      },
+      "cloud_schedule_count": {
+        "name": "Roomba Home horaires"
+      },
+      "cloud_enabled_schedule_count": {
+        "name": "Activation des horaires Roomba Home"
+      },
+      "mission_initiator": {
+        "name": "Initiateur de mission"
+      },
+      "last_mission_command": {
+        "name": "Dernière commande de nettoyage",
+        "state": {
+          "start": "Nettoyer",
+          "spot": "Nettoyage des taches à l'emplacement actuel",
+          "point_clean": "Nettoyer un point sur la carte"
+        }
+      },
+      "last_mission_target": {
+        "name": "Dernière destination de mission enregistrée",
+        "state": {
+          "whole_map": "Carte entière",
+          "rooms": "Chambres",
+          "saved_zones": "Zones enregistrées",
+          "temporary_zones": "Zones temporaires",
+          "furniture": "Meubles",
+          "mixed_regions": "Régions mixtes",
+          "map_point": "Point de la carte",
+          "local_spot": "Poste actuel"
+        }
+      },
+      "last_mission_initiator": {
+        "name": "Dernier initiateur de mission enregistré"
+      },
+      "last_mission_error": {
+        "name": "Dernière erreur de mission enregistrée"
+      },
+      "connection_updated_at": {
+        "name": "Dernière mise à jour de connectivité Roomba"
+      },
+      "current_room": {
+        "name": "Chambre actuelle"
+      },
+      "live_route_activity": {
+        "name": "Dernière activité d'itinéraire en direct",
+        "state": {
+          "traveling": "Voyager",
+          "vacuuming": "Passer l'aspirateur",
+          "mopping": "Nettoyage",
+          "vacuum_mop": "Passer l'aspirateur et nettoyer"
+        }
+      },
+      "position_updated": {
+        "name": "Dernière mise à jour de position en direct"
+      },
+      "last_mission_rooms": {
+        "name": "Chambres dans la dernière mission"
+      },
+      "last_mission_zones": {
+        "name": "Zones et mobilier dans la dernière mission"
+      },
+      "live_timeline_updated": {
+        "name": "Mise à jour de la chronologie de la dernière mission en direct"
+      },
+      "live_destinations_completed": {
+        "name": "Destinations terminées dans la mission en cours"
+      },
+      "live_estimated_remaining": {
+        "name": "Temps de nettoyage estimé restant"
+      }
+    },
+    "binary_sensor": {
+      "connection": {
+        "name": "Connexion"
+      },
+      "bin_present": {
+        "name": "Bac à poussière installé"
+      },
+      "bin_full": {
+        "name": "Poubelle pleine"
+      },
+      "stuck": {
+        "name": "Robot coincé"
+      },
+      "charging_problem": {
+        "name": "Problème de charge"
+      },
+      "tank_present": {
+        "name": "Réservoir d'eau installé"
+      },
+      "dock_known": {
+        "name": "Dock reconnu"
+      },
+      "carpet_boost": {
+        "name": "Coup de pouce au tapis"
+      },
+      "child_lock": {
+        "name": "Sécurité enfants"
+      },
+      "eco_charge": {
+        "name": "Charge écologique"
+      },
+      "evacuation_allowed": {
+        "name": "Évacuation autorisée"
+      },
+      "map_upload_allowed": {
+        "name": "Téléchargement de carte autorisé"
+      },
+      "no_auto_passes": {
+        "name": "Pass automatiques désactivés"
+      },
+      "pad_dry_allowed": {
+        "name": "Séchage à la vadrouille autorisé"
+      },
+      "pad_wash_allowed": {
+        "name": "Lavage à la vadrouille autorisé"
+      },
+      "schedule_on_hold": {
+        "name": "Programme en attente"
+      },
+      "two_pass": {
+        "name": "Deux passes"
+      },
+      "details_available": {
+        "name": "Informations supplémentaires disponibles"
+      },
+      "history_available": {
+        "name": "Historique de nettoyage disponible"
+      },
+      "maps_available": {
+        "name": "Données cartographiques disponibles"
+      },
+      "parts_available": {
+        "name": "Informations sur les consommables disponibles"
+      },
+      "schedules_available": {
+        "name": "Horaires cloud disponibles"
+      },
+      "ready": {
+        "name": "Prêt à commencer"
+      },
+      "problem": {
+        "name": "Problème"
+      },
+      "mission_at_dock": {
+        "name": "Amarré pendant le nettoyage"
+      },
+      "mission_bin_emptying": {
+        "name": "Vider le bac pendant la mission"
+      },
+      "mapping": {
+        "name": "Cartographie en cours"
+      },
+      "preparing_mop": {
+        "name": "Préparation de la vadrouille"
+      },
+      "on_mapped_carpet": {
+        "name": "Sur tapis cartographié"
+      },
+      "mop_attached": {
+        "name": "Vadrouille attachée"
+      },
+      "maintenance_required": {
+        "name": "Entretien des consommables à prévoir"
+      },
+      "dock_problem": {
+        "name": "Problème de quai"
+      },
+      "dock_maintenance_required": {
+        "name": "Entretien dû"
+      },
+      "dock_clean_water": {
+        "name": "Problème d'eau propre au quai"
+      }
+    },
+    "event": {
+      "dock_problems": {
+        "name": "Problèmes de quai",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "problem_detected": "Problème détecté",
+              "problem_changed": "Le problème a changé",
+              "problem_cleared": "Problème résolu"
+            }
+          }
+        }
+      },
+      "problems": {
+        "name": "Problèmes d'appareil",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "problem_detected": "Problème détecté",
+              "problem_changed": "Le problème a changé",
+              "problem_cleared": "Problème résolu"
+            }
+          }
+        }
+      },
+      "mission_finished": {
+        "name": "Mission terminée",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "mission_finished": "Mission terminée"
+            }
+          }
+        }
+      }
+    },
+    "text": {
+      "robot_name": {
+        "name": "Nom du robot"
+      }
+    },
+    "select": {
+      "auto_empty_frequency": {
+        "name": "Fréquence de vidange automatique",
+        "state": {
+          "after_each_routine": "Après chaque routine",
+          "every_25_m2": "Tous les 25 m²",
+          "every_50_m2": "Tous les 50 m²",
+          "custom_area": "Zone personnalisée"
+        }
+      },
+      "voice_language": {
+        "name": "Langue vocale",
+        "state": {
+          "de-de": "Allemand (Allemagne)",
+          "en-gb": "Anglais (Royaume-Uni)",
+          "en-us": "Anglais (États-Unis)",
+          "es-es": "Espagnol (Espagne)",
+          "es-xl": "Espagnol (Amérique latine)",
+          "fr-ca": "Français (Canada)",
+          "fr-fr": "Français (France)",
+          "it-it": "Italien (Italie)",
+          "ja-jp": "Japonais (Japon)",
+          "pt-br": "Portugais (Brésil)",
+          "zh-cn": "Mandarine (Chine)",
+          "zh-hk": "Cantonais",
+          "zh-tw": "Mandarine (Taïwan)"
+        }
+      },
+      "mop_wash_temperature": {
+        "name": "Température de lavage de la vadrouille",
+        "state": {
+          "room_temperature": "Température ambiante",
+          "hot": "Chaud",
+          "very_hot": "Très chaud"
+        }
+      },
+      "mop_wash_frequency": {
+        "name": "Fréquence de lavage à la vadrouille",
+        "state": {
+          "standard": "Norme",
+          "medium": "Moyen",
+          "high": "Élevé"
+        }
+      },
+      "mop_drying_duration": {
+        "name": "Durée de séchage de la vadrouille",
+        "state": {
+          "three_hours": "3 heures",
+          "four_hours": "4 heures",
+          "five_hours": "5 heures"
+        }
+      },
+      "next_cleaning_mode": {
+        "name": "Mode de nettoyage suivant",
+        "state": {
+          "vacuum": "Vide",
+          "mop": "Vadrouille",
+          "vacuum_mop": "Aspirateur et vadrouille",
+          "vacuum_then_mop": "Passer l'aspirateur puis passer la vadrouille"
+        }
+      }
+    },
+    "number": {
+      "voice_volume": {
+        "name": "Volume de la voix"
+      },
+      "auto_evacuation_area": {
+        "name": "Zone de vidage automatique"
+      },
+      "next_suction_level": {
+        "name": "Niveau d'aspiration de nettoyage suivant"
+      },
+      "default_suction_level": {
+        "name": "Niveau d'aspiration par défaut"
+      },
+      "default_wetness_level": {
+        "name": "Humidité de la vadrouille par défaut"
+      },
+      "next_wetness_level": {
+        "name": "Nettoyage suivant de l'humidité de la vadrouille"
+      }
+    },
+    "switch": {
+      "automatic_mop_detergent": {
+        "name": "Solution de nettoyage automatique"
+      },
+      "child_pet_lock": {
+        "name": "Verrouillage pour enfants et animaux"
+      },
+      "default_smart_scrub": {
+        "name": "Par défaut SmartScrub"
+      },
+      "next_smart_scrub": {
+        "name": "Prochain nettoyage SmartScrub"
+      },
+      "default_two_pass": {
+        "name": "Double passe par défaut"
+      },
+      "next_two_pass": {
+        "name": "Nettoyage suivant en deux passes"
+      },
+      "default_carpet_boost": {
+        "name": "Boost de tapis par défaut"
+      },
+      "next_carpet_boost": {
+        "name": "Prochain coup de pouce pour le nettoyage des tapis"
+      }
+    },
+    "button": {
+      "skip_current_area": {
+        "name": "Passer la zone actuelle"
+      },
+      "reset_cleaning_profile": {
+        "name": "Réinitialiser les préférences de nettoyage suivant"
+      },
+      "reboot_robot": {
+        "name": "Redémarrer le robot"
+      },
+      "empty_bin": {
+        "name": "Poubelle vide"
+      },
+      "refill_tank": {
+        "name": "Recharger le réservoir du robot"
+      },
+      "wash_mop": {
+        "name": "Laver la vadrouille"
+      },
+      "dry_mop": {
+        "name": "Vadrouille sèche"
+      },
+      "stop_drying": {
+        "name": "Arrêtez de sécher la vadrouille"
+      }
+    },
+    "image": {
+      "floor_plan": {
+        "name": "Plan d'étage ({map})"
+      }
+    }
+  },
+  "exceptions": {
+    "not_configured": {
+      "message": "Ce robot n'est pas configuré."
+    },
+    "robot_unavailable": {
+      "message": "Le robot n'est pas disponible. Vérifiez sa connexion avant de réessayer."
+    },
+    "unsupported_start": {
+      "message": "Démarrez une mission en mode veille ou ancré, ou reprenez une mission en pause. Annulez la mission en cours avant de la remplacer."
+    },
+    "pause_requires_cleaning": {
+      "message": "La pause nécessite que le robot nettoie le sol."
+    },
+    "unsupported_skip": {
+      "message": "Ce robot ne signale pas la prise en charge du saut de zone."
+    },
+    "skip_requires_destination": {
+      "message": "Sauter nécessite une destination actuelle dans la mission en direct du robot."
+    },
+    "mission_changed": {
+      "message": "La mission actuelle a changé. Vérifiez son état avant d’envoyer une commande."
+    },
+    "skip_destination_changed": {
+      "message": "La destination actuelle a changé. Relisez-le avant de sauter."
+    },
+    "command_unconfirmed": {
+      "message": "Le résultat de la commande n'est pas confirmé. Actualisez l'état avant de répéter l'action."
+    },
+    "unsupported_command": {
+      "message": "Cette action du robot n'est pas prise en charge."
+    },
+    "robot_setting_unavailable": {
+      "message": "Les paramètres du robot ne sont pas disponibles."
+    },
+    "robot_setting_active": {
+      "message": "Terminez la mission active avant de modifier les paramètres du robot."
+    },
+    "robot_setting_unconfirmed": {
+      "message": "Le robot n'a pas confirmé le changement de paramètre."
+    },
+    "unsupported_robot_setting": {
+      "message": "Cette valeur n'est pas prise en charge pour le réglage du robot."
+    },
+    "unsupported_profile": {
+      "message": "Ces préférences de nettoyage ne sont pas prises en charge par le robot. Choisissez des valeurs compatibles ou réinitialisez les préférences de nettoyage suivantes."
+    },
+    "robot_not_ready": {
+      "message": "Le robot n'est pas prêt. Vérifiez les problèmes signalés avant de commencer."
+    },
+    "mop_not_ready": {
+      "message": "Le robot signale une vadrouille ou un réservoir d'eau manquant. Vérifiez les deux avant de nettoyer."
+    },
+    "bin_missing": {
+      "message": "Le robot signale que le bac à poussière a disparu. Réinstallez-le avant de continuer."
+    },
+    "resume_requires_pause": {
+      "message": "La reprise nécessite une mission de nettoyage en pause."
+    },
+    "unsupported_areas": {
+      "message": "Sélectionnez des pièces ou des zones sur une carte active."
+    },
+    "unsupported_point": {
+      "message": "Ce robot ne prend pas en charge le nettoyage de points sur la carte."
+    },
+    "point_requires_room": {
+      "message": "Sélectionnez un identifiant de pièce sur la carte active."
+    },
+    "invalid_map_point": {
+      "message": "Gardez la pointe à l'intérieur de la pièce, en dehors des zones interdites et, lors du nettoyage, en dehors des zones sans vadrouille."
+    },
+    "map_unavailable": {
+      "message": "La carte actuelle du robot n'a pas pu être lue."
+    },
+    "map_selection_required": {
+      "message": "Fournissez l’ID de la carte lorsque le robot a plusieurs étages actifs."
+    },
+    "map_rate_limited": {
+      "message": "Roomba Home limite les demandes de cartes. Attendez avant de demander un autre nettoyage de pièce ou de zone."
+    },
+    "estimate_requires_rooms": {
+      "message": "Sélectionnez des pièces sur une carte active pour obtenir des estimations du temps de nettoyage."
+    },
+    "estimate_rate_limited": {
+      "message": "Roomba Home limite les requêtes. Attendez avant de demander à nouveau des estimations de temps de nettoyage."
+    },
+    "estimate_unavailable": {
+      "message": "Roomba Home Les estimations du temps de nettoyage n'ont pas pu être lues."
+    },
+    "unsupported_dock_action": {
+      "message": "Le dock ne prend pas en charge cette opération."
+    },
+    "software_status_unavailable": {
+      "message": "Le catalogue de logiciels ou de micrologiciels installés sur Roomba n'est pas disponible."
+    },
+    "robot_help_unavailable": {
+      "message": "Le catalogue d'aide spécifique au modèle Roomba n'a pas pu être lu."
+    },
+    "mapping_unsupported": {
+      "message": "Ce robot ne signale pas la prise en charge des cartes enregistrées."
+    },
+    "mapping_requires_dock": {
+      "message": "Remettez le robot sur son dock et terminez toute mission active avant de commencer une nouvelle carte."
+    },
+    "mapping_in_progress": {
+      "message": "Terminez ou annulez l'exécution de cartographie avant de commencer une mission de nettoyage."
+    },
+    "part_reset_unavailable": {
+      "message": "Le compteur de maintenance de cette pièce n'est pas disponible sur le robot sélectionné."
+    },
+    "part_reset_unconfirmed": {
+      "message": "Roomba n'a pas confirmé la réinitialisation. Vérifiez le compteur avant de répéter l'action."
+    },
+    "voice_language_not_installed": {
+      "message": "Sélectionnez une langue vocale installée sur ce robot."
+    },
+    "voice_catalog_unavailable": {
+      "message": "Le catalogue vocal Roomba ou l'inventaire vocal installé n'est pas disponible."
+    },
+    "voice_install_unavailable": {
+      "message": "L'installation vocale n'est pas disponible pour ce robot."
+    },
+    "voice_install_requires_dock": {
+      "message": "Gardez le robot sur sa station de chargement pendant l'installation d'une voix."
+    },
+    "voice_install_busy": {
+      "message": "Un déploiement logiciel Roomba est déjà en cours."
+    },
+    "unsupported_voice_pack": {
+      "message": "Choisissez une voix disponible dans le catalogue de ce modèle de robot."
+    },
+    "voice_install_failed": {
+      "message": "Roomba a signalé un échec d'installation vocale (code {code})."
+    },
+    "voice_install_unconfirmed": {
+      "message": "Roomba n'a pas confirmé l'installation vocale."
+    },
+    "dock_not_ready": {
+      "message": "Le quai n'est pas prêt. Vérifiez son état et les problèmes signalés avant de continuer."
+    },
+    "schedule_not_editable": {
+      "message": "Sélectionnez un horaire appartenant à ce robot, une heure locale valide et des jours de la semaine pour le nettoyage hebdomadaire."
+    },
+    "schedule_timezone_unavailable": {
+      "message": "Roomba n'a pas signalé de fuseau horaire valide pour ce robot. Un programme ponctuel nécessite l'heure locale du robot."
+    },
+    "schedule_rate_limited": {
+      "message": "Roomba Home limite les requêtes. Attendez avant de vérifier à nouveau les horaires de nettoyage."
+    },
+    "schedule_unavailable": {
+      "message": "Les plannings de nettoyage Roomba Home n'ont pas pu être lus ou mis à jour."
+    },
+    "schedule_unconfirmed": {
+      "message": "Roomba Home n'a pas confirmé le changement. Répertoriez à nouveau les horaires avant de répéter l'action."
+    },
+    "map_changed": {
+      "message": "La carte a changé. Vérifiez votre sélection."
+    },
+    "floor_removed_mapping_unconfirmed": {
+      "message": "Roomba a retiré le sol. L’exécution de mappage de remplacement n’a pas été confirmée."
+    },
+    "routine_not_editable": {
+      "message": "Sélectionnez une routine modifiable appartenant à ce robot et des paramètres valides."
+    },
+    "routine_order_changed": {
+      "message": "L'ordre habituel a changé. Rouvrez la liste et réessayez."
+    },
+    "routine_rate_limited": {
+      "message": "Roomba Home limite les requêtes. Attendez avant de vérifier à nouveau les routines."
+    },
+    "routine_unavailable": {
+      "message": "Les routines Roomba Home n'ont pas pu être lues ou mises à jour."
+    },
+    "routine_unconfirmed": {
+      "message": "Roomba Home n'a pas confirmé le changement. Répertoriez les routines avant de les répéter."
+    },
+    "voice_inventory_changed": {
+      "message": "Les voix installées ont changé. Vérifiez à nouveau le téléchargement."
+    }
+  },
+  "services": {
+    "get_map_cleaning_scores": {
+      "name": "Obtenez des scores de nettoyage des chambres",
+      "description": "Lisez les scores des chambres de Roomba, les temps de mission enregistrés et les paramètres de nettoyage suggérés pour l'étage sélectionné.",
+      "fields": {
+        "map_id": {
+          "name": "ID de carte",
+          "description": "ID d'un étage actif. Omettez-le pour un robot avec un seul étage actif."
+        }
+      }
+    },
+    "get_software_status": {
+      "name": "Obtenir l'état du logiciel du robot",
+      "description": "Lisez le logiciel du robot et de la station d'accueil signalé, la dernière mise à jour du robot et les versions du micrologiciel renvoyées par le catalogue de Roomba."
+    },
+    "get_robot_help": {
+      "name": "Obtenez de l'aide pour les robots",
+      "description": "Lisez le manuel du propriétaire et les articles d'assistance pour le modèle de robot, y compris les liens vers les erreurs actuelles reconnues."
+    },
+    "start_mapping": {
+      "name": "Démarrer une exécution de cartographie",
+      "description": "Envoyez le robot connecté explorer ses environs et enregistrez une carte sans nettoyage.",
+      "fields": {
+        "confirmed": {
+          "name": "Prêt à cartographier",
+          "description": "Confirmez que le robot est sur son quai et que la zone est prête à explorer. Roomba peut remplacer sa carte la plus ancienne si elle a atteint sa limite de carte."
+        }
+      }
+    },
+    "clean_everywhere": {
+      "name": "Nettoyer partout",
+      "description": "Démarrez une nouvelle mission de nettoyage pour toutes les zones accessibles en utilisant les préférences de prochain nettoyage.",
+      "fields": {
+        "confirmed": {
+          "name": "Prêt à nettoyer",
+          "description": "Confirmez que le robot peut nettoyer toutes les zones accessibles."
+        }
+      }
+    },
+    "reset_maintenance_counter": {
+      "name": "Réinitialiser le compteur de maintenance",
+      "description": "Réinitialisez l'utilisation signalée après le remplacement ou le nettoyage d'un robot ou d'une pièce de station d'accueil.",
+      "fields": {
+        "part": {
+          "name": "Partie",
+          "description": "La pièce qui a été remplacée ou nettoyée."
+        },
+        "confirmed": {
+          "name": "Entretien terminé",
+          "description": "Confirmez que vous avez remplacé ou nettoyé cette pièce."
+        }
+      }
+    },
+    "list_voice_languages": {
+      "name": "Liste des voix de robots",
+      "description": "Lisez la voix sélectionnée, les voix installées et les téléchargements disponibles pour le robot."
+    },
+    "install_voice_language": {
+      "name": "Installer la voix du robot",
+      "description": "Installez et sélectionnez une voix de catalogue pendant que le robot est sur sa station de chargement.",
+      "fields": {
+        "language": {
+          "name": "Code de langue",
+          "description": "Choisissez un code minuscule dans l'action Liste des voix de robot. Une voix supplémentaire peut remplacer le téléchargement en cours."
+        }
+      }
+    },
+    "control_current_mission": {
+      "name": "Contrôler la mission en cours",
+      "description": "Mettez en pause, reprenez, annulez ou remettez la mission révisée sur son dock.",
+      "fields": {
+        "command": {
+          "name": "Commande",
+          "description": "Choisissez une opération proposée pour la mission en cours."
+        },
+        "review_id": {
+          "name": "Bilan des missions",
+          "description": "L'examen de la mission actuelle à partir du plan d'étage."
+        }
+      }
+    },
+    "skip_current_area": {
+      "name": "Passer la zone actuelle",
+      "description": "Ignorez la destination Roomba actuelle dans la mission active.",
+      "fields": {
+        "review_id": {
+          "name": "Examen des destinations",
+          "description": "Identifiant facultatif fourni par la carte cartographique pour correspondre à la destination examinée."
+        }
+      }
+    },
+    "list_cleaning_regions": {
+      "name": "Répertorier les régions de nettoyage",
+      "description": "Lister les pièces et zones de la carte du robot, avec leurs identifiants pour les automatismes."
+    },
+    "list_cleaning_estimates": {
+      "name": "Répertoriez les estimations du temps de nettoyage des chambres",
+      "description": "Lisez les estimations de pré-nettoyage de Roomba Home pour les profils pris en charge dans les pièces sélectionnées.",
+      "fields": {
+        "regions": {
+          "name": "Chambres",
+          "description": "Liste des identifiants de pièces renvoyés par l'action Lister les régions de nettoyage."
+        }
+      }
+    },
+    "clean_regions": {
+      "name": "Nettoyer les régions avec préférences",
+      "description": "Commencez à nettoyer les pièces ou zones sélectionnées avec des paramètres séparés.",
+      "fields": {
+        "regions": {
+          "name": "Régions",
+          "description": "Liste des identifiants de région et des paramètres de nettoyage facultatifs."
+        }
+      }
+    },
+    "clean_point": {
+      "name": "Nettoyer un point sur la carte",
+      "description": "Nettoyez autour d'un point d'une pièce sur la carte active du robot.",
+      "fields": {
+        "region_id": {
+          "name": "Chambre",
+          "description": "ID de pièce renvoyé par l’action Liste des régions de nettoyage."
+        },
+        "x": {
+          "name": "Position X",
+          "description": "Fraction le long de l'axe X de la pièce sur la carte, entre 0 et 1."
+        },
+        "y": {
+          "name": "Position Y",
+          "description": "Fraction le long de l'axe Y de la pièce sur la carte, entre 0 et 1."
+        },
+        "mode": {
+          "name": "Mode nettoyage",
+          "description": "Utilisez un mode de nettoyage pris en charge par votre robot. Par défaut, passer l'aspirateur."
+        },
+        "review": {
+          "name": "Carte révisée",
+          "description": "ID de carte, version et ID d'inventaire facultatifs du plan d'étage examiné."
+        }
+      }
+    },
+    "list_cleaning_schedules": {
+      "name": "Répertorier les programmes de nettoyage modifiables",
+      "description": "Lisez les programmes de nettoyage hebdomadaires et ponctuels modifiables pour le robot sélectionné."
+    },
+    "update_cleaning_schedule": {
+      "name": "Mettre à jour un planning de nettoyage",
+      "description": "Modifiez le nom du programme, l'heure de début ou les préférences de nettoyage. Conserve son état activé.",
+      "fields": {
+        "schedule_id": {
+          "name": "Programmation",
+          "description": "Identifiant renvoyé par l'action Lister les plannings de nettoyage modifiables."
+        },
+        "frequency": {
+          "name": "Fréquence",
+          "description": "Choisissez hebdomadaire ou la prochaine occurrence de l'heure locale lors de la modification du début."
+        },
+        "weekdays": {
+          "name": "Jours de la semaine",
+          "description": "Pour le nettoyage hebdomadaire, indiquez les jours de semaine ISO de 1 (lundi) à 7 (dimanche)."
+        },
+        "time": {
+          "name": "Heure locale",
+          "description": "Heure de début facultative dans le fuseau horaire du robot, à la minute près."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Nom de l'horaire en Roomba Home."
+        },
+        "regions": {
+          "name": "Régions et préférences",
+          "description": "Pièces commandées, zones enregistrées ou meubles à partir d'une carte active avec paramètres facultatifs."
+        },
+        "floor": {
+          "name": "Étage révisé",
+          "description": "ID de carte, révision et ID d'inventaire facultatifs du plan d'étage utilisé pour sélectionner les zones."
+        }
+      }
+    },
+    "set_cleaning_schedule_enabled": {
+      "name": "Activer ou désactiver un programme de nettoyage",
+      "description": "Changer si un programme de nettoyage s'exécute. Garde sa routine et son temps.",
+      "fields": {
+        "schedule_id": {
+          "name": "Programmation",
+          "description": "Identifiant renvoyé par l'action Lister les plannings de nettoyage modifiables."
+        },
+        "enabled": {
+          "name": "Activé",
+          "description": "Activez si la planification s'exécute à sa prochaine heure de début."
+        }
+      }
+    },
+    "create_cleaning_schedule": {
+      "name": "Créer un programme de nettoyage",
+      "description": "Enregistrez un programme de nettoyage désactivé pour le robot et les destinations sélectionnés.",
+      "fields": {
+        "name": {
+          "name": "Nom",
+          "description": "Nom de l'horaire en Roomba Home."
+        },
+        "frequency": {
+          "name": "Fréquence",
+          "description": "Choisissez hebdomadaire ou la prochaine occurrence de l'heure locale."
+        },
+        "weekdays": {
+          "name": "Jours de la semaine",
+          "description": "Pour le nettoyage hebdomadaire, indiquez les jours de semaine ISO de 1 (lundi) à 7 (dimanche)."
+        },
+        "time": {
+          "name": "Heure locale",
+          "description": "Heure de début dans le fuseau horaire du robot, à la minute près."
+        },
+        "regions": {
+          "name": "Régions et préférences",
+          "description": "Pièces commandées, zones enregistrées ou meubles à partir d'une carte active avec paramètres facultatifs."
+        },
+        "floor": {
+          "name": "Étage révisé",
+          "description": "ID de carte, révision et ID d'inventaire facultatifs du plan d'étage utilisé pour sélectionner les zones."
+        }
+      }
+    },
+    "remove_cleaning_schedule": {
+      "name": "Supprimer un programme de nettoyage",
+      "description": "Supprimez le programme sélectionné de Roomba Home.",
+      "fields": {
+        "schedule_id": {
+          "name": "Programmation",
+          "description": "Identifiant renvoyé par l'action Lister les plannings de nettoyage modifiables."
+        }
+      }
+    },
+    "clean_map_selection": {
+      "name": "Nettoyer la sélection de la carte",
+      "description": "Nettoyez les salles ou les zones enregistrées à partir de la version révisée de la carte.",
+      "fields": {
+        "map_id": {
+          "name": "ID de carte",
+          "description": "Le plan d'étage révisé."
+        },
+        "version": {
+          "name": "Version de la carte",
+          "description": "La version affichée lors de la confirmation."
+        },
+        "inventory_id": {
+          "name": "ID d'inventaire de la région",
+          "description": "L'inventaire affiché par la fiche lors de l'examen des régions."
+        },
+        "regions": {
+          "name": "Domaines",
+          "description": "Les identifiants de la pièce sélectionnée ou de la zone enregistrée."
+        }
+      }
+    },
+    "list_map_routines": {
+      "name": "Répertoriez les routines récentes et suggérées",
+      "description": "Lit les routines de nettoyage natives récentes et suggérées du sol actuel.",
+      "fields": {
+        "map_id": {
+          "name": "ID du plan d'étage",
+          "description": "Le plan d'étage sélectionné. Un seul étage disponible peut être sélectionné automatiquement."
+        },
+        "version": {
+          "name": "Révision du sol",
+          "description": "Exiger que cette révision soit à jour."
+        }
+      }
+    },
+    "run_cleaning_draft": {
+      "name": "Exécuter un brouillon de nettoyage",
+      "description": "Démarre les zones examinées avec leurs préférences de nettoyage individuelles.",
+      "fields": {
+        "regions": {
+          "name": "Domaines et préférences",
+          "description": "Une liste ordonnée d’identifiants de zone et de préférences de nettoyage facultatives."
+        },
+        "floor": {
+          "name": "Étage révisé",
+          "description": "L’ID de la carte, la révision actuelle et l’ID d’inventaire facultatif."
+        },
+        "ordered": {
+          "name": "Utiliser l'ordre répertorié",
+          "description": "La valeur par défaut est l'ordre répertorié. Décochez-le pour laisser Roomba choisir."
+        }
+      }
+    },
+    "estimate_cleaning_routine": {
+      "name": "Estimer une routine de nettoyage",
+      "description": "Lit les durées de nettoyage planifiées de Roomba pour les zones et préférences sélectionnées.",
+      "fields": {
+        "regions": {
+          "name": "Domaines et préférences",
+          "description": "Une liste ordonnée d’identifiants de zone et de préférences de nettoyage facultatives."
+        },
+        "floor": {
+          "name": "Étage révisé",
+          "description": "L'ID de carte, la révision et l'ID d'inventaire facultatifs à vérifier avant l'estimation."
+        }
+      }
+    },
+    "list_cleaning_routines": {
+      "name": "Liste des routines de nettoyage",
+      "description": "Lisez les routines Roomba Home enregistrées pour cet aspirateur."
+    },
+    "create_cleaning_routine": {
+      "name": "Créer une routine de nettoyage",
+      "description": "Enregistrez une routine pour les régions sélectionnées sans démarrer le vide.",
+      "fields": {
+        "name": {
+          "name": "Nom",
+          "description": "Nom affiché entre Roomba Home."
+        },
+        "regions": {
+          "name": "Régions et préférences",
+          "description": "Liste ordonnée des régions d'un plan d'étage actuel avec paramètres de nettoyage facultatifs."
+        },
+        "floor": {
+          "name": "Étage révisé",
+          "description": "ID de carte, version et ID d'inventaire affichés lors du choix des régions de nettoyage."
+        },
+        "icon": {
+          "name": "Icône",
+          "description": "Emoji ou symbole imprimable affiché pour cette routine."
+        },
+        "color": {
+          "name": "Couleur",
+          "description": "Couleur d'arrière-plan hexadécimale à six chiffres, telle que #CBCBFB."
+        },
+        "ordered": {
+          "name": "Utiliser l'ordre répertorié",
+          "description": "La valeur par défaut est l'ordre répertorié. Décochez-le pour laisser Roomba choisir."
+        }
+      }
+    },
+    "update_cleaning_routine": {
+      "name": "Mettre à jour une routine de nettoyage",
+      "description": "Mettez à jour son nom, son apparence ou les régions et préférences sélectionnées.",
+      "fields": {
+        "routine_id": {
+          "name": "Routine",
+          "description": "Identifiant renvoyé par les routines de nettoyage de liste."
+        },
+        "name": {
+          "name": "Nom",
+          "description": "Nom affiché entre Roomba Home."
+        },
+        "regions": {
+          "name": "Régions et préférences",
+          "description": "Liste ordonnée des régions d'un plan d'étage actuel avec paramètres de nettoyage facultatifs."
+        },
+        "icon": {
+          "name": "Icône",
+          "description": "Emoji ou symbole imprimable affiché pour cette routine."
+        },
+        "color": {
+          "name": "Couleur",
+          "description": "Couleur d'arrière-plan hexadécimale à six chiffres, telle que #CBCBFB."
+        },
+        "ordered": {
+          "name": "Utiliser l'ordre répertorié",
+          "description": "À utiliser avec une sélection de région. Décochez-le pour laisser Roomba choisir."
+        }
+      }
+    },
+    "remove_cleaning_routine": {
+      "name": "Supprimer une routine de nettoyage",
+      "description": "Supprimez une routine Roomba Home enregistrée.",
+      "fields": {
+        "routine_id": {
+          "name": "Routine",
+          "description": "Identifiant renvoyé par les routines de nettoyage de liste."
+        }
+      }
+    },
+    "reorder_cleaning_routine": {
+      "name": "Réorganiser une routine de nettoyage",
+      "description": "Déplacez une routine enregistrée avant ou après une autre routine pour le même robot.",
+      "fields": {
+        "routine_id": {
+          "name": "Routine",
+          "description": "Routine enregistrée pour bouger."
+        },
+        "anchor_id": {
+          "name": "Routine de référence",
+          "description": "Routine enregistrée pour passer à côté."
+        },
+        "position": {
+          "name": "Poste",
+          "description": "Placez la routine avant ou après la routine de référence."
+        },
+        "expected_order": {
+          "name": "Commande révisée",
+          "description": "Liste facultative des identifiants de routine dans leur ordre d'affichage."
+        }
+      }
+    },
+    "run_cleaning_routine": {
+      "name": "Exécutez une routine de nettoyage",
+      "description": "Démarrez une routine enregistrée avec ses destinations ordonnées et ses paramètres de nettoyage.",
+      "fields": {
+        "routine_id": {
+          "name": "Routine",
+          "description": "Identifiant renvoyé par les routines de nettoyage de liste."
+        }
+      }
+    }
+  },
+  "selector": {
+    "schedule_frequency": {
+      "options": {
+        "weekly": "Hebdomadaire",
+        "once": "Une fois"
+      }
+    },
+    "maintenance_counter_part": {
+      "options": {
+        "side_brush": "Brosse pour balayer les bords",
+        "main_brushes": "Pinceaux multi-surfaces",
+        "filter": "Filtre haute efficacité",
+        "mop_roller": "Rouleau de vadrouille",
+        "dock_washing_system": "Système de lavage de vadrouille de quai",
+        "mop_washing_system": "Système de lavage robot-vadrouille"
+      }
+    },
+    "point_cleaning_mode": {
+      "options": {
+        "vacuum": "Vide",
+        "mop": "Vadrouille",
+        "vacuum_mop": "Aspirateur et vadrouille",
+        "vacuum_then_mop": "Passer l'aspirateur puis passer la vadrouille"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Sélectionnez des robots",
+        "description": "Choisissez les robots à gérer en Home Assistant.",
+        "data": {
+          "robots": "Robots",
+          "show_maps": "Afficher les plans d'étage enregistrés et les mises à jour des salles en direct"
+        },
+        "data_description": {
+          "show_maps": "Affiche les plans d'étage et les noms actuels des pièces dans votre Home Assistant."
+        }
+      }
+    },
+    "error": {
+      "invalid_selection": "Sélectionnez au moins un robot répertorié."
+    },
+    "abort": {
+      "invalid_auth": "Le compte n'a pas pu être authentifié.",
+      "cannot_connect": "Impossible de se connecter à Roomba Home.",
+      "invalid_country": "Saisissez un code de pays à deux lettres.",
+      "rate_limited": "Trop de demandes. Attendez avant de réessayer.",
+      "unsupported_response": "Le service a renvoyé une réponse non prise en charge.",
+      "no_supported_robots": "Aucun robot moderne validé n'a été trouvé.",
+      "reauth_different_account": "Utilisez le compte initialement configuré."
+    }
+  }
+}

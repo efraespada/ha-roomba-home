@@ -1,0 +1,2 @@
+# Lit contains significant trailing whitespace inside generated template literals.
+custom_components/roomba_home/frontend/vendor/ha-ui.js whitespace=-blank-at-eol

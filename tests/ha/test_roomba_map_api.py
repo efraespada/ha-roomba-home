@@ -53,7 +53,7 @@ from custom_components.roomba_home.core.maps import CleaningRegion, PersistentMa
 from custom_components.roomba_home.core.point_maps import PointTarget
 from custom_components.roomba_home.entity import entity_unique_id
 from custom_components.roomba_home.live_stream import MapWatch
-from custom_components.roomba_home.map_api import live_geometry
+from custom_components.roomba_home.map_api import CARD_ROOT, FRONTEND_ASSETS, live_geometry
 from custom_components.roomba_home.map_history import map_history
 
 MAP = PersistentMap(
@@ -180,6 +180,19 @@ def history_reports(configured):
     reports = mission_reports([recent, {**row, "timestamp": 1700000000}], "fixture-0")
     configured.client.mission_reports = AsyncMock(return_value=reports)
     return reports
+
+
+async def test_dashboard_serves_every_local_module_and_catalog(configured, hass_client_no_auth):
+    client = await hass_client_no_auth()
+    for asset in FRONTEND_ASSETS:
+        response = await client.get(f"{CARD_ROOT}/{asset}")
+        assert response.status == 200
+        if asset.endswith(".json"):
+            messages = await response.json()
+            assert "Map" in messages
+        else:
+            assert response.content_type in {"text/javascript", "application/javascript"}
+            assert await response.text()
 
 
 async def test_history_reads_the_exact_archive_using_read_permission(
