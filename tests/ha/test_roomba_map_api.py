@@ -3040,6 +3040,57 @@ async def test_two_pass_room_keeps_reported_work_across_travel_and_reentry(
         assert live["estimated_remaining_seconds"] == 37
         assert live["destinations"][0]["cleaning_elapsed_seconds"] == 6981
         assert live["destinations"][0]["stage_elapsed_seconds"] == 25
+
+        # After resuming, Roomba can move the new visit to the finished list
+        # and retain older open entries while the dock empties the bin.
+        short_visit = room(7975, "resumed", 1)
+        short_visit["ets"] = stamp + 8010
+        short_visit["room"]["status"] = 1
+        during_emptying = refreshed | {
+            "event": [{"type": "evac", "ts": stamp + 8040}, *document["event"]],
+            "finEvents": [
+                *refreshed["finEvents"],
+                short_visit,
+                span("travel", 8010, 8030) | {"travel": {"dest": "dock"}},
+            ],
+        }
+        sample = started + timedelta(seconds=8050)
+        report = mission_timeline(during_emptying, 17, 53, int(sample.timestamp()))
+        metrics = await configured._timeline_metrics(emptying, report, sample)
+        configured.async_set_updated_data(
+            {robot: replace(emptying, telemetry=state.telemetry | metrics)}
+        )
+        held = await snapshot(sample, 6)
+        assert held["estimated_remaining_seconds"] is None
+        assert held["destinations"][0]["cleaning_elapsed_seconds"] == 6991
+        assert "stage_elapsed_seconds" not in held["destinations"][0]
+
+        sample = started + timedelta(seconds=8070)
+        transitioned = during_emptying | {
+            "event": document["event"],
+            "finEvents": [*during_emptying["finEvents"], span("evac", 8040, 8060)],
+        }
+        report = mission_timeline(transitioned, 17, 53, int(sample.timestamp()))
+        metrics = await configured._timeline_metrics(state, report, sample)
+        configured.async_set_updated_data(
+            {robot: replace(state, telemetry=state.telemetry | metrics)}
+        )
+        held = await snapshot(sample, 7)
+        assert held["estimated_remaining_seconds"] is None
+        assert held["destinations"][0]["cleaning_elapsed_seconds"] == 6991
+        assert "stage_elapsed_seconds" not in held["destinations"][0]
+
+        sample = started + timedelta(seconds=8110)
+        fresh = transitioned | {"event": [room(8085, "returned", 1), *document["event"]]}
+        report = mission_timeline(fresh, 17, 53, int(sample.timestamp()))
+        metrics = await configured._timeline_metrics(state, report, sample)
+        configured.async_set_updated_data(
+            {robot: replace(state, telemetry=state.telemetry | metrics)}
+        )
+        live = await snapshot(sample, 8)
+        assert live["estimated_remaining_seconds"] == 2
+        assert live["destinations"][0]["cleaning_elapsed_seconds"] == 7016
+        assert live["destinations"][0]["stage_elapsed_seconds"] == 25
         return
 
     then = now + timedelta(seconds=60)

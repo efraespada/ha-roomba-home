@@ -45,11 +45,10 @@ active revision. The same resolution applies to saved-zone names from the
 archive, including zones removed after a mission.
 [Installed validation](../docs/validation.md#directed-vacuum-then-mop)
 
-MAP-03 now has physical evidence for a completed directed sequence and a
-saved-zone run. A two-pass vacuum trial has confirmed the low-battery
-return and charging under the original mission identity. Completion of the
-automatic recharge and resume scenario requires the physical resumption and
-the completed mission report.
+MAP-03 has physical evidence for a completed directed sequence and a
+saved-zone run. A two-pass vacuum trial confirmed the low-battery return,
+charging, and automatic resumption under the original mission identity.
+Verification of the recharge statistics in the completed report remains open.
 [Low-battery trial](../docs/validation.md#charging-during-the-same-cleaning-mission)
 
 The floor plan offers a reviewed skip when the current mission identifies
@@ -275,7 +274,10 @@ Use the complete correlated area sequence for the destination's elapsed
 cleaning time. Merge overlapping area intervals and exclude overlapping
 recorded pauses, recharge, pad washes, and bin emptying. Freeze an open
 area at the pause timestamp and recover earlier passes when a viewer joins
-late. In a vacuum-then-mop room, accept an earlier completed pass marker
+late. Keep earlier room work when a completed recharge and its preceding
+trip to the dock bound an unambiguous open room interval. A room entry
+from before that recharge cannot define the new active stage.
+In a vacuum-then-mop room, accept an earlier completed pass marker
 as the end of its open interval when a completed bin emptying separates
 that pass from the same room's next reported entry.
 Use elapsed cleaning time for the directed-room countdown when available.

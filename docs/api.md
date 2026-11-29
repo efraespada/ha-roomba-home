@@ -1500,6 +1500,10 @@ projects a recognized stage and in-progress room readings from `event` and
 final room results from `finEvents`. The timestamp in the current event's
 `ts` becomes `stage_started_at` on the live timeline sensor when it falls
 between the verified mission start and observation time.
+An open room entry retained from before a completed `charge` can still
+contribute past work when the timeline includes the completed trip to the
+dock. The entry cannot define the active room stage after that charge.
+[Physical resumption](validation.md#charging-during-the-same-cleaning-mission)
 Historical `timeline.finEvents` room records contain `p2mapId`, `p2mapvId`,
 `rid`, `area`, `totalArea`, `passCount`, and `status` where reported. The
 integration exposes the raw room area values until their unit is confirmed.

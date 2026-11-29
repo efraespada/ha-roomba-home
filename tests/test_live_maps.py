@@ -193,6 +193,44 @@ def test_room_visit_needs_a_completed_dock_trip_before_charging():
     ):
         assert mission_timeline(raw | overrides, 12, 8, NOW).timing.areas == ()
 
+    finished_charge = charge | {"ets": NOW - 1}
+    later_trip = dock_trip | {"ts": NOW + 10, "ets": NOW + 15}
+    later_charge = {"type": "charge", "ts": NOW + 20, "ets": NOW + 80}
+    resumed = raw | {
+        "event": [room],
+        "finEvents": [later_charge, later_trip, finished_charge, dock_trip],
+    }
+    timeline = mission_timeline(resumed, 12, 8, NOW + 80)
+    assert timeline.stage is None
+    (interval,) = timeline.timing.areas
+    assert interval.ended_at == dock_trip["ts"]
+    assert (
+        mission_timeline(
+            resumed | {"finEvents": [later_charge, later_trip, finished_charge]}, 12, 8, NOW + 80
+        ).timing.areas
+        == ()
+    )
+
+    room_after_charge = room | {"ts": NOW}
+    fresh = resumed | {"event": [room, room_after_charge]}
+    assert mission_timeline(fresh, 12, 8, NOW).stage == "room"
+    assert (
+        mission_timeline(
+            resumed | {"event": [room_after_charge], "finEvents": [finished_charge]},
+            12,
+            8,
+            NOW,
+        ).timing.areas
+        == ()
+    )
+    for end in (None, NOW - 3, NOW - 2, NOW + 1):
+        ambiguous = resumed | {
+            "finEvents": [dock_trip, charge | {"ets": end}],
+        }
+        timeline = mission_timeline(ambiguous, 12, 8, NOW)
+        assert timeline.stage == "room"
+        assert timeline.timing.areas == ()
+
 
 @pytest.mark.parametrize(
     "variant",
