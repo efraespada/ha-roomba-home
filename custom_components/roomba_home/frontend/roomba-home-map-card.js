@@ -361,6 +361,13 @@ template.innerHTML = `
       --vyp-ha-surface:initial;
       --vyp-ha-button-radius:var(--ha-border-radius-l,12px);
     }
+    .panel-group vyp-ha-button, #manage-schedules, .device-setting > vyp-ha-button {
+      --vyp-ha-text:var(--primary-text-color,#202124);
+    }
+    #manage-routines, #wifi-dialog {
+      --vyp-ha-primary:color-mix(in srgb,var(--primary-color,#147863) 56%,#101820);
+      --vyp-ha-on-accent:#fff;
+    }
     .panel-group vyp-ha-button::part(button), .routine-actions vyp-ha-button::part(button) {
       width:100%; text-align:start;
     }

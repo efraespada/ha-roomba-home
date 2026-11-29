@@ -27,14 +27,21 @@ template.innerHTML = `
     }
     #battery { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-variant-numeric:tabular-nums; }
     #battery ha-icon { --mdc-icon-size:16px; vertical-align:middle; }
-    #alert { color:var(--warning-color,#93620a); grid-column:2 / -1; font-size:13px; }
+    #alert {
+      grid-column:2 / -1; font-size:13px; padding-inline-start:6px;
+      border-inline-start:3px solid var(--warning-color,#93620a);
+    }
     a {
       display:grid; place-items:center; width:44px; height:44px; border-radius:14px;
       color:var(--primary-text-color,#202124); text-decoration:none;
     }
     a::after { content:""; position:absolute; inset:0; }
     #quick-start, #quick-feedback { position:relative; grid-column:2 / -1; }
-    #quick-start { justify-self:start; }
+    #quick-start {
+      justify-self:start;
+      --vyp-ha-primary:color-mix(in srgb,var(--primary-color,#147863) 56%,#101820);
+      --vyp-ha-on-accent:#fff;
+    }
     ha-card:hover a { background:color-mix(in srgb, currentColor 10%, transparent); }
     a:focus-visible { outline:2px solid var(--primary-color,#147863); outline-offset:-2px; }
     [hidden] { display:none !important; }
