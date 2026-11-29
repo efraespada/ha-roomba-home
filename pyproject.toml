@@ -17,7 +17,11 @@ ha-test = ["homeassistant==2026.11.2", "pytest-homeassistant==2026.11.2", "pytes
 include = ["custom_components*"]
 
 [tool.setuptools.package-data]
-"custom_components.roomba_home" = ["fonts/*.ttf", "fonts/OFL.txt", "frontend/*.js"]
+"custom_components.roomba_home" = [
+  "fonts/*.ttf", "fonts/OFL.txt", "frontend/*.js", "frontend/locales/*.json",
+  "frontend/vendor/*.js", "frontend/vendor/*.txt", "manifest.json", "strings.json",
+  "services.yaml", "icons.json", "translations/*.json",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

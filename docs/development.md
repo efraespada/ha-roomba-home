@@ -153,3 +153,26 @@ The first command regenerates the readable catalog. The second validates
 its evidence paths and the specification structure. Record implementation
 and physical verification in each capability before marking it complete.
 [Upstream validator attribution](../THIRD_PARTY_NOTICES.md)
+
+
+## Dashboard presentation and translations
+
+The dashboard entry module registers both cards. It imports the selected
+components from the pinned ha-ui package. Forms bridge the library's
+controlled input, selection, and checkbox events to existing card state.
+The module, vendor bundle, and translation catalogs all load from the same
+Home Assistant origin. To rebuild the vendored module from its npm lockfile,
+run these commands from the repository root:
+
+```sh
+npm ci --prefix tools/frontend
+npm run --prefix tools/frontend vendor
+node --test tests/frontend/*.test.cjs
+```
+
+Keep keys and placeholders aligned across `translations/` for Home Assistant
+and `frontend/locales/` for the cards. The cards contain their English
+labels at the point of use. Use positional placeholders for interpolated
+sentences. Translate display text after decoding a provider value and
+preserve the original value in selections and outbound commands. Extend
+the catalogs when adding a label, keyboard hint, or error message.

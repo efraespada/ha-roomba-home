@@ -196,6 +196,23 @@ trajectory contains observed positions and retains sequence gaps.
   the exact report when present and show an unavailable state if it has
   expired. Publish the three timestamps on the opt-in floor image and
   keep map revision and edit identity independent of these timestamps.
+- MAP-31: Provide a compact read-only card per robot with current activity,
+  battery, the highest-priority displayed warning, and a local link to its
+  workspace. Divide the workspace into Map, Routines, History, and Settings.
+  Keep existing card configurations valid, preserve selected destinations
+  while switching views, and verify navigation and forms in a 320px viewport.
+- MAP-32: Ship English, Spanish, French, German, and Italian for Home
+  Assistant entities, setup, actions, and dashboard controls. Resolve the
+  dashboard locale from the signed-in user's Home Assistant profile.
+  Fall back to English for unsupported locales. Preserve API identifiers,
+  user-supplied names, and the placeholders in translated messages.
+- MAP-33: Offer an opt-in one-tap whole-floor start the user configures per
+  compact card. Enter the existing whole-floor action with current robot
+  preferences and permissions, and isolate repeated button presses while
+  its confirmation is pending.
+- MAP-34: Guide Wi-Fi changes via the app and display current cloud
+  connectivity for the selected robot. The dashboard accepts no Wi-Fi
+  credentials and issues no network-changing command.
 - All device data MUST originate from Roomba. Home Assistant supplies permissions, presentation, and automation.
 - Fixtures use synthetic house data. Installed interface screenshots show only the relevant controls and values without private geometry or identifiers.
 
@@ -447,7 +464,10 @@ staged confirmation. Existing actions, entities, and preferences retain their ID
 The 3D toggle, camera rotation, pan, and zoom belong to local viewport
 state. Adjust saved floor orientation through the floor editor. The card
 uses its overhead view during geometry edits and resumes the chosen view
-when the editor closes.
+when the editor closes. The compact card uses the same vacuum entity and
+a local `details_path` to a dashboard subview. The map card accepts an
+optional initial `view`, with `map` as the default.
+[Dashboard configuration](../docs/usage.md#compact-roomba-dashboard)
 
 ## 8. Clean Architecture design
 
@@ -463,7 +483,11 @@ Use readable labels, a floor selector, zoom controls, and a separate region
 list for keyboard use. Distinguish selected regions and keep-out geometry
 with text and styling. Provide explicit empty, unavailable, stale, and
 unconfirmed states. Refresh the plan and preserve a valid selection during
-routine position updates.
+routine position updates. Use HA theme tokens and bundled ha-ui components for the navigation,
+buttons, settings groups, inputs, history filters, and Wi-Fi guide. Expose the active view to assistive technology, let keyboard users
+focus and activate tabs, and keep form controls usable where long labels wrap.
+On small cards, put zoom alongside the map and size rendered room labels to
+the viewport. Keep history inline so it can be scrolled with the dashboard.
 
 ## 10. Failure, recovery, and cleanup
 
@@ -627,6 +651,8 @@ features, physical results, and open scenarios.
 | MAP-28 | [Dock controls contract](../docs/api.md#manual-dock-controls-on-the-floor-plan) | [Native panel comparison](../docs/validation.md#dock-controls-on-the-floor-plan), [authenticated snapshot tests](../tests/ha/test_roomba_map_api.py), and [card tests](../tests/frontend/map-card.test.cjs) |
 | MAP-29 | [Robot overview contract](../docs/api.md#robot-overview-without-a-floor-plan) | [Device status comparison](../docs/validation.md#robot-status-without-a-floor-plan), [authenticated overview tests](../tests/ha/test_roomba_map_api.py), and [card tests](../tests/frontend/map-card.test.cjs) |
 | MAP-30 | [Floor activity contract](../docs/api.md#floor-activity) | [Signed response comparison](../docs/validation.md#floor-activity-and-map-timestamps), [history projection](../tests/test_history.py), [floor image](../tests/ha/test_live_map_entities.py), [authenticated snapshots](../tests/ha/test_roomba_map_api.py), and [card tests](../tests/frontend/map-card.test.cjs) |
+| MAP-31 | [Dashboard configuration](../docs/usage.md#compact-roomba-dashboard) | [Map card tests](../tests/frontend/map-card.test.cjs) and [responsive dashboard verification](../docs/validation.md#localized-responsive-dashboard) |
+| MAP-32 | [Home Assistant language property](https://contributors.home-assistant.io/frontend/reference/hass-object/) | [Catalog, fallback, and delayed response tests](../tests/frontend/localization.test.cjs) and [responsive dashboard verification](../docs/validation.md#localized-responsive-dashboard) |
 
 ## 18. Implementation sequence
 

@@ -40,7 +40,15 @@ from .core.zone_edits import zone_corners
 from .entity import entity_unique_id
 from .vacuum import RoombaVacuum
 
-CARD_URL = "/roomba_home/roomba-home-map-card.js"
+CARD_ROOT = "/roomba_home"
+CARD_URL = f"{CARD_ROOT}/roomba-home-map-card.js"
+FRONTEND_ASSETS = (
+    "roomba-home-map-card.js",
+    "roomba-home-localization.js",
+    "roomba-home-robot-card.js",
+    "vendor/ha-ui.js",
+    *(f"locales/{language}.json" for language in ("es", "fr", "de", "it")),
+)
 IDENTIFIER = vol.All(str, vol.Length(min=1, max=128))
 
 
@@ -124,8 +132,13 @@ async def async_setup_map_api(hass):
     from .device_settings_api import async_register_device_settings
     from .map_history_api import async_register_map_history
 
-    path = Path(__file__).with_name("frontend") / "roomba-home-map-card.js"
-    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(path), False)])
+    path = Path(__file__).with_name("frontend")
+    await hass.http.async_register_static_paths(
+        [
+            StaticPathConfig(f"{CARD_ROOT}/{asset}", str(path / asset), False)
+            for asset in FRONTEND_ASSETS
+        ]
+    )
     websocket_api.async_register_command(hass, websocket_floor_plan)
     websocket_api.async_register_command(hass, websocket_robot_overview)
     websocket_api.async_register_command(hass, websocket_live_positions)

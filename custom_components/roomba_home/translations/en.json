@@ -904,6 +904,9 @@
     },
     "routine_unconfirmed": {
       "message": "Roomba Home did not confirm the change. List the routines again before repeating it."
+    },
+    "voice_inventory_changed": {
+      "message": "The installed voices changed. Review the download again."
     }
   },
   "services": {

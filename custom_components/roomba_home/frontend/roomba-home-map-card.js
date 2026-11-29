@@ -1,3 +1,24 @@
+import { CardLocale, translate } from "./roomba-home-localization.js";
+import { registerRobotCard } from "./roomba-home-robot-card.js";
+import {
+  registerButton, registerCard, registerCheckbox, registerDialog, registerFeedback, registerField, registerGrid,
+  registerSelect, registerTabs,
+} from "./vendor/ha-ui.js";
+
+const VIEWS = [
+  ["map", "Map"], ["routines", "Routines"], ["history", "History"], ["settings", "Settings"],
+];
+const VIEW_ACTIONS = [
+  ["manage-routines", "Manage routines", "primary"],
+  ["manage-schedules", "Manage schedules", "outlined"],
+  ["open-device-settings", "Device settings", "outlined"],
+  ["open-wifi", "Wi-Fi connection", "outlined"],
+  ["open-robot-software", "Robot software", "outlined"],
+  ["open-dock-controls", "Dock controls", "outlined"],
+  ["open-maintenance", "Maintenance", "outlined"],
+  ["open-robot-help", "Robot help", "outlined"],
+];
+
 const WIDTH = 920;
 const HEIGHT = 520;
 const QUARTER_TURN = Math.PI / 2;
@@ -90,12 +111,12 @@ const DEVICE_SETTINGS = {
 const DEVICE_ACTIONS = {
   locate: {
     label: "Locate robot", domain: "vacuum", service: "locate",
-    prompt: (robot) => `Play the location sound on ${robot}?`,
+    prompt: "Play the location sound on {0}?",
     pending: "Sending the locate request…", success: "Locate request submitted. Listen for the robot.",
   },
   reboot: {
     label: "Reboot robot", domain: "button", service: "press",
-    prompt: (robot) => `Reboot ${robot}? A reboot can interrupt cleaning or dock drying.`,
+    prompt: "Reboot {0}? A reboot can interrupt cleaning or dock drying.",
     pending: "Waiting for Roomba to disconnect and reconnect…", success: "Roomba disconnected and reconnected.",
   },
 };
@@ -104,8 +125,6 @@ const DEVICE_SETTING_CHOICES = {
   three_hours: "3 hours", four_hours: "4 hours", five_hours: "5 hours",
   "es-es": "Spanish (Spain)", "es-xl": "Spanish (Latin America)", "zh-hk": "Cantonese",
 };
-const VOICE_DISPLAY = typeof Intl.DisplayNames === "function"
-  ? new Intl.DisplayNames("en", { type: "language" }) : null;
 const VOICE_DOWNLOAD_STATUS = {
   dock_required: "Keep the robot connected and on its charging dock to install a voice.",
   busy: "Roomba is already processing a software deployment.",
@@ -155,6 +174,7 @@ const template = document.createElement("template");
 template.innerHTML = `
   <style>
     :host { display:block; color:var(--primary-text-color,#e8edf2); }
+    :host(:not([data-ready])) { visibility:hidden; }
     ha-card { display:block; overflow:hidden; container-type:inline-size; }
     header, footer, .content { padding:16px; }
     header { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
@@ -221,7 +241,7 @@ template.innerHTML = `
     #device-settings-entries { border:0; margin:0; padding:0; min-width:0; }
     #device-settings-entries h4 { margin:12px 0 4px; }
     .device-setting { display:flex; align-items:end; gap:8px; margin:7px 0; }
-    .device-setting label { display:grid; flex:1; min-width:0; gap:4px; }
+    .device-setting > :first-child { display:grid; flex:1; min-width:0; gap:4px; }
     .device-setting input, .device-setting select { box-sizing:border-box; width:100%; min-width:0; }
     #device-settings-status:empty { display:none; }
     #device-action-buttons { display:flex; flex-wrap:wrap; gap:8px; }
@@ -278,12 +298,15 @@ template.innerHTML = `
     #schedule-fields { display:grid; gap:8px; }
     #schedule-days .actions { justify-content:flex-start; margin-top:0; }
     #routine-list { flex:1; min-width:0; }
+    #routine-appearance-options { margin:0; }
+    #routine-appearance-options summary { box-sizing:border-box; min-height:44px; padding-block:11px; }
+    #routine-appearance { margin:0; padding:8px; border:1px solid var(--divider-color,#647382); border-radius:8px; }
     #routine-appearance-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
     #routine-icon { width:8rem; max-width:100%; }
     #routine-icon-preview { display:grid; place-items:center; width:38px; height:38px;
       color:#15151b; border-radius:8px; font-size:22px; overflow:hidden; }
     #routine-palette { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
-    #routine-palette button { border-radius:50%; padding:0; width:38px; height:38px; }
+    #routine-palette button { border-radius:50%; padding:0; width:44px; height:44px; }
     #routine-palette button[aria-pressed="true"] { outline:2px solid currentColor; outline-offset:1px; }
     #quick-routines { margin:8px 0; padding-inline-start:22px; }
     #quick-routines li + li { margin-top:6px; }
@@ -303,25 +326,110 @@ template.innerHTML = `
       grid-template-columns:minmax(0,1fr) fit-content(50%); margin-top:0; overflow-wrap:anywhere;
     }
     .mission-plan li .muted { text-align:end; }
-    @container (max-width:360px) { footer { align-items:flex-start; flex-direction:column; } }
+
+    .workspace-title { min-width:0; overflow-wrap:anywhere; }
+    #views {
+      --vyp-ha-surface:var(--card-background-color,#fff);
+      --vyp-ha-text:var(--primary-text-color);
+      --vyp-ha-text-secondary:var(--secondary-text-color);
+      --vyp-ha-tab-indicator-color:var(--primary-color);
+      --vyp-ha-tab-padding:clamp(7px, 3cqi, 18px);
+    }
+    #views::part(item) { flex:1 0 auto; justify-content:center; }
+    .panel { min-width:0; }
+    .panel { overflow-wrap:anywhere; }
+    .panel-section { padding:16px; }
+    .panel-section > h3 { font-size:16px; }
+    .panel-section > p { margin-block-end:12px; }
+    #settings-grid { --grid-card-gap:12px; }
+    .panel-group {
+      min-width:0; --vyp-ha-card-body-padding-inline:12px;
+      --vyp-ha-card-heading-padding-inline:12px;
+    }
+    .panel-group::part(body) { padding:0 12px 12px; }
+    .panel-group::part(heading) { padding:12px 12px 8px; font-size:14px; }
+    vyp-ha-field, vyp-ha-select { display:block; min-width:0; max-width:100%; }
+    #history-days { flex:1; }
+    #wifi-content { display:grid; gap:12px; }
+    #wifi-content ol { margin:0; padding-inline-start:22px; }
+    #wifi-content li + li { margin-block-start:6px; }
+    #wifi-content a { color:var(--link-text-color,var(--primary-color)); }
+
+    .panel-group vyp-ha-button, .routine-actions vyp-ha-button {
+      display:block; max-width:100%;
+      --vyp-ha-text:initial;
+      --vyp-ha-surface:initial;
+      --vyp-ha-button-radius:var(--ha-border-radius-l,12px);
+    }
+    .panel-group vyp-ha-button::part(button), .routine-actions vyp-ha-button::part(button) {
+      width:100%; text-align:start;
+    }
+    .panel-group vyp-ha-button::part(surface), .routine-actions vyp-ha-button::part(surface) {
+      width:100%; justify-content:flex-start;
+    }
+    .panel-group vyp-ha-button + vyp-ha-button { margin-block-start:4px; }
+    .routine-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .routine-actions:has(vyp-ha-button:not([hidden])) + p { display:none; }
+    #panel-routines .floor-routine-controls { margin:12px 0 0; }
+    #mission-history-dialog[open] {
+      position:static; display:block; inset:auto; box-sizing:border-box; margin:0;
+      width:100%; max-width:100%; max-height:none; border:0; border-radius:0; padding:0;
+      background:transparent;
+    }
+    #map-tools, #map-edit-tools { margin-block-start:8px; }
+    .map-context { justify-content:space-between; align-items:center; margin-block-start:12px; }
+    .map-context:has(#floor-name[hidden]):not(:has(#activity:not(:empty), #maps:not([hidden]))) { display:none; }
+    #map-tools:not(:has(> div:not([hidden],.map-actions), .map-actions > button:not([hidden]))) { display:none; }
+    #map-tools summary, #map-edit-tools summary {
+      display:list-item; box-sizing:border-box; padding-block:11px;
+    }
+    .zoom button { min-width:44px; }
+    button, select, input:not([type=checkbox]):not([type=radio]) {
+      box-sizing:border-box; min-height:44px; max-width:100%;
+    }
+    input[type=checkbox], input[type=radio] { flex:none; }
+    .legend label, .history-filters label:has(input[type=checkbox]) {
+      display:inline-flex; align-items:center; gap:6px; min-height:44px;
+    }
+    dialog { box-sizing:border-box; max-inline-size:calc(100% - 24px); }
+    dialog .actions { flex-wrap:wrap; }
+    dialog button, .content button { white-space:normal; overflow-wrap:anywhere; }
+    @container (max-width:400px) {
+      header, footer, .content, .panel-section { padding:12px; }
+      .floor-routine-controls, #maintenance-reminders, #current-mission, #mission-control-status {
+        margin-inline:12px;
+      }
+      footer { align-items:stretch; flex-direction:column; }
+      .routine-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+      .zoom {
+        position:static; display:flex; justify-content:flex-end; gap:6px;
+        padding:4px 8px; background:var(--card-background-color,#243141);
+      }
+      .zoom button { width:44px; height:44px; padding:4px; }
+      .device-setting { align-items:stretch; flex-direction:column; }
+    }
+    @media (max-width:400px) {
+      dialog:not(#mission-history-dialog) { width:calc(100vw - 20px) !important; max-width:none; }
+    }
+
     [hidden] { display:none !important; }
   </style>
   <ha-card>
     <header>
-      <div>
+      <div class="workspace-title">
         <h2 id="title">Roomba floor plan</h2>
         <p id="robot-status" class="muted" hidden></p>
-        <p id="floor-name" class="muted" hidden></p>
-        <p id="activity" class="muted"></p>
       </div>
-      <select id="maps" aria-label="Floor plan" hidden></select>
-      <button id="open-mission-history">Cleaning history</button>
-      <button id="open-dock-controls" hidden>Dock controls</button>
-      <button id="open-maintenance">Maintenance</button>
-      <button id="open-robot-help">Robot help</button>
-      <button id="open-robot-software">Robot software</button>
-      <button id="open-device-settings">Device settings</button>
     </header>
+    <vyp-ha-tabs id="views">
+    <section slot="map" class="panel" id="panel-map">
+      <div class="floor-routine-controls map-context">
+        <div>
+          <p id="floor-name" class="muted" hidden></p>
+          <p id="activity" class="muted"></p>
+        </div>
+        <select id="maps" aria-label="Floor plan" hidden></select>
+      </div>
     <dl id="active-errors" class="measurements" role="status" aria-label="Active errors" hidden></dl>
     <ul id="maintenance-reminders" aria-label="Maintenance reminders" hidden></ul>
     <dl id="current-mission" class="measurements" aria-label="Current mission" hidden></dl>
@@ -339,12 +447,6 @@ template.innerHTML = `
         <dl id="floor-dates" class="measurements"></dl>
       </details>
       <button id="show-recommended-rooms" hidden aria-pressed="false">Recommended rooms</button>
-      <details id="floor-shortcuts" hidden>
-        <summary>Quick routines</summary>
-        <p id="floor-shortcut-status" class="muted" role="status"></p>
-        <ul id="floor-shortcut-list"></ul>
-        <button id="refresh-floor-shortcuts" type="button">Refresh quick routines</button>
-      </details>
     </div>
     <div id="scene" class="scene" hidden>
       <canvas width="${WIDTH}" height="${HEIGHT}" tabindex="0"
@@ -359,6 +461,8 @@ template.innerHTML = `
     </div>
     <div class="content">
       <p id="live-map-legend" class="legend muted" aria-label="Live route legend" hidden></p>
+      <details id="map-tools">
+        <summary>Map layers</summary>
       <div id="live-path-controls" class="legend muted" role="group" aria-label="Live path layers" hidden>
         <label><input id="live-cleaning-path" type="checkbox" checked> Cleaning path</label>
         <label><input id="live-travel-path" type="checkbox" checked> Travel path</label>
@@ -371,6 +475,11 @@ template.innerHTML = `
       <div id="live-obstacle-controls" class="legend muted" hidden>
         <label><input id="live-obstacles" type="checkbox" checked> Temporary obstacles</label>
       </div>
+        <div class="map-actions">
+          <button id="show-3d" hidden aria-pressed="false">3D view</button>
+          <button id="show-furniture" hidden aria-pressed="false">Show furniture</button>
+        </div>
+      </details>
       <section id="floor-editor" class="map-editor" aria-label="Edit floor settings" hidden>
         <label>Operation
           <select id="floor-operation">
@@ -378,7 +487,7 @@ template.innerHTML = `
             <option value="rotate">Rotate floor</option>
           </select>
         </label>
-        <label id="floor-name-label">Floor name <input id="edit-floor-name" maxlength="16" autocomplete="off"></label>
+        <vyp-ha-field id="edit-floor-name"></vyp-ha-field>
         <div id="floor-rotate-controls" hidden>
           <button id="floor-rotate-left">Rotate left 90°</button>
           <button id="floor-rotate-right">Rotate right 90°</button>
@@ -534,23 +643,24 @@ template.innerHTML = `
       <p id="zone-notice" class="muted" role="status" hidden></p>
       <div class="map-actions">
         <button id="review-mapping" hidden>Map a floor</button>
-        <button id="point-mode" hidden aria-pressed="false">Clean a point</button>
-        <button id="edit-floor" hidden>Floor settings</button>
-        <button id="review-remove-floor" hidden>Remove floor</button>
-        <button id="edit-rooms" hidden>Edit rooms</button>
-        <button id="edit-zones" hidden>Edit cleaning zones</button>
-        <button id="edit-restrictions" hidden>Edit restrictions</button>
-        <button id="show-3d" hidden aria-pressed="false">3D view</button>
-        <button id="show-furniture" hidden aria-pressed="false">Show furniture</button>
-        <button id="edit-furniture" hidden>Edit furniture</button>
-        <button id="manage-routines" hidden>Manage routines</button>
-        <button id="manage-schedules" hidden>Manage schedules</button>
         <button id="clean-everywhere" hidden>Clean everywhere</button>
-        <button id="open-map-backups">Map backups</button>
-        <button id="open-cleaning-scores" hidden>Room cleaning scores</button>
-        <button id="map-impact" hidden disabled>Review map dependencies</button>
+        <button id="point-mode" hidden aria-pressed="false">Clean a point</button>
         <button id="review-skip" hidden>Skip current area</button>
       </div>
+      <details id="map-edit-tools">
+        <summary>Map tools</summary>
+        <div class="map-actions">
+          <button id="edit-floor" hidden>Floor settings</button>
+          <button id="edit-rooms" hidden>Edit rooms</button>
+          <button id="edit-zones" hidden>Edit cleaning zones</button>
+          <button id="edit-restrictions" hidden>Edit restrictions</button>
+          <button id="edit-furniture" hidden>Edit furniture</button>
+          <button id="review-remove-floor" hidden>Remove floor</button>
+          <button id="map-impact" hidden disabled>Review map dependencies</button>
+          <button id="open-map-backups">Map backups</button>
+          <button id="open-cleaning-scores" hidden>Room cleaning scores</button>
+        </div>
+      </details>
       <details id="mission-plan" class="mission-plan" open hidden><summary></summary><div></div></details>
       <details id="active" hidden><summary>Current mission measurements</summary><div></div></details>
       <details id="history" hidden><summary>Last mission by area</summary><div></div></details>
@@ -558,6 +668,112 @@ template.innerHTML = `
     <footer><span id="status" class="muted" role="status">Loading floor plan…</span>
       <button id="review" class="primary" disabled>Review selection</button>
     </footer>
+    </section>
+    <section slot="routines" class="panel panel-section" id="panel-routines">
+      <h3>Routines and schedules</h3>
+      <div class="routine-actions">
+        <vyp-ha-button id="manage-routines" hidden></vyp-ha-button>
+        <vyp-ha-button id="manage-schedules" hidden></vyp-ha-button>
+      </div>
+      <p class="muted">Select a floor to manage routines and schedules.</p>
+      <div class="floor-routine-controls">
+      <details id="floor-shortcuts" hidden>
+        <summary>Quick routines</summary>
+        <p id="floor-shortcut-status" class="muted" role="status"></p>
+        <ul id="floor-shortcut-list"></ul>
+        <button id="refresh-floor-shortcuts" type="button">Refresh quick routines</button>
+      </details>
+      </div>
+    </section>
+    <section slot="history" class="panel panel-section" id="panel-history">
+    <dialog id="mission-history-dialog" aria-labelledby="mission-history-title">
+      <h3 id="mission-history-title" tabindex="-1">Recent cleaning reports</h3>
+      <div id="history-summary">
+        <div class="history-filters">
+          <vyp-ha-select id="history-days"></vyp-ha-select>
+          <vyp-ha-checkbox id="history-include-short-canceled"></vyp-ha-checkbox>
+        </div>
+        <p id="history-status" class="muted" role="status"></p>
+        <p id="history-totals" class="muted" hidden></p>
+      </div>
+      <details id="history-route-settings">
+        <summary>Local route recording</summary>
+        <p>Keep Roomba's live positions on this Home Assistant for future cleaning reports.</p>
+        <p id="history-route-status" class="muted" role="status"></p>
+        <div class="map-actions">
+          <button id="history-route-toggle" hidden></button>
+          <button id="history-route-clear" hidden>Delete saved routes</button>
+        </div>
+        <div id="history-route-review" hidden>
+          <p>Delete all saved routes for this robot?</p>
+          <div class="map-actions">
+            <button id="history-route-cancel">Cancel</button>
+            <button id="history-route-confirm">Delete routes</button>
+          </div>
+        </div>
+      </details>
+      <label id="history-selector" hidden>Report <select id="history-mission"></select></label>
+      <div id="history-detail" hidden>
+        <dl id="history-measurements" class="measurements"></dl>
+        <label id="history-map-selector" hidden>Mission map <select id="history-map-index"></select></label>
+        <section id="history-map-view" aria-label="Mission map" hidden>
+          <p id="history-map-source" class="muted" hidden>Requested floor · Saved revision from the cleaning order</p>
+          <canvas id="history-map" width="${WIDTH}" height="${HEIGHT}" tabindex="0"
+            aria-label="Recorded floor, coverage and robot route. Use arrow keys to pan."></canvas>
+          <div class="map-actions">
+            <button id="history-zoom-in" aria-label="Zoom in on recorded map">+</button>
+            <button id="history-zoom-out" aria-label="Zoom out of recorded map">−</button>
+            <button id="history-reset">Reset map view</button>
+            <button id="history-3d" aria-pressed="false" hidden>3D view</button>
+            <button id="history-orbit" aria-label="Rotate recorded map" hidden>⟳</button>
+          </div>
+          <div class="legend muted" role="group" aria-label="Recorded map layers">
+            <label hidden><input id="history-cleaning" type="checkbox" checked> Cleaning path</label>
+            <label hidden><input id="history-travel" type="checkbox" checked> Travel path</label>
+            <label hidden><input id="history-unclassified" type="checkbox" checked> Unclassified path</label>
+            <label hidden><input id="history-coverage" type="checkbox" checked> <span id="history-coverage-label">Coverage</span></label>
+            <label hidden><input id="history-furniture" type="checkbox" checked> Furniture</label>
+            <label hidden><input id="history-obstacles" type="checkbox" checked> Temporary obstacles</label>
+          </div>
+          <p class="legend muted" id="history-map-legend"></p>
+        </section>
+        <p id="history-no-map" class="muted" hidden>Roomba has no map for this report.</p>
+        <details id="history-plan" class="mission-plan" open hidden><summary></summary><div></div></details>
+        <details id="history-area-results" hidden><summary>Results by area</summary><div></div></details>
+        <details id="history-chronology" hidden><summary>Timeline</summary><ol id="history-timeline"></ol></details>
+      </div>
+    </dialog>
+    </section>
+    <section slot="settings" class="panel panel-section" id="panel-settings">
+      <vyp-ha-grid id="settings-grid">
+        <vyp-ha-card class="panel-group" id="robot-settings-group">
+          <vyp-ha-button id="open-device-settings"></vyp-ha-button>
+          <vyp-ha-button id="open-wifi"></vyp-ha-button>
+          <vyp-ha-button id="open-robot-software"></vyp-ha-button>
+        </vyp-ha-card>
+        <vyp-ha-card class="panel-group" id="dock-settings-group">
+          <vyp-ha-button id="open-dock-controls" hidden></vyp-ha-button>
+          <p class="muted" id="no-dock-controls">Dock controls are unavailable.</p>
+        </vyp-ha-card>
+        <vyp-ha-card class="panel-group" id="care-settings-group">
+          <vyp-ha-button id="open-maintenance"></vyp-ha-button>
+          <vyp-ha-button id="open-robot-help"></vyp-ha-button>
+        </vyp-ha-card>
+      </vyp-ha-grid>
+    </section>
+    </vyp-ha-tabs>
+    <vyp-ha-dialog id="wifi-dialog">
+      <div id="wifi-content">
+        <vyp-ha-feedback id="wifi-feedback"></vyp-ha-feedback>
+        <ol>
+          <li>On your phone, enable Bluetooth and open Roomba Home near the robot.</li>
+          <li>Open the robot settings and choose the option to reconnect or change Wi-Fi.</li>
+          <li>Complete the change in Roomba Home, then check the connection here.</li>
+        </ol>
+        <a href="https://homesupport.irobot.com/articles/en_US/Knowledge/10503" target="_blank"
+          rel="noopener noreferrer">iRobot Wi-Fi instructions</a>
+      </div>
+    </vyp-ha-dialog>
     <dialog id="cleaning-scores-dialog" aria-labelledby="cleaning-scores-title">
       <h3 id="cleaning-scores-title">Room cleaning scores</h3>
       <p id="scores-status" class="muted" role="status"></p>
@@ -670,67 +886,6 @@ template.innerHTML = `
         <button id="confirm-voice-download" class="primary" hidden>Install voice</button>
         <button id="close-voice-downloads">Close</button>
       </div>
-    </dialog>
-    <dialog id="mission-history-dialog" aria-labelledby="mission-history-title">
-      <h3 id="mission-history-title">Recent cleaning reports</h3>
-      <div id="history-summary">
-        <div class="history-filters">
-          <label>Period <select id="history-days">
-            <option value="10">Last 10 days</option>
-            <option value="30">Last 30 days</option>
-          </select></label>
-          <label><input id="history-include-short-canceled" type="checkbox"> Include short canceled runs</label>
-        </div>
-        <p id="history-status" class="muted" role="status"></p>
-        <p id="history-totals" class="muted" hidden></p>
-      </div>
-      <details id="history-route-settings">
-        <summary>Local route recording</summary>
-        <p>Keep Roomba's live positions on this Home Assistant for future cleaning reports.</p>
-        <p id="history-route-status" class="muted" role="status"></p>
-        <div class="map-actions">
-          <button id="history-route-toggle" hidden></button>
-          <button id="history-route-clear" hidden>Delete saved routes</button>
-        </div>
-        <div id="history-route-review" hidden>
-          <p>Delete all saved routes for this robot?</p>
-          <div class="map-actions">
-            <button id="history-route-cancel">Cancel</button>
-            <button id="history-route-confirm">Delete routes</button>
-          </div>
-        </div>
-      </details>
-      <label id="history-selector" hidden>Report <select id="history-mission"></select></label>
-      <div id="history-detail" hidden>
-        <dl id="history-measurements" class="measurements"></dl>
-        <label id="history-map-selector" hidden>Mission map <select id="history-map-index"></select></label>
-        <section id="history-map-view" aria-label="Mission map" hidden>
-          <p id="history-map-source" class="muted" hidden>Requested floor · Saved revision from the cleaning order</p>
-          <canvas id="history-map" width="${WIDTH}" height="${HEIGHT}" tabindex="0"
-            aria-label="Recorded floor, coverage and robot route. Use arrow keys to pan."></canvas>
-          <div class="map-actions">
-            <button id="history-zoom-in" aria-label="Zoom in on recorded map">+</button>
-            <button id="history-zoom-out" aria-label="Zoom out of recorded map">−</button>
-            <button id="history-reset">Reset map view</button>
-            <button id="history-3d" aria-pressed="false" hidden>3D view</button>
-            <button id="history-orbit" aria-label="Rotate recorded map" hidden>⟳</button>
-          </div>
-          <div class="legend muted" role="group" aria-label="Recorded map layers">
-            <label hidden><input id="history-cleaning" type="checkbox" checked> Cleaning path</label>
-            <label hidden><input id="history-travel" type="checkbox" checked> Travel path</label>
-            <label hidden><input id="history-unclassified" type="checkbox" checked> Unclassified path</label>
-            <label hidden><input id="history-coverage" type="checkbox" checked> <span id="history-coverage-label">Coverage</span></label>
-            <label hidden><input id="history-furniture" type="checkbox" checked> Furniture</label>
-            <label hidden><input id="history-obstacles" type="checkbox" checked> Temporary obstacles</label>
-          </div>
-          <p class="legend muted" id="history-map-legend"></p>
-        </section>
-        <p id="history-no-map" class="muted" hidden>Roomba has no map for this report.</p>
-        <details id="history-plan" class="mission-plan" open hidden><summary></summary><div></div></details>
-        <details id="history-area-results" hidden><summary>Results by area</summary><div></div></details>
-        <details id="history-chronology" hidden><summary>Timeline</summary><ol id="history-timeline"></ol></details>
-      </div>
-      <div class="actions"><button id="close-mission-history">Close</button></div>
     </dialog>
     <dialog id="confirm-dialog" aria-labelledby="confirm-title">
       <h3 id="confirm-title">Start cleaning?</h3><p id="confirm-text"></p>
@@ -874,16 +1029,18 @@ template.innerHTML = `
           <p id="quick-routines-status" class="muted" role="status" hidden></p>
           <ul id="quick-routines" aria-label="Recent and suggested routines" hidden></ul>
         </div>
-        <label id="routine-name-label">Name <input id="routine-name" required maxlength="120" autocomplete="off"></label>
-        <fieldset id="routine-appearance" hidden>
-          <legend>Appearance</legend>
-          <div id="routine-appearance-controls">
-            <span id="routine-icon-preview" aria-hidden="true"></span>
-            <label>Icon <input id="routine-icon" maxlength="64" placeholder="🤖" autocomplete="off"></label>
-            <label>Color <input id="routine-color" type="color"></label>
-          </div>
-          <div id="routine-palette" aria-label="Routine color presets"></div>
-        </fieldset>
+        <vyp-ha-field id="routine-name"></vyp-ha-field>
+        <details id="routine-appearance-options" hidden>
+          <summary>Appearance</summary>
+          <fieldset id="routine-appearance" aria-label="Appearance">
+            <div id="routine-appearance-controls">
+              <span id="routine-icon-preview" aria-hidden="true"></span>
+              <label>Icon <input id="routine-icon" maxlength="64" placeholder="🤖" autocomplete="off"></label>
+              <label>Color <input id="routine-color" type="color"></label>
+            </div>
+            <div id="routine-palette" aria-label="Routine color presets"></div>
+          </fieldset>
+        </details>
         <div id="schedule-fields" hidden>
           <label>Repeat <select id="schedule-frequency"><option value="weekly">Weekly</option><option value="once">Once</option></select></label>
           <label>Start time <input id="schedule-time" type="time"></label>
@@ -1320,12 +1477,6 @@ function drawMissionMap(canvas, geometry, view, layers = geometry) {
   }
 }
 
-function historyTime(timestamp, timeOnly = false) {
-  if (!timestamp) return "Unknown time";
-  const time = new Date(typeof timestamp === "number" ? timestamp * 1000 : timestamp);
-  return timeOnly ? time.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : time.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-}
-
 function renderMeasurements(element, values) {
   element.replaceChildren(...values.flatMap(([label, value]) => {
     if (value == null || value === "") return [];
@@ -1344,39 +1495,46 @@ function durationClock(seconds) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-function showPresetChoices(select, keys, locked) {
-  select.replaceChildren(option("", "Choose a preset"),
-    ...keys.map((key) => option(key, PRESET_LABELS[key])));
+function showPresetChoices(select, keys, locked, t) {
+  select.replaceChildren(option("", t("Choose a preset")),
+    ...keys.map((key) => option(key, t(PRESET_LABELS[key]))));
   select.value = "";
   select.disabled = locked || !keys.length;
 }
 
-function passSummary(completed, reported, current) {
-  const completedLabel = completed != null ? `Completed passes ${completed}` : null;
-  if (current != null) return [`Pass ${current}`, completedLabel].filter(Boolean).join(" · ");
+function passSummary(completed, reported, current, t) {
+  const completedLabel = completed != null ? t("Completed passes {0}", completed) : null;
+  if (current != null) return [t("Pass {0}", current), completedLabel].filter(Boolean).join(" · ");
   if (completedLabel != null) return completedLabel;
-  return reported != null ? `Reported pass value ${reported}` : null;
+  return reported != null ? t("Reported pass value {0}", reported) : null;
 }
 
 function historyLabel(value) {
   return value ? value.replaceAll("_", " ").replace(/^./, (first) => first.toUpperCase()) : "Unknown";
 }
 
-function maintenanceRemaining(part) {
+function maintenanceRemaining(part, t) {
   const unit = MAINTENANCE_UNITS[part.count_type];
   if (part.remaining == null || !unit) return null;
-  return `${part.remaining} ${unit}`;
+  return `${part.remaining} ${t(unit)}`;
 }
 
-function voiceName(code) {
+function voiceName(code, language, t) {
   const locale = code.replaceAll("_", "-");
-  return DEVICE_SETTING_CHOICES[locale] ?? VOICE_DISPLAY?.of(locale) ?? code;
+  const custom = DEVICE_SETTING_CHOICES[locale];
+  if (custom) return t(custom);
+  if (typeof Intl.DisplayNames !== "function") return code;
+  return new Intl.DisplayNames(language ?? "en", { type: "language" }).of(locale) ?? code;
 }
 
 class RoombaHomeMapCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" }).append(template.content.cloneNode(true));
+    this.locale = new CardLocale(this.shadowRoot);
+    this.view = "map";
+    this.renderViews();
+    this.$("views").addEventListener("ha-selection-request", (event) => this.selectView(event.detail.id));
     this.canvas = this.shadowRoot.querySelector("canvas");
     this.ctx = this.canvas.getContext("2d");
     this.markerCtx = this.$("live-marker").getContext("2d");
@@ -1429,15 +1587,14 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("close-mission-control").onclick = () => this.$("mission-control-dialog").close();
     this.$("confirm-mission-control").onclick = () => this.confirmMissionCommand();
     this.$("mission-control-dialog").onclose = () => { this.missionControlDraft = null; };
-    this.$("open-mission-history").onclick = () => this.openMissionHistory();
     this.$("open-floor-cleaning").onclick = () => {
       const map = this.snapshot?.map;
       const report = this.snapshot?.floor_activity?.last_cleaning;
       if (report && map && (!this.selectedFloor || this.selectedFloor === map.id)) {
-        return this.openMissionHistory(report.report_id);
+        return this.selectView("history", report.report_id);
       }
     };
-    this.$("open-dock-controls").onclick = () => this.openDockControls();
+    this.$("open-dock-controls").addEventListener("ha-press-request", () => this.openDockControls());
     this.$("close-dock-controls").onclick = () => this.$("dock-controls-dialog").close();
     this.$("dock-controls-dialog").onclose = () => { this.dockDraft = null; };
     for (const action of Object.keys(DOCK_CONTROLS)) {
@@ -1450,7 +1607,7 @@ class RoombaHomeMapCard extends HTMLElement {
       if (lastAction) this.$(`dock-${lastAction}`).focus();
     };
     this.$("confirm-dock-action").onclick = () => this.confirmDockAction();
-    this.$("open-maintenance").onclick = () => this.openMaintenance();
+    this.$("open-maintenance").addEventListener("ha-press-request", () => this.openMaintenance());
     this.$("close-maintenance").onclick = () => this.$("maintenance-dialog").close();
     this.$("maintenance-dialog").oncancel = (event) => {
       if (this.maintenanceReset?.pending) event.preventDefault();
@@ -1461,12 +1618,12 @@ class RoombaHomeMapCard extends HTMLElement {
     };
     this.$("back-maintenance-reset").onclick = () => this.backFromMaintenanceReset();
     this.$("confirm-maintenance-reset").onclick = () => this.confirmMaintenanceReset();
-    this.$("open-robot-help").onclick = () => this.openRobotHelp();
+    this.$("open-robot-help").addEventListener("ha-press-request", () => this.openRobotHelp());
     this.$("close-robot-help").onclick = () => this.$("robot-help-dialog").close();
-    this.$("open-robot-software").onclick = () => this.openRobotSoftware();
+    this.$("open-robot-software").addEventListener("ha-press-request", () => this.openRobotSoftware());
     this.$("refresh-robot-software").onclick = () => this.loadRobotSoftware();
     this.$("close-robot-software").onclick = () => this.$("robot-software-dialog").close();
-    this.$("open-device-settings").onclick = () => this.openDeviceSettings();
+    this.$("open-device-settings").addEventListener("ha-press-request", () => this.openDeviceSettings());
     this.$("refresh-device-settings").onclick = () => this.loadDeviceSettings(this.deviceSettings);
     this.$("close-device-settings").onclick = () => this.$("device-settings-dialog").close();
     this.$("device-settings-dialog").oncancel = (event) => {
@@ -1496,11 +1653,6 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("confirm-voice-download").onclick = () => this.confirmVoiceDownload();
     this.$("open-cleaning-scores").onclick = () => this.openCleaningScores();
     this.$("close-cleaning-scores").onclick = () => this.$("cleaning-scores-dialog").close();
-    this.$("close-mission-history").onclick = () => this.$("mission-history-dialog").close();
-    this.$("mission-history-dialog").onclose = () => {
-      this.historySequence++;
-      this.historyRouteRequest = null;
-    };
     this.$("history-route-settings").ontoggle = (event) => {
       if (event.target.open) void this.readRouteSettings();
     };
@@ -1508,9 +1660,26 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("history-route-clear").onclick = () => { this.$("history-route-review").hidden = false; };
     this.$("history-route-cancel").onclick = () => { this.$("history-route-review").hidden = true; };
     this.$("history-route-confirm").onclick = () => this.readRouteSettings({ clear: true });
-    for (const id of ["history-days", "history-include-short-canceled"]) {
-      this.$(id).onchange = () => this.refreshMissionHistory(this.$("history-mission").value);
-    }
+    const updateHistory = () => this.refreshMissionHistory(this.$("history-mission").value);
+    this.$("history-days").addEventListener("ha-select-request", (event) => {
+      event.currentTarget.value = event.detail.value;
+      void updateHistory();
+    });
+    this.$("history-include-short-canceled").addEventListener("ha-check-request", (event) => {
+      event.currentTarget.checked = event.detail.checked;
+      void updateHistory();
+    });
+    this.$("open-wifi").addEventListener("ha-press-request", () => {
+      this.$("wifi-dialog").open = true;
+      void this.refreshWifiStatus();
+    });
+    this.$("wifi-dialog").addEventListener("ha-dialog-request", (event) => {
+      if (event.detail.action === "confirm") void this.refreshWifiStatus();
+      else {
+        this.wifiStatus = null;
+        this.$("wifi-dialog").open = false;
+      }
+    });
     this.$("history-mission").onchange = (event) => this.loadMissionReport(event.target.value, 0);
     this.$("history-map-index").onchange = (event) => this.loadMissionReport(this.historyReport.mission.id, Number(event.target.value));
     this.$("history-zoom-in").onclick = () => this.changeHistoryView(1.25);
@@ -1543,8 +1712,8 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("point-mode").onclick = () => this.togglePointMode();
     this.$("point-cleaning-mode").onchange = (event) => this.setPointCleaningMode(event.target.value);
     this.$("place-point").onclick = () => this.placePoint();
-    this.$("manage-routines").onclick = () => this.openRoutines();
-    this.$("manage-schedules").onclick = () => this.openRoutines({ schedule: true });
+    this.$("manage-routines").addEventListener("ha-press-request", () => this.openRoutines());
+    this.$("manage-schedules").addEventListener("ha-press-request", () => this.openRoutines({ schedule: true }));
     this.$("clean-everywhere").onclick = () => this.reviewCleanEverywhere();
     this.$("open-map-backups").onclick = () => this.openMapBackups();
     this.$("close-map-backups").onclick = () => this.$("map-backups-dialog").close();
@@ -1590,7 +1759,10 @@ class RoombaHomeMapCard extends HTMLElement {
       this.draw();
     };
     this.$("floor-operation").onchange = () => { this.updateFloorEdit(); this.draw(); };
-    this.$("edit-floor-name").oninput = () => this.updateFloorEdit();
+    this.$("edit-floor-name").addEventListener("ha-value-request", (event) => {
+      event.currentTarget.value = event.detail.value;
+      this.updateFloorEdit();
+    });
     this.$("floor-rotate-left").onclick = () => this.rotateFloorDraft(-1);
     this.$("floor-rotate-right").onclick = () => this.rotateFloorDraft(1);
     this.$("review-floor-edit").onclick = () => this.reviewFloorEdit();
@@ -1606,7 +1778,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("place-divider").onclick = () => {
       this.roomDraft.placing = 0;
       this.setDivider([]);
-      this.$("room-edit-status").textContent = "Select the first endpoint on the map.";
+      this.$("room-edit-status").textContent = this.t("Select the first endpoint on the map.");
       this.canvas.focus();
     };
     this.dividerFields = ["x1", "y1", "x2", "y2"].map((id) => this.$(`divider-${id}`));
@@ -1638,7 +1810,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("place-zone").onclick = () => {
       this.zoneDraft.placing = 0;
       this.setZoneBounds([]);
-      this.$("zone-edit-status").textContent = "Select the first corner on the map.";
+      this.$("zone-edit-status").textContent = this.t("Select the first corner on the map.");
       this.canvas.focus();
     };
     this.$("review-zone-edit").onclick = () => this.reviewZoneEdit();
@@ -1703,7 +1875,7 @@ class RoombaHomeMapCard extends HTMLElement {
     }
     this.$("place-furniture").onclick = () => {
       this.furnitureDraft.placing = true;
-      this.$("furniture-status").textContent = "Choose the center on the map.";
+      this.$("furniture-status").textContent = this.t("Choose the center on the map.");
       this.canvas.focus();
     };
     this.$("review-furniture-edit").onclick = () => this.reviewFurnitureEdit();
@@ -1713,7 +1885,10 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("routine-list").onchange = (event) => this.editRoutine(event.target.value);
     this.$("move-routine-earlier").onclick = () => this.moveRoutine(-1);
     this.$("move-routine-later").onclick = () => this.moveRoutine(1);
-    this.$("routine-name").oninput = (event) => { this.routineDraft.name = event.target.value; };
+    this.$("routine-name").addEventListener("ha-value-request", (event) => {
+      event.currentTarget.value = event.detail.value;
+      this.routineDraft.name = event.detail.value;
+    });
     this.$("schedule-frequency").onchange = (event) => {
       this.routineDraft.frequency = event.target.value;
       this.renderScheduleTiming(this.routineBusy);
@@ -1793,14 +1968,109 @@ class RoombaHomeMapCard extends HTMLElement {
 
   get showFurniture() { return this.furnitureShown ?? this.showElevation; }
 
+  t(message, ...values) {
+    return translate(this.locale?.messages, message, ...values);
+  }
+
+  historyTime(timestamp, timeOnly = false) {
+    if (!timestamp) return this.t("Unknown time");
+    const time = new Date(typeof timestamp === "number" ? timestamp * 1000 : timestamp);
+    const locale = this._hass?.locale;
+    const options = {
+      timeZone: locale?.time_zone === "server" ? this._hass?.config?.time_zone : undefined,
+      hour12: locale?.time_format === "12" ? true : locale?.time_format === "24" ? false : undefined,
+    };
+    const language = this.locale?.language;
+    return timeOnly ? time.toLocaleTimeString(language, { ...options, hour: "numeric", minute: "2-digit" })
+      : time.toLocaleString(language, { ...options, dateStyle: "medium", timeStyle: "short" });
+  }
+
+  historyLabel(value) { return this.t(historyLabel(value)); }
+
+  voiceName(code) { return voiceName(code, this.locale?.language, this.t.bind(this)); }
+
+  renderViews() {
+    this.$("views").state = {
+      kind: "panels",
+      selected: this.view,
+      label: this.t("Roomba views"),
+      scrollStartLabel: this.t("Scroll to start"),
+      scrollEndLabel: this.t("Scroll to end"),
+      items: VIEWS.map(([id, label]) => ({ id, label: this.t(label) })),
+    };
+    for (const [id, label, variant] of VIEW_ACTIONS) {
+      this.$(id).state = { label: this.t(label), variant };
+    }
+    for (const [id, label] of [
+      ["robot-settings-group", "Robot"], ["dock-settings-group", "Dock"], ["care-settings-group", "Care and help"],
+    ]) this.$(id).state = { title: this.t(label), headingLevel: 3 };
+    this.$("settings-grid").state = { columns: 3, minColumnWidth: 224 };
+    this.$("history-days").state = {
+      label: this.t("Period"),
+      options: [
+        { value: "10", label: this.t("Last 10 days") },
+        { value: "30", label: this.t("Last 30 days") },
+      ],
+      unavailableMessage: this.t("Unavailable"), mode: "dropdown",
+    };
+    this.$("history-include-short-canceled").state = { label: this.t("Include short canceled runs") };
+    this.renderWifiStatus();
+  }
+
+  selectView(view, report) {
+    if (this.view !== view) {
+      this.view = view;
+      this.renderViews();
+    }
+    if (view === "history") {
+      const history = this.$("mission-history-dialog");
+      if (report) {
+        void this.$("views").updateComplete.then(() => {
+          if (this.view === "history") this.$("mission-history-title").focus();
+        });
+      }
+      if (!history.open || report) return this.openMissionHistory(report);
+    }
+    if (view === "map") this.draw();
+  }
+
+  updateLanguage(hass) {
+    this.locale.update(hass, () => {
+      this.renderViews();
+      this.renderAreas();
+      this.updateRobotOverview(this.robotOverview);
+      this.renderMapActivity(this.snapshot);
+      this.updateFloorShortcuts();
+      this.renderFloorShortcuts();
+      this.updateSelection();
+      this.draw();
+      if (this.routineDialog.open) this.renderRoutine();
+      if (this.$("mission-history-dialog").open) {
+        void this.refreshMissionHistory(this.$("history-mission").value, false, this.historyReport?.map_index);
+      }
+      this.setAttribute("data-ready", "");
+    });
+  }
+
   setConfig(config) {
     if (!/^vacuum\.[a-z0-9_]+$/.test(config.entity ?? "")) {
-      throw new Error("Choose a Roomba vacuum entity.");
+      throw new Error(this.t("Choose a Roomba vacuum entity."));
     }
-    if (this.config?.entity === config.entity) return;
+    const view = config.view ?? "map";
+    if (!VIEWS.some(([id]) => id === view)) throw new Error(this.t("Choose a valid Roomba view."));
+    if (this.config?.entity === config.entity) {
+      if (this.config.view !== config.view) this.selectView(view);
+      this.config = config;
+      return;
+    }
     this.closeLiveSubscription();
     if (this.routineDialog.open) this.routineDialog.close();
     if (this.$("mission-history-dialog").open) this.$("mission-history-dialog").close();
+    this.historySequence++;
+    this.historyRouteRequest = null;
+    this.historyReport = null;
+    this.wifiStatus = null;
+    this.$("wifi-dialog").open = false;
     if (this.$("maintenance-dialog").open) this.$("maintenance-dialog").close();
     if (this.$("robot-help-dialog").open) this.$("robot-help-dialog").close();
     if (this.$("robot-software-dialog").open) this.$("robot-software-dialog").close();
@@ -1815,6 +2085,8 @@ class RoombaHomeMapCard extends HTMLElement {
     if (this.$("remove-floor-dialog").open) this.$("remove-floor-dialog").close();
     this.removalDraft = null;
     this.config = config;
+    this.view = view;
+    this.renderViews();
     this.floor = null;
     this.selectedFloor = null;
     this.geometry = null;
@@ -1837,11 +2109,14 @@ class RoombaHomeMapCard extends HTMLElement {
     this.renderAreas();
     this.resetView();
     this.refresh(true);
+    if (this.isConnected && view === "history") this.selectView(view);
   }
 
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    this.updateLanguage(hass);
+    if (first && this.isConnected && this.view === "history") this.selectView(this.view);
     if (this.voiceDownloads?.pending) this.showVoiceDownloadProgress(this.voiceDownloads);
     if (first) this.refresh();
   }
@@ -1852,12 +2127,25 @@ class RoombaHomeMapCard extends HTMLElement {
       const dialog = this.$(id);
       if (dialog.open) ensureModal(dialog);
     }
+    if (typeof ResizeObserver === "function") {
+      this.mapResize = new ResizeObserver(([entry]) => {
+        const width = entry.contentRect.width;
+        if (!width || width === this.labelWidth) return;
+        this.labelWidth = width;
+        this.mapLabelSize = Math.max(16, Math.min(44, Math.round(13 * WIDTH / width)));
+        this.draw();
+        if (this.$("mission-history-dialog").open) this.drawHistoryMap();
+      });
+      this.mapResize.observe(this.$("views"));
+    }
     this.timer = window.setInterval(() => { this.draw(); this.refresh(); }, 5000);
     this.refresh();
+    if (this.view === "history") this.selectView(this.view);
   }
 
   disconnectedCallback() {
     window.clearInterval(this.timer);
+    this.mapResize?.disconnect();
     this.closeLiveSubscription();
     this.timer = null;
     this.recommendedRooms = null;
@@ -1936,25 +2224,22 @@ class RoombaHomeMapCard extends HTMLElement {
       this.$("edit-restrictions").hidden = !data.can_edit_rooms ||
         !this.geometry?.floor_settings_supported;
       this.$("edit-restrictions").title = this.geometry?.editable_restrictions
-        ? "" : "This floor contains restrictions the editor cannot preserve.";
+        ? "" : this.t("This floor contains restrictions the editor cannot preserve.");
       this.$("edit-furniture").hidden = !data.can_edit_rooms || !this.geometry?.furniture;
       this.$("edit-furniture").title = this.geometry?.furniture?.editable
-        ? "" : "This floor contains furniture the editor cannot preserve.";
-      this.$("activity").textContent = data.mapping?.activity ?
-        (data.mapping.activity === "paused" ? "Mapping paused" : "Mapping in progress") :
-        [data.current_room ? `Current room · ${data.current_room}` : null,
-          data.on_mapped_carpet === true ? "On mapped carpet" : null].filter(Boolean).join(" · ");
+        ? "" : this.t("This floor contains furniture the editor cannot preserve.");
+      this.renderMapActivity(data);
       if (staleFloorDraft) {
-        this.operationMessage = "The floor settings changed. Open the editor again.";
+        this.operationMessage = this.t("The floor settings changed. Open the editor again.");
         this.$("status").textContent = this.operationMessage;
       }
       this.renderMissionPlan(data.live_plan);
       this.renderAreaResults("active", [
         ...(data.active_rooms ?? []), ...(data.active_zones ?? []),
-      ], "In progress");
+      ], this.t("In progress"));
       this.renderAreaResults("history", [
         ...(data.last_mission_rooms ?? []), ...(data.last_mission_zones ?? []),
-      ], "Unknown outcome");
+      ], this.t("Unknown outcome"));
       this.draw();
       this.updateSelection();
       void this.loadRecommendedRooms();
@@ -1976,8 +2261,8 @@ class RoombaHomeMapCard extends HTMLElement {
       this.clearSelection(false, { keepRobotReview: error?.code === "map_unavailable" });
       this.renderAreas();
       this.renderMissionPlan(null);
-      this.renderAreaResults("active", [], "In progress");
-      this.renderAreaResults("history", [], "Unknown outcome");
+      this.renderAreaResults("active", [], this.t("In progress"));
+      this.renderAreaResults("history", [], this.t("Unknown outcome"));
       this.draw();
       this.$("activity").textContent = "";
       this.$("floor-name").hidden = true;
@@ -1991,7 +2276,7 @@ class RoombaHomeMapCard extends HTMLElement {
       this.$("edit-zones").hidden = true;
       this.$("edit-restrictions").hidden = true;
       this.$("edit-furniture").hidden = true;
-      this.$("status").textContent = error?.message || "Floor plan unavailable.";
+      this.$("status").textContent = this.t(error?.message) || this.t("Floor plan unavailable.");
       if (error?.code === "map_unavailable") {
         await this.refreshRobotOverview(query.entity_id, sequence);
       } else {
@@ -2149,11 +2434,11 @@ class RoombaHomeMapCard extends HTMLElement {
     const floors = this.$("maps");
     floors.replaceChildren();
     const maps = this.snapshot?.maps ?? [];
-    if (maps.length > 1) floors.append(option("", "Follow active floor"));
+    if (maps.length > 1) floors.append(option("", this.t("Follow active floor")));
     for (const [index, map] of maps.entries()) {
       const option = document.createElement("option");
       option.value = map.id;
-      option.textContent = map.name || `Floor ${index + 1}`;
+      option.textContent = map.name || this.t("Floor {0}", index + 1);
       floors.append(option);
     }
     floors.value = this.selectedFloor ?? "";
@@ -2190,11 +2475,11 @@ class RoombaHomeMapCard extends HTMLElement {
       region.id && !region.polygons.length).length ?? 0;
     const messages = [];
     if (unlinked) messages.push(unlinked === 1
-      ? "Roomba has not made 1 map zone available for cleaning."
-      : `Roomba has not made ${unlinked} map zones available for cleaning.`);
+      ? this.t("Roomba has not made 1 map zone available for cleaning.")
+      : this.t("Roomba has not made {0} map zones available for cleaning.", unlinked));
     if (listOnly) messages.push(listOnly === 1
-      ? "1 saved zone is available in the list only."
-      : `${listOnly} saved zones are available in the list only.`);
+      ? this.t("1 saved zone is available in the list only.")
+      : this.t("{0} saved zones are available in the list only.", listOnly));
     notice.textContent = messages.join(" ");
     notice.hidden = !messages.length;
   }
@@ -2220,7 +2505,7 @@ class RoombaHomeMapCard extends HTMLElement {
       map.id === this.snapshot?.map?.id && map.version === this.snapshot.map.version;
     summary.hidden = true;
     rooms.replaceChildren();
-    status.textContent = "Loading room cleaning scores…";
+    status.textContent = this.t("Loading room cleaning scores…");
     dialog.showModal();
     try {
       const scores = await this._hass.callWS({
@@ -2228,32 +2513,32 @@ class RoombaHomeMapCard extends HTMLElement {
       });
       if (!current()) return;
       if (!scores.rooms.length) {
-        status.textContent = "Roomba has no cleaning scores for this floor.";
+        status.textContent = this.t("Roomba has no cleaning scores for this floor.");
         return;
       }
       const lastProcessed = scores.last_processed_mission_started_at;
       renderMeasurements(summary, [
-        ["Reported score ranges", scores.ranges.join(", ")],
-        ["Last processed mission started", lastProcessed && historyTime(lastProcessed)],
+        [this.t("Reported score ranges"), scores.ranges.join(", ")],
+        [this.t("Last processed mission started"), lastProcessed && this.historyTime(lastProcessed)],
       ]);
       summary.hidden = !scores.ranges.length && !lastProcessed;
       rooms.replaceChildren(...scores.rooms.map((room) => {
         const section = document.createElement("section");
         const name = document.createElement("h4");
-        name.textContent = room.name ?? "Room";
+        name.textContent = room.name ?? this.t("Room");
         const fields = document.createElement("dl");
         fields.className = "measurements";
         const preferences = room.preferences ?? {};
         renderMeasurements(fields, [
-          ["Roomba score", room.score],
-          ["Traffic", room.traffic && historyLabel(room.traffic)],
-          ["Score updated", room.score_updated_at && historyTime(room.score_updated_at)],
-          ["Last cleaned mission started", room.last_cleaned_mission_started_at && historyTime(room.last_cleaned_mission_started_at)],
-          ["Last unfinished mission started", room.last_unfinished_mission_started_at && historyTime(room.last_unfinished_mission_started_at)],
-          ["Suggested mode", MODES[preferences.mode]],
+          [this.t("Roomba score"), room.score],
+          [this.t("Traffic"), room.traffic && this.historyLabel(room.traffic)],
+          [this.t("Score updated"), room.score_updated_at && this.historyTime(room.score_updated_at)],
+          [this.t("Last cleaned mission started"), room.last_cleaned_mission_started_at && this.historyTime(room.last_cleaned_mission_started_at)],
+          [this.t("Last unfinished mission started"), room.last_unfinished_mission_started_at && this.historyTime(room.last_unfinished_mission_started_at)],
+          [this.t("Suggested mode"), this.t(MODES[preferences.mode])],
           ...Object.entries(SETTINGS).map(([key, label]) => {
             const value = preferences[key];
-            return [label, typeof value === "boolean" ? (value ? "On" : "Off") : value];
+            return [this.t(label), typeof value === "boolean" ? (value ? this.t("On") : this.t("Off")) : value];
           }),
         ]);
         section.append(name, fields);
@@ -2261,7 +2546,7 @@ class RoombaHomeMapCard extends HTMLElement {
       }));
       status.textContent = "";
     } catch (error) {
-      if (current()) status.textContent = error?.message || "Room cleaning scores are unavailable.";
+      if (current()) status.textContent = this.t(error?.message) || this.t("Room cleaning scores are unavailable.");
     }
   }
 
@@ -2290,13 +2575,13 @@ class RoombaHomeMapCard extends HTMLElement {
         type: "roomba_home/floor_routines", entity_id: entity, map_id: map.id, version: map.version,
       });
       if (response.map_id !== map.id || response.version !== map.version) {
-        throw new Error("The floor changed. Load recommended rooms again.");
+        throw new Error(this.t("The floor changed. Load recommended rooms again."));
       }
       const suggestions = response.routines.filter((routine) => routine.kind === "recommended");
       reading.targets = new Set(suggestions.length === 1 ? suggestions[0].target_ids : []);
     } catch (error) {
       reading.targets = undefined;
-      reading.error = error?.message || "Recommended rooms are unavailable.";
+      reading.error = this.t(error?.message) || this.t("Recommended rooms are unavailable.");
     } finally {
       reading.pending = false;
       reading.refreshAfter = Date.now() + RECOMMENDATION_REFRESH_MS;
@@ -2314,10 +2599,10 @@ class RoombaHomeMapCard extends HTMLElement {
     const visible = reading && this.geometry && !this.editingMap;
     const rooms = visible && this.geometry.regions.filter(({ id, kind }) =>
       kind === "room" && reading.targets?.has(id));
-    const names = rooms && rooms.map(({ name }) => name || "Unnamed room");
-    const message = (!visible ? "" : reading.pending && !reading.targets ? "Loading recommended rooms…"
-      : reading.error || (names.length ? `Cleaning recommended for ${names.join(", ")}.`
-        : "Roomba has no recommended rooms for this floor."));
+    const names = rooms && rooms.map(({ name }) => name || this.t("Unnamed room"));
+    const message = (!visible ? "" : reading.pending && !reading.targets ? this.t("Loading recommended rooms…")
+      : reading.error || (names.length ? this.t("Cleaning recommended for {0}.", names.join(", "))
+        : this.t("Roomba has no recommended rooms for this floor.")));
     this.$("recommended-rooms-key").hidden = !rooms?.length;
     status.hidden = !message;
     if (status.textContent !== message) status.textContent = message;
@@ -2329,7 +2614,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const dialog = this.$("maintenance-dialog");
     if (dialog.open) return;
     this.setMaintenanceReset(null);
-    this.$("maintenance-title").textContent = "Maintenance";
+    this.$("maintenance-title").textContent = this.t("Maintenance");
     dialog.showModal();
     await this.loadMaintenance();
   }
@@ -2344,61 +2629,61 @@ class RoombaHomeMapCard extends HTMLElement {
     const current = () => dialog.open && sequence === this.maintenanceSequence &&
       entity === this.config.entity;
 
-    status.textContent = "Loading maintenance…";
+    status.textContent = this.t("Loading maintenance…");
     list.replaceChildren();
     try {
       const report = await this._hass.callWS({ type: "roomba_home/maintenance", entity_id: entity });
       if (!current()) return;
-      title.textContent = report.robot ? `${report.robot} maintenance` : "Maintenance";
+      title.textContent = report.robot ? this.t("{0} maintenance", report.robot) : this.t("Maintenance");
       list.replaceChildren(...report.parts.map((part) => {
         const row = document.createElement("li");
         const name = document.createElement("strong");
-        name.textContent = historyLabel(part.part);
+        name.textContent = this.historyLabel(part.part);
         row.append(name);
-        const remaining = maintenanceRemaining(part);
+        const remaining = maintenanceRemaining(part, this.t.bind(this));
         const hours = part.count_type === "minutes" && part.remaining >= 60;
         const remainingCount = hours ? `${Math.floor(part.remaining / 60)} h` : remaining;
         const details = [
-          part.usage == null ? null : `${part.usage}% used`,
-          remainingCount && `${remainingCount} remaining`,
-          part.part_sku ? `Part ${part.part_sku}` : null,
+          part.usage == null ? null : this.t("{0}% used", part.usage),
+          remainingCount && this.t("{0} remaining", remainingCount),
+          part.part_sku ? this.t("Part {0}", part.part_sku) : null,
         ].filter(Boolean);
         if (details.length) {
           const counter = document.createElement("p");
           counter.className = "muted";
           counter.textContent = details.join(" · ");
-          if (hours) counter.title = `${remaining} remaining`;
+          if (hours) counter.title = this.t("{0} remaining", remaining);
           row.append(counter);
         }
         if (part.usage != null) {
           const meter = document.createElement("meter");
           meter.max = 100;
           meter.value = part.usage;
-          meter.setAttribute("aria-label", `${name.textContent} usage`);
+          meter.setAttribute("aria-label", this.t("{0} usage", name.textContent));
           row.append(meter);
         }
         if (part.part_description) {
           const guidance = document.createElement("details");
           const summary = document.createElement("summary");
-          summary.textContent = "About this part";
-          summary.setAttribute("aria-label", `About this part (${name.textContent})`);
+          summary.textContent = this.t("About this part");
+          summary.setAttribute("aria-label", this.t("About this part ({0})", name.textContent));
           const description = document.createElement("p");
           description.textContent = part.part_description;
           guidance.append(summary, description);
           row.append(guidance);
         }
         for (const [label, url] of [
-          ["iRobot shop", part.replacement_url], ["Maintenance guide", part.maintenance_guide_url],
+          [this.t("iRobot shop"), part.replacement_url], [this.t("Maintenance guide"), part.maintenance_guide_url],
         ]) {
           if (!url) continue;
           const link = externalLink(label, url);
-          link.setAttribute("aria-label", `${label} for ${name.textContent.toLowerCase()}`);
+          link.setAttribute("aria-label", this.t("{0} for {1}", label, name.textContent.toLowerCase()));
           row.append(link);
         }
         if (part.can_reset === true) {
           const reset = document.createElement("button");
-          reset.textContent = "Reset counter";
-          reset.setAttribute("aria-label", `Reset ${name.textContent.toLowerCase()} counter`);
+          reset.textContent = this.t("Reset counter");
+          reset.setAttribute("aria-label", this.t("Reset {0} counter", name.textContent.toLowerCase()));
           reset.onclick = () => {
             if (!current() || this.maintenanceReset) return;
             status.textContent = "";
@@ -2410,11 +2695,11 @@ class RoombaHomeMapCard extends HTMLElement {
         return row;
       }));
       const availability = report.parts.length
-        ? (report.counters_available ? "" : "Roomba's usage counters are unavailable.")
-        : "Roomba has no maintenance details for this robot.";
+        ? (report.counters_available ? "" : this.t("Roomba's usage counters are unavailable."))
+        : this.t("Roomba has no maintenance details for this robot.");
       status.textContent = [feedback, availability].filter(Boolean).join(" ");
     } catch (error) {
-      if (current()) status.textContent = [feedback, error?.message || "Maintenance is unavailable."]
+      if (current()) status.textContent = [feedback, this.t(error?.message) || this.t("Maintenance is unavailable.")]
         .filter(Boolean).join(" ");
     }
   }
@@ -2424,7 +2709,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("maintenance-parts").hidden = Boolean(draft);
     this.$("maintenance-reset-review").hidden = !draft;
     this.$("maintenance-reset-prompt").textContent = draft
-      ? `Reset the ${draft.label.toLowerCase()} counter after completing maintenance?` : "";
+      ? this.t("Reset the {0} counter after completing maintenance?", draft.label.toLowerCase()) : "";
     this.$("confirm-maintenance-reset").disabled = !draft || Boolean(draft.pending);
     this.$("back-maintenance-reset").disabled = Boolean(draft?.pending);
     this.$("close-maintenance").disabled = Boolean(draft?.pending);
@@ -2443,13 +2728,13 @@ class RoombaHomeMapCard extends HTMLElement {
     if (!dialog.open || !draft || draft.pending || draft.entity !== this.config.entity) return;
     draft.pending = true;
     this.setMaintenanceReset(draft);
-    this.$("maintenance-status").textContent = "Waiting for Roomba to confirm…";
-    let feedback = `${draft.label} counter reset.`;
+    this.$("maintenance-status").textContent = this.t("Waiting for Roomba to confirm…");
+    let feedback = this.t("{0} counter reset.", draft.label);
     try {
       await this._hass.callService("roomba_home", "reset_maintenance_counter",
         { part: draft.part, confirmed: true }, { entity_id: draft.entity });
     } catch (error) {
-      feedback = error?.message || "Roomba did not confirm the counter reset.";
+      feedback = this.t(error?.message) || this.t("Roomba did not confirm the counter reset.");
     }
     if (!dialog.open || this.maintenanceReset !== draft || draft.entity !== this.config.entity) return;
     this.setMaintenanceReset(null);
@@ -2470,15 +2755,15 @@ class RoombaHomeMapCard extends HTMLElement {
         row.append(icon);
       }
       const heading = document.createElement("strong");
-      heading.textContent = title;
+      heading.textContent = this.t(title);
       const body = document.createElement("p");
-      body.textContent = instructions;
+      body.textContent = this.t(instructions);
       row.append(heading, body);
       return row;
     });
     this.$("help-setup-steps").replaceChildren(...steps);
     this.$("help-setup-reference").replaceChildren(
-      ...(guide?.reference_url ? [externalLink("iRobot unboxing guide", guide.reference_url)] : []),
+      ...(guide?.reference_url ? [externalLink(this.t("iRobot unboxing guide"), guide.reference_url)] : []),
     );
   }
 
@@ -2497,20 +2782,20 @@ class RoombaHomeMapCard extends HTMLElement {
     const guides = this.$("help-guides");
     const errors = this.$("help-current");
     const lookup = this.$("help-lookup");
-    title.textContent = "Robot help";
-    status.textContent = "Loading robot help…";
+    title.textContent = this.t("Robot help");
+    status.textContent = this.t("Loading robot help…");
     this.renderSetupGuide(null);
     guides.hidden = errors.hidden = lookup.hidden = true;
     ensureModal(dialog);
     try {
       const report = await this._hass.callWS({ type: "roomba_home/robot_help", entity_id: entity });
       if (!current()) return;
-      title.textContent = report.robot ? `${report.robot} help` : "Robot help";
+      title.textContent = report.robot ? this.t("{0} help", report.robot) : this.t("Robot help");
       this.renderSetupGuide(report.setup_guide);
       const links = [
-        ["Owner’s manual", report.manual_url],
-        ["iRobot support", report.support_url],
-        ...Object.entries(HELP_GUIDE_LABELS).map(([key, label]) => [label, report.device_guides[key]]),
+        [this.t("Owner’s manual"), report.manual_url],
+        [this.t("iRobot support"), report.support_url],
+        ...Object.entries(HELP_GUIDE_LABELS).map(([key, label]) => [this.t(label), report.device_guides[key]]),
       ].filter(([, url]) => url);
       const linkRow = (label, url) => {
         const row = document.createElement("li");
@@ -2519,7 +2804,7 @@ class RoombaHomeMapCard extends HTMLElement {
       };
       guides.replaceChildren(...links.map(([label, url]) => linkRow(label, url)));
       guides.hidden = !links.length;
-      const label = ({ family, code }) => `${HELP_ARTICLE_LABELS[family]} ${code}`;
+      const label = ({ family, code }) => `${this.t(HELP_ARTICLE_LABELS[family])} ${code}`;
       this.$("help-current-articles").replaceChildren(
         ...report.current_articles.map((article) => linkRow(label(article), article.url)),
       );
@@ -2528,12 +2813,12 @@ class RoombaHomeMapCard extends HTMLElement {
       const selected = this.$("help-article");
       const key = ({ family, code }) => `${family}:${code}`;
       const byCode = new Map(report.articles.map((article) => [key(article), article]));
-      picker.replaceChildren(option("", "Choose a code"));
+      picker.replaceChildren(option("", this.t("Choose a code")));
       for (const [family, name] of Object.entries(HELP_ARTICLE_LABELS)) {
         const items = report.articles.filter((article) => article.family === family);
         if (!items.length) continue;
         const group = document.createElement("optgroup");
-        group.label = name;
+        group.label = this.t(name);
         group.append(...items.map((article) => option(key(article), label(article))));
         picker.append(group);
       }
@@ -2545,9 +2830,9 @@ class RoombaHomeMapCard extends HTMLElement {
       };
       lookup.hidden = !report.articles.length;
       status.textContent = links.length || report.articles.length || !this.$("help-setup").hidden
-        ? "" : "Roomba has no help articles for this model.";
+        ? "" : this.t("Roomba has no help articles for this model.");
     } catch (error) {
-      if (current()) status.textContent = error?.message || "Robot help is unavailable.";
+      if (current()) status.textContent = this.t(error?.message) || this.t("Robot help is unavailable.");
     }
   }
 
@@ -2570,7 +2855,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const refresh = this.$("refresh-robot-software");
     const sequence = ++this.softwareSequence;
     const current = () => dialog.open && sequence === this.softwareSequence && entity === this.config.entity;
-    status.textContent = "Checking Roomba software…";
+    status.textContent = this.t("Checking Roomba software…");
     refresh.disabled = true;
     versions.replaceChildren();
     try {
@@ -2583,12 +2868,12 @@ class RoombaHomeMapCard extends HTMLElement {
         ? new Intl.DateTimeFormat(this._hass.locale?.language || undefined, {
           dateStyle: "medium", timeZone: this._hass.config?.time_zone,
         }).format(lastUpdate)
-        : "Unavailable";
+        : this.t("Unavailable");
       const fields = [
-        ["Robot version", build ? `${build[1]} (${build[2]})` : installed, installed],
-        ["Last update", date, report.last_installed_at],
-        ["Dock version", report.dock_version],
-        ["Catalog versions", report.catalog_versions.join(", ")],
+        [this.t("Robot version"), build ? `${build[1]} (${build[2]})` : installed, installed],
+        [this.t("Last update"), date, report.last_installed_at],
+        [this.t("Dock version"), report.dock_version],
+        [this.t("Catalog versions"), report.catalog_versions.join(", ")],
       ];
       for (const [label, value, original] of fields) {
         if (!value) continue;
@@ -2601,9 +2886,9 @@ class RoombaHomeMapCard extends HTMLElement {
         group.append(term, definition);
         versions.append(group);
       }
-      status.textContent = SOFTWARE_STATUS[report.status] ?? SOFTWARE_STATUS.unavailable;
+      status.textContent = this.t(SOFTWARE_STATUS[report.status] ?? SOFTWARE_STATUS.unavailable);
     } catch (error) {
-      if (current()) status.textContent = error?.message || "Robot software is unavailable.";
+      if (current()) status.textContent = this.t(error?.message) || this.t("Robot software is unavailable.");
     } finally {
       if (current()) refresh.disabled = false;
     }
@@ -2619,7 +2904,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const context = this.deviceSettings = {
       entity: this.config.entity, drafts: new Map(), pending: false, actions: {}, actionReview: null,
     };
-    this.$("device-settings-title").textContent = "Device settings";
+    this.$("device-settings-title").textContent = this.t("Device settings");
     const entries = this.$("device-settings-entries");
     entries.replaceChildren();
     const connection = this.$("device-connection");
@@ -2645,7 +2930,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const entries = this.$("device-settings-entries");
     context.loading = refresh.disabled = true;
     this.updateDeviceActions(context);
-    status.textContent = feedback || "Loading device settings…";
+    status.textContent = feedback || this.t("Loading device settings…");
     try {
       const report = await this._hass.callWS({ type: "roomba_home/device_settings", entity_id: context.entity });
       if (!current()) return;
@@ -2655,24 +2940,24 @@ class RoombaHomeMapCard extends HTMLElement {
       const review = context.actionReview;
       if (review && (context.actions[review.action] !== review.entity || context.robot !== review.robot)) {
         context.actionReview = null;
-        context.actionMessage = "The robot action changed. Review it again.";
+        context.actionMessage = this.t("The robot action changed. Review it again.");
       }
       const groups = [];
       for (const [group, fields] of Object.entries(DEVICE_SETTINGS)) {
         const rows = Object.entries(fields).flatMap(([key, label]) => report.settings[key]
-          ? [this.deviceSettingRow(context, key, label, report.settings[key])] : []);
+          ? [this.deviceSettingRow(context, key, this.t(label), report.settings[key])] : []);
         if (!rows.length) continue;
         const section = document.createElement("section");
         const heading = document.createElement("h4");
-        heading.textContent = group;
+        heading.textContent = this.t(group);
         section.append(heading, ...rows);
         groups.push(section);
       }
-      this.$("device-settings-title").textContent = report.robot ? `${report.robot} settings` : "Device settings";
+      this.$("device-settings-title").textContent = report.robot ? this.t("{0} settings", report.robot) : this.t("Device settings");
       entries.replaceChildren(...groups);
       voices.hidden = !report.settings.voice_language;
-      const availability = !groups.length ? "No device settings are available."
-        : report.ready ? "" : "Settings can be changed when the robot is connected and idle.";
+      const availability = !groups.length ? this.t("No device settings are available.")
+        : report.ready ? "" : this.t("Settings can be changed when the robot is connected and idle.");
       status.textContent = [feedback, availability].filter(Boolean).join(" ");
     } catch (error) {
       if (current()) {
@@ -2681,7 +2966,7 @@ class RoombaHomeMapCard extends HTMLElement {
         voices.hidden = true;
         context.actions = {};
         context.actionReview = null;
-        const message = error?.message || "Device settings are unavailable.";
+        const message = this.t(error?.message) || this.t("Device settings are unavailable.");
         status.textContent = [feedback, message].filter(Boolean).join(" ");
       }
     } finally {
@@ -2690,6 +2975,39 @@ class RoombaHomeMapCard extends HTMLElement {
         refresh.disabled = context.pending;
         this.updateDeviceActions(context);
       }
+    }
+  }
+
+  renderWifiStatus() {
+    const status = this.wifiStatus;
+    this.$("wifi-dialog").state = {
+      title: this.t("Wi-Fi connection"),
+      confirmLabel: this.t("Check connection"),
+      closeLabel: this.t("Close"),
+      pending: status?.loading ?? false,
+      pendingLabel: this.t("Checking connection…"),
+    };
+    this.$("wifi-feedback").state = {
+      kind: status?.loading ? "loading" : "notice",
+      tone: status?.connection === "disconnected" || status?.connection === "unavailable" ? "warning" : "info",
+      message: status?.loading ? this.t("Checking connection…")
+        : this.t(CONNECTION_STATES[status?.connection] ?? CONNECTION_STATES.unknown),
+    };
+  }
+
+  async refreshWifiStatus() {
+    if (!this._hass || !this.config || this.wifiStatus?.loading || !this.$("wifi-dialog").open) return;
+    const entity = this.config.entity;
+    const status = this.wifiStatus = { loading: true };
+    this.renderWifiStatus();
+    try {
+      const report = await this._hass.callWS({ type: "roomba_home/device_settings", entity_id: entity });
+      status.connection = report.connectivity?.state;
+    } catch {
+      status.connection = "unavailable";
+    } finally {
+      status.loading = false;
+      if (this.wifiStatus === status && this.config.entity === entity) this.renderWifiStatus();
     }
   }
 
@@ -2702,10 +3020,10 @@ class RoombaHomeMapCard extends HTMLElement {
     guide.replaceChildren();
     if (!connection) return;
 
-    const fields = [["Roomba connection", CONNECTION_STATES[connection.state] ?? CONNECTION_STATES.unknown]];
+    const fields = [[this.t("Roomba connection"), this.t(CONNECTION_STATES[connection.state] ?? CONNECTION_STATES.unknown)]];
     const timestamps = {
-      connection_updated_at: "Last Roomba connectivity update",
-      cloud_read: "Last cloud read",
+      connection_updated_at: this.t("Last Roomba connectivity update"),
+      cloud_read: this.t("Last cloud read"),
     };
     const formatter = new Intl.DateTimeFormat(this._hass.locale?.language || undefined, {
       dateStyle: "medium", timeStyle: "short", timeZone: this._hass.config?.time_zone,
@@ -2715,10 +3033,10 @@ class RoombaHomeMapCard extends HTMLElement {
       const raw = connection[key];
       const date = raw && new Date(raw);
       const valid = date && Number.isFinite(date.getTime());
-      fields.push([label, valid ? formatter.format(date) : "Unknown", valid ? raw : null]);
+      fields.push([label, valid ? formatter.format(date) : this.t("Unknown"), valid ? raw : null]);
     }
     if (Object.hasOwn(connection, "connection_code")) {
-      fields.push(["Roomba connection code", connection.connection_code ?? "Unknown"]);
+      fields.push([this.t("Roomba connection code"), connection.connection_code ?? this.t("Unknown")]);
     }
     for (const [label, value, timestamp] of fields) {
       const row = document.createElement("div");
@@ -2730,7 +3048,7 @@ class RoombaHomeMapCard extends HTMLElement {
       row.append(term, definition);
       measurements.append(row);
     }
-    guide.append(externalLink("iRobot Wi-Fi reconnection guide", "https://homesupport.irobot.com/articles/en_US/Knowledge/10503"));
+    guide.append(externalLink(this.t("iRobot Wi-Fi reconnection guide"), "https://homesupport.irobot.com/articles/en_US/Knowledge/10503"));
   }
 
   updateDeviceActions(context) {
@@ -2746,7 +3064,7 @@ class RoombaHomeMapCard extends HTMLElement {
     }
     this.$("device-action-review").hidden = !review;
     this.$("confirm-device-action").disabled = busy;
-    this.$("device-action-status").textContent = active ? DEVICE_ACTIONS[active].pending : context.actionMessage ?? "";
+    this.$("device-action-status").textContent = active ? this.t(DEVICE_ACTIONS[active].pending) : context.actionMessage ?? "";
     this.$("device-settings-entries").disabled = this.$("open-voice-downloads").disabled = busy || !!review;
   }
 
@@ -2759,8 +3077,8 @@ class RoombaHomeMapCard extends HTMLElement {
     context.actionReview = { action, entity, robot: context.robot };
     context.actionMessage = "";
     const details = DEVICE_ACTIONS[action];
-    this.$("device-action-prompt").textContent = details.prompt(context.robot || "this robot");
-    this.$("confirm-device-action").textContent = details.label;
+    this.$("device-action-prompt").textContent = this.t(details.prompt, context.robot || this.t("this robot"));
+    this.$("confirm-device-action").textContent = this.t(details.label);
     this.updateDeviceActions(context);
     this.$("back-device-action").focus();
   }
@@ -2772,7 +3090,7 @@ class RoombaHomeMapCard extends HTMLElement {
         this.deviceActionRequests?.has(context.entity) || context.actions[review.action] !== review.entity ||
         context.robot !== review.robot) return;
     if (this.voiceDownloads?.pending && this.voiceDownloads.entity === context.entity) {
-      context.actionMessage = "Wait for Roomba to finish the voice installation.";
+      context.actionMessage = this.t("Wait for Roomba to finish the voice installation.");
       this.updateDeviceActions(context);
       return;
     }
@@ -2785,12 +3103,12 @@ class RoombaHomeMapCard extends HTMLElement {
     try {
       const latest = await this._hass.callWS({ type: "roomba_home/device_settings", entity_id: context.entity });
       if (this.config.entity !== context.entity || latest.robot !== review.robot || latest.actions?.[review.action] !== review.entity) {
-        throw new Error("The robot action changed. Review it again.");
+        throw new Error(this.t("The robot action changed. Review it again."));
       }
       await this._hass.callService(details.domain, details.service, {}, { entity_id: review.entity });
-      result = details.success;
+      result = this.t(details.success);
     } catch (error) {
-      result = error?.message || "Roomba did not confirm the robot action.";
+      result = this.t(error?.message) || this.t("Roomba did not confirm the robot action.");
     } finally {
       requests.delete(context.entity);
     }
@@ -2805,56 +3123,64 @@ class RoombaHomeMapCard extends HTMLElement {
   deviceSettingRow(context, key, label, setting) {
     const form = document.createElement("form");
     form.className = "device-setting";
-    const wrapper = document.createElement("label");
-    const title = document.createElement("span");
     const { entity_id: entity, value, editable, attributes } = setting;
-    title.textContent = attributes.unit_of_measurement ? `${label} (${attributes.unit_of_measurement})` : label;
-    wrapper.append(title);
-    form.append(wrapper);
+    const caption = attributes.unit_of_measurement ? `${label} (${attributes.unit_of_measurement})` : label;
     const domain = entity.split(".")[0];
     const choices = domain === "switch" ? ["off", "on"] : attributes.options;
-    const input = document.createElement(choices ? "select" : "input");
+    const input = document.createElement(choices ? "vyp-ha-select" : domain === "number" ? "input" : "vyp-ha-field");
     input.id = `device-setting-${key}`;
     if (choices) {
-      if (value == null) input.append(option("", "Unavailable"));
-      for (const choice of choices) {
-        const name = key === "voice_language" ? voiceName(choice)
-          : DEVICE_SETTING_CHOICES[choice] ?? historyLabel(choice);
-        const entry = option(choice, name);
-        if (choice === "custom_area") entry.disabled = true;
-        input.append(entry);
-      }
+      input.state = {
+        label: caption, options: choices.map((choice) => ({
+          value: choice, disabled: choice === "custom_area",
+          label: key === "voice_language" ? this.voiceName(choice)
+            : this.t(DEVICE_SETTING_CHOICES[choice]) ?? this.historyLabel(choice),
+        })),
+        required: true, mode: "dropdown", unavailableMessage: this.t("Unavailable"),
+        placeholder: this.t("Unavailable"), requiredMessage: this.t("Choose a value."),
+      };
+      form.append(input);
     } else if (domain === "number") {
       input.type = "number";
       for (const attribute of ["min", "max", "step"]) {
         if (attributes[attribute] != null) input[attribute] = attributes[attribute];
       }
-      input.placeholder = key === "auto_evacuation_area" && editable ? "Set area" : "Unavailable";
+      input.placeholder = key === "auto_evacuation_area" && editable ? this.t("Set area") : this.t("Unavailable");
+      input.required = true;
+      const wrapper = document.createElement("label");
+      const title = document.createElement("span");
+      title.textContent = caption;
+      wrapper.append(title, input);
+      form.append(wrapper);
     } else {
-      input.type = "text";
-      if (attributes.min != null) input.minLength = attributes.min;
-      if (attributes.max != null) input.maxLength = attributes.max;
-      input.placeholder = "Unavailable";
+      input.state = {
+        label: caption, minLength: attributes.min ?? 0, maxLength: attributes.max,
+        required: true, placeholder: this.t("Unavailable"), requiredMessage: this.t("Enter a name."),
+      tooShortMessage: this.t("Enter more characters."), tooLongMessage: this.t("Enter fewer characters."),
+      };
+      form.append(input);
     }
-    const original = value ?? "";
+    const numeric = !choices && domain === "number";
+    const original = value ?? (choices ? null : "");
     const draft = context.drafts.get(key);
     input.value = editable && draft != null && (!choices || choices.includes(draft)) ? draft : original;
-    input.required = true;
     input.disabled = !editable;
-    wrapper.append(input);
     if (!editable) return form;
 
-    const save = document.createElement("button");
+    const save = document.createElement("vyp-ha-button");
     save.type = "submit";
-    save.textContent = "Save";
-    save.setAttribute("aria-label", `Save ${label.toLowerCase()}`);
+    save.state = { label: this.t("Save {0}", label.toLowerCase()), variant: "outlined", size: "small" };
     const updateSave = () => {
       if (input.value === original) context.drafts.delete(key);
       else context.drafts.set(key, input.value);
       save.disabled = input.value === original || !input.value ||
         (key === "auto_empty_frequency" && input.value === "custom_area");
     };
-    input.oninput = updateSave;
+    if (numeric) input.oninput = updateSave;
+    else input.addEventListener(choices ? "ha-select-request" : "ha-value-request", (event) => {
+      input.value = event.detail.value;
+      updateSave();
+    });
     updateSave();
     form.append(save);
     form.onsubmit = (event) => {
@@ -2876,16 +3202,16 @@ class RoombaHomeMapCard extends HTMLElement {
     }[domain];
     context.pending = close.disabled = refresh.disabled = true;
     this.updateDeviceActions(context);
-    status.textContent = "Waiting for Roomba to confirm…";
+    status.textContent = this.t("Waiting for Roomba to confirm…");
     let confirmed = false;
     try {
       await this._hass.callService(domain, ...action, { entity_id: entity });
       if (!this.currentDeviceSettings(context)) return;
       context.drafts.delete(key);
-      await this.loadDeviceSettings(context, `${label} saved.`);
+      await this.loadDeviceSettings(context, this.t("{0} saved.", label));
       confirmed = true;
     } catch (error) {
-      if (this.currentDeviceSettings(context)) status.textContent = error?.message || "Roomba did not save the setting.";
+      if (this.currentDeviceSettings(context)) status.textContent = this.t(error?.message) || this.t("Roomba did not save the setting.");
     } finally {
       if (this.currentDeviceSettings(context)) {
         context.pending = close.disabled = refresh.disabled = false;
@@ -2922,24 +3248,24 @@ class RoombaHomeMapCard extends HTMLElement {
     const status = this.$("voice-download-status");
     const choices = this.$("voice-choice");
     this.$("voice-current").textContent = "";
-    status.textContent = feedback || "Loading Roomba voices…";
+    status.textContent = feedback || this.t("Loading Roomba voices…");
     this.updateVoiceDownloadControls(context);
     try {
       const report = await this._hass.callWS({ type: "roomba_home/voice_downloads", entity_id: context.entity });
       if (!this.currentVoiceDownloads(context)) return;
       context.report = report;
-      this.$("voice-current").textContent = report.current ? `Current voice · ${voiceName(report.current)}` : "";
-      const voices = report.downloadable.map((code) => [voiceName(code), code]);
-      voices.sort(([a], [b]) => a.localeCompare(b, "en"));
-      choices.replaceChildren(option("", "Choose a voice"), ...voices.map(([name, code]) => option(code, name)));
+      this.$("voice-current").textContent = report.current ? this.t("Current voice · {0}", this.voiceName(report.current)) : "";
+      const voices = report.downloadable.map((code) => [this.voiceName(code), code]);
+      voices.sort(([a], [b]) => a.localeCompare(b, this.locale?.language ?? "en"));
+      choices.replaceChildren(option("", this.t("Choose a voice")), ...voices.map(([name, code]) => option(code, name)));
       choices.value = "";
-      const availability = !voices.length ? "No additional voices are available for this robot."
-        : !report.can_install ? "Voice installation requires control access to this robot."
-        : VOICE_DOWNLOAD_STATUS[report.status];
+      const availability = !voices.length ? this.t("No additional voices are available for this robot.")
+        : !report.can_install ? this.t("Voice installation requires control access to this robot.")
+        : this.t(VOICE_DOWNLOAD_STATUS[report.status]);
       status.textContent = [feedback, availability].filter(Boolean).join(" ");
     } catch (error) {
       if (this.currentVoiceDownloads(context)) {
-        status.textContent = [feedback, error?.message || "The voice catalog is unavailable."].filter(Boolean).join(" ");
+        status.textContent = [feedback, this.t(error?.message) || this.t("The voice catalog is unavailable.")].filter(Boolean).join(" ");
       }
     } finally {
       context.loading = false;
@@ -2969,10 +3295,10 @@ class RoombaHomeMapCard extends HTMLElement {
     const language = this.$("voice-choice").value;
     if (!report?.can_install || report.status !== "ready" || !report.reviewed_inventory ||
         !report.downloadable.includes(language)) return;
-    const name = voiceName(language);
+    const name = this.voiceName(language);
     context.review = { language, name, inventory: report.reviewed_inventory };
-    const replacement = report.replaces ? ` This replaces ${voiceName(report.replaces)} in the download slot.` : "";
-    this.$("voice-download-review").textContent = `Install and select ${name}?${replacement}`;
+    const replacement = report.replaces ? " " + this.t("This replaces {0} in the download slot.", this.voiceName(report.replaces)) : "";
+    this.$("voice-download-review").textContent = this.t("Install and select {0}?{1}", name, replacement);
     this.updateVoiceDownloadControls(context);
     this.$("back-voice-download").focus();
   }
@@ -2981,9 +3307,9 @@ class RoombaHomeMapCard extends HTMLElement {
     if (!this.currentVoiceDownloads(context)) return;
     const code = this._hass.states?.[context.report?.progress_entity]?.state;
     const status = this.$("voice-download-status");
-    status.textContent = code === "3" ? "Roomba reports downloading the voice…"
-      : code === "4" ? "Roomba reports installing the voice…"
-      : "Waiting for Roomba to confirm the voice installation…";
+    status.textContent = code === "3" ? this.t("Roomba reports downloading the voice…")
+      : code === "4" ? this.t("Roomba reports installing the voice…")
+      : this.t("Waiting for Roomba to confirm the voice installation…");
   }
 
   async confirmVoiceDownload() {
@@ -2996,14 +3322,14 @@ class RoombaHomeMapCard extends HTMLElement {
     try {
       await this._hass.callService("roomba_home", "install_voice_language",
         { language, reviewed_inventory: inventory }, { entity_id: context.entity });
-      context.feedback = `${name} installed and selected.`;
+      context.feedback = this.t("{0} installed and selected.", name);
       const parent = this.deviceSettings;
       if (parent?.entity === context.entity && !parent.pending && this.currentDeviceSettings(parent)) {
         parent.drafts.delete("voice_language");
         await this.loadDeviceSettings(parent);
       }
     } catch (error) {
-      context.feedback = error?.message || "Roomba did not confirm voice installation.";
+      context.feedback = this.t(error?.message) || this.t("Roomba did not confirm voice installation.");
     } finally {
       context.pending = false;
       context.review = null;
@@ -3020,11 +3346,11 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("map-backups-dialog").showModal();
     this.$("map-backup-detail").hidden = true;
     this.$("map-backup-controls").hidden = true;
-    this.$("map-backups-status").textContent = "Loading local backups…";
+    this.$("map-backups-status").textContent = this.t("Loading local backups…");
     try {
       await this.refreshMapBackups(backup);
     } catch (error) {
-      if (this.backupsOpen(backup)) this.$("map-backups-status").textContent = error.message;
+      if (this.backupsOpen(backup)) this.$("map-backups-status").textContent = this.t(error.message);
     }
   }
 
@@ -3046,13 +3372,13 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("map-backup-detail").hidden = !backup.snapshots.length;
     const choices = this.$("map-backup-choice");
     choices.replaceChildren(...backup.snapshots.map((item) => option(item.id,
-      [item.name ?? "Saved floor", historyTime(item.captured_at), item.pinned ? "Pinned" : ""]
+      [item.name ?? this.t("Saved floor"), this.historyTime(item.captured_at), item.pinned ? this.t("Pinned") : ""]
         .filter(Boolean).join(" · "))));
     backup.selected = backup.snapshots.find(({ id }) => id === selected)?.id ?? backup.snapshots[0]?.id;
     backup.preview = false;
     this.updateMapBackupControls(backup);
     if (backup.selected) await this.showMapBackup(backup.selected);
-    else this.$("map-backups-status").textContent = "No local map backups yet.";
+    else this.$("map-backups-status").textContent = this.t("No local map backups yet.");
   }
 
   updateMapBackupControls(backup) {
@@ -3061,20 +3387,20 @@ class RoombaHomeMapCard extends HTMLElement {
     const canRestore = Boolean(backup.can_manage && saved && scope?.map_id === saved.map_id);
     if (backup.restore && JSON.stringify(backup.restore.floor) !== JSON.stringify(scope)) {
       backup.restore = null;
-      this.$("map-backups-status").textContent = "The current floor changed. Review the restore again.";
+      this.$("map-backups-status").textContent = this.t("The current floor changed. Review the restore again.");
     }
     if (backup.copy && backup.copy.scope !== this.floorShortcutScope()) {
       backup.copy = null;
-      this.$("map-backups-status").textContent = "The current floor changed. Choose destinations again.";
+      this.$("map-backups-status").textContent = this.t("The current floor changed. Choose destinations again.");
     }
     const pin = this.$("pin-map-backup");
     const remove = this.$("delete-map-backup");
     pin.hidden = remove.hidden = !backup.can_manage;
     pin.disabled = backup.busy || !backup.preview;
     remove.disabled = backup.busy || !backup.selected;
-    pin.textContent = saved?.pinned ? "Unpin backup" : "Pin backup";
+    pin.textContent = saved?.pinned ? this.t("Unpin backup") : this.t("Pin backup");
     remove.textContent = backup.deletePending === backup.selected && backup.selected
-      ? "Confirm delete" : "Delete backup";
+      ? this.t("Confirm delete") : this.t("Delete backup");
     this.$("capture-map-backup").disabled = backup.busy || !scope;
     this.$("export-map-backup").disabled = backup.busy || !backup.preview;
     this.$("map-backup-choice").disabled = backup.busy;
@@ -3115,11 +3441,11 @@ class RoombaHomeMapCard extends HTMLElement {
     if (!this.backupsOpen(backup) || !scope || button.hidden || button.disabled) return;
     const programs = backup.programDrafts.filter(({ kind }) => kind === "routine" || this.snapshot.can_manage_schedules);
     backup.copy = { scope, programs };
-    const floorName = this.snapshot.floor_settings?.name || "the displayed floor";
-    this.$("map-backup-copy-floor").textContent = `Choose destinations on ${floorName} for the saved cleaning order.`;
+    const floorName = this.snapshot.floor_settings?.name || this.t("the displayed floor");
+    this.$("map-backup-copy-floor").textContent = this.t("Choose destinations on {0} for the saved cleaning order.", floorName);
     const choices = this.$("map-backup-copy-choice");
     choices.replaceChildren(...programs.map(({ kind, name }, index) =>
-      option(String(index), `${kind === "routine" ? "Routine" : "Schedule"} · ${name || "Unnamed"}`)));
+      option(String(index), `${kind === "routine" ? this.t("Routine") : this.t("Schedule")} · ${name || this.t("Unnamed")}`)));
     choices.value = "0";
     this.chooseMapBackupProgram("0");
     this.updateMapBackupControls(backup);
@@ -3140,9 +3466,9 @@ class RoombaHomeMapCard extends HTMLElement {
       const label = document.createElement("label");
       const select = document.createElement("select");
       label.textContent = `${name} `;
-      select.setAttribute("aria-label", `New destination for ${name} (${position + 1})`);
-      select.replaceChildren(option("", "Choose an area"), ...areas.map(({ id, name, kind }) =>
-        option(id, `${name} · ${kind === "room" ? "Room" : kind === "zone" ? "Zone" : "Furniture"}`)));
+      select.setAttribute("aria-label", this.t("New destination for {0} ({1})", name, position + 1));
+      select.replaceChildren(option("", this.t("Choose an area")), ...areas.map(({ id, name, kind }) =>
+        option(id, `${name} · ${kind === "room" ? this.t("Room") : kind === "zone" ? this.t("Zone") : this.t("Furniture")}`)));
       select.onchange = () => {
         if (copy !== this.backups?.copy || copy.scope !== this.floorShortcutScope()) return;
         copy.destinations[position] = select.value;
@@ -3159,8 +3485,8 @@ class RoombaHomeMapCard extends HTMLElement {
     const selected = copy.destinations.filter(Boolean);
     const duplicate = new Set(selected).size !== selected.length;
     this.$("continue-map-backup-copy").disabled = duplicate || selected.length !== copy.destinations.length;
-    this.$("map-backup-copy-status").textContent = duplicate ? "Choose a different destination for each saved area."
-      : copy.program.kind === "schedule" ? "The new schedule starts disabled." : "";
+    this.$("map-backup-copy-status").textContent = duplicate ? this.t("Choose a different destination for each saved area.")
+      : copy.program.kind === "schedule" ? this.t("The new schedule starts disabled.") : "";
   }
 
   async openCopiedProgramEditor() {
@@ -3196,7 +3522,7 @@ class RoombaHomeMapCard extends HTMLElement {
     canvas.hidden = true;
     comparison.hidden = true;
     this.$("map-backup-legend").replaceChildren();
-    status.textContent = "Opening local map…";
+    status.textContent = this.t("Opening local map…");
     try {
       const { backup: saved, geometry, program_drafts = [] } = await this.mapBackupRequest(backup, "read_map_backup", { backup_id: id });
       if (!this.backupsOpen(backup) || backup.request !== request) return;
@@ -3215,20 +3541,20 @@ class RoombaHomeMapCard extends HTMLElement {
         const rotationChanged = angle !== saved.orientation &&
           (!Number.isFinite(delta) || Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) > 1e-6);
         const changes = [
-          current.map.version !== saved.version ? "Map revision" : "",
-          current.floor_settings?.name !== saved.name ? "Floor name" : "",
-          rotationChanged ? "Rotation" : "",
+          current.map.version !== saved.version ? this.t("Map revision") : "",
+          current.floor_settings?.name !== saved.name ? this.t("Floor name") : "",
+          rotationChanged ? this.t("Rotation") : "",
         ].filter(Boolean);
         comparison.hidden = false;
-        comparison.textContent = changes.length ? `Changed since backup · ${changes.join(" · ")}`
-          : "Matches the current floor revision, name and rotation.";
+        comparison.textContent = changes.length ? this.t("Changed since backup · {0}", changes.join(" · "))
+          : this.t("Matches the current floor revision, name and rotation.");
       }
       canvas.hidden = false;
       backup.preview = true;
       this.updateMapBackupControls(backup);
       status.textContent = "";
     } catch (error) {
-      if (this.backupsOpen(backup) && backup.request === request) status.textContent = error.message;
+      if (this.backupsOpen(backup) && backup.request === request) status.textContent = this.t(error.message);
     }
   }
 
@@ -3247,10 +3573,10 @@ class RoombaHomeMapCard extends HTMLElement {
       label: (...args) => this.drawLabel.call({ ctx }, ...args),
     });
     renderMapLegend(this.$("map-backup-legend"), [
-      [savedZones.length, "Cleaning zone", "#5bd4b0"],
-      [geometry.keep_out.length || geometry.virtual_walls.length, "Keep-out area or wall", "#ff7893"],
-      [geometry.no_mop.length, "No-mop area", "#e8ab6a"],
-      [furniture.length, "Furniture", "#8aa1aa"], [docks.length, "Dock", "#f0c674"],
+      [savedZones.length, this.t("Cleaning zone"), "#5bd4b0"],
+      [geometry.keep_out.length || geometry.virtual_walls.length, this.t("Keep-out area or wall"), "#ff7893"],
+      [geometry.no_mop.length, this.t("No-mop area"), "#e8ab6a"],
+      [furniture.length, this.t("Furniture"), "#8aa1aa"], [docks.length, this.t("Dock"), "#f0c674"],
     ].filter(([count]) => count > 0).map(([, label, color]) => [label, color]));
   }
 
@@ -3267,7 +3593,7 @@ class RoombaHomeMapCard extends HTMLElement {
       await this.refreshMapBackups(backup, record?.id ?? backup.selected);
       if (this.backupsOpen(backup) && (!backup.selected || backup.preview)) status.textContent = success;
     } catch (error) {
-      if (this.backupsOpen(backup)) status.textContent = error.message;
+      if (this.backupsOpen(backup)) status.textContent = this.t(error.message);
     } finally {
       backup.busy = false;
       if (this.backupsOpen(backup)) this.updateMapBackupControls(backup);
@@ -3277,7 +3603,7 @@ class RoombaHomeMapCard extends HTMLElement {
   async captureMapBackup() {
     const floor = this.mapBackupFloor();
     if (!floor) return;
-    await this.changeMapBackups("capture_map_backup", floor, "Floor backup saved locally.");
+    await this.changeMapBackups("capture_map_backup", floor, this.t("Floor backup saved locally."));
   }
 
   mapBackupFloor() {
@@ -3297,7 +3623,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const status = this.$("map-backups-status");
     backup.busy = true;
     this.updateMapBackupControls(backup);
-    status.textContent = "Checking the current floor…";
+    status.textContent = this.t("Checking the current floor…");
     try {
       const review = await this.mapBackupRequest(backup, `restore_map_backup_${kind}`, {
         ...floor, backup_id: saved.id,
@@ -3305,9 +3631,9 @@ class RoombaHomeMapCard extends HTMLElement {
       if (!this.backupsOpen(backup)) return;
       if (kind !== "programs" && !Object.keys(review.changes ?? review.rooms).length) {
         const unchanged = {
-          zones: "The recorded zones already match.", settings: "The recorded floor settings already match.",
-          restrictions: "The recorded restrictions already match.", furniture: "The recorded furniture already matches.",
-          room_details: "The recorded room names and types already match.",
+          zones: this.t("The recorded zones already match."), settings: this.t("The recorded floor settings already match."),
+          restrictions: this.t("The recorded restrictions already match."), furniture: this.t("The recorded furniture already matches."),
+          room_details: this.t("The recorded room names and types already match."),
         };
         status.textContent = unchanged[kind];
         return;
@@ -3316,7 +3642,7 @@ class RoombaHomeMapCard extends HTMLElement {
       this.renderMapBackupRestore(kind, review);
       status.textContent = "";
     } catch (error) {
-      if (this.backupsOpen(backup)) status.textContent = error.message;
+      if (this.backupsOpen(backup)) status.textContent = this.t(error.message);
     } finally {
       backup.busy = false;
       if (this.backupsOpen(backup)) this.updateMapBackupControls(backup);
@@ -3326,12 +3652,12 @@ class RoombaHomeMapCard extends HTMLElement {
   renderMapBackupRestore(kind, { changes, dependencies, unchecked, programs, rooms }) {
     const zones = kind === "zones";
     const labels = {
-      zones: ["Restore cleaning zones?", "Restore zones"],
-      restrictions: ["Restore map restrictions?", "Restore restrictions"],
-      furniture: ["Restore saved furniture?", "Restore furniture"],
-      settings: ["Restore floor settings?", "Restore settings"],
-      programs: ["Recover program destinations", "Restore destinations"],
-      room_details: ["Restore room names and types?", "Restore room details"],
+      zones: [this.t("Restore cleaning zones?"), this.t("Restore zones")],
+      restrictions: [this.t("Restore map restrictions?"), this.t("Restore restrictions")],
+      furniture: [this.t("Restore saved furniture?"), this.t("Restore furniture")],
+      settings: [this.t("Restore floor settings?"), this.t("Restore settings")],
+      programs: [this.t("Recover program destinations"), this.t("Restore destinations")],
+      room_details: [this.t("Restore room names and types?"), this.t("Restore room details")],
     };
     const [title, action] = labels[kind];
     this.$("map-backup-restore-title").textContent = title;
@@ -3355,8 +3681,8 @@ class RoombaHomeMapCard extends HTMLElement {
     if (kind === "restrictions") {
       restrictions.replaceChildren(...changes.map(({ id, kind, missing }) => {
         const item = document.createElement("li");
-        const label = RESTRICTION_TYPES[kind];
-        item.textContent = `${missing ? "Recreate" : "Restore outline"} · ${label} · ${id}`;
+        const label = this.t(RESTRICTION_TYPES[kind]);
+        item.textContent = `${missing ? this.t("Recreate") : this.t("Restore outline")} · ${label} · ${id}`;
         return item;
       }));
       return;
@@ -3366,24 +3692,24 @@ class RoombaHomeMapCard extends HTMLElement {
       return;
     }
     if (!zones) {
-      const rotation = (angle) => angle == null ? "Default" : `${Math.round(angle * 1800 / Math.PI) / 10}°`;
+      const rotation = (angle) => angle == null ? this.t("Default") : `${Math.round(angle * 1800 / Math.PI) / 10}°`;
       renderMeasurements(settings, [
-        ["Floor name", changes.name && `${changes.name.from ?? "Unnamed floor"} → ${changes.name.to}`],
-        ["Rotation", changes.orientation && `${rotation(changes.orientation.from)} → ${rotation(changes.orientation.to)}`],
+        [this.t("Floor name"), changes.name && `${changes.name.from ?? this.t("Unnamed floor")} → ${changes.name.to}`],
+        [this.t("Rotation"), changes.orientation && `${rotation(changes.orientation.from)} → ${rotation(changes.orientation.to)}`],
       ]);
       return;
     }
     this.$("map-backup-restore-zone-list").replaceChildren(...changes.map((zone) => {
       const item = document.createElement("li");
       const label = document.createElement("strong");
-      label.textContent = zone.missing ? `Recreate ${zone.name}` : `Restore ${zone.name}`;
+      label.textContent = zone.missing ? this.t("Recreate {0}", zone.name) : this.t("Restore {0}", zone.name);
       item.append(label);
       const details = [];
-      if (!zone.missing && zone.current_name !== zone.name) details.push(`Current name: ${zone.current_name ?? "Unnamed"}`);
-      if (!zone.missing && zone.outline_changed) details.push("Restore saved outline");
+      if (!zone.missing && zone.current_name !== zone.name) details.push(this.t("Current name: {0}", zone.current_name ?? this.t("Unnamed")));
+      if (!zone.missing && zone.outline_changed) details.push(this.t("Restore saved outline"));
       for (const entry of dependencies) {
         if (!entry.zones.includes(zone.id)) continue;
-        details.push(`${entry.kind === "routine" ? "Routine" : "Schedule"} · ${entry.name ?? "Unnamed"}`);
+        details.push(`${entry.kind === "routine" ? this.t("Routine") : this.t("Schedule")} · ${entry.name ?? this.t("Unnamed")}`);
       }
       for (const detail of details) {
         const line = document.createElement("div");
@@ -3394,9 +3720,9 @@ class RoombaHomeMapCard extends HTMLElement {
     }));
     const notes = [];
     if (changes.some(({ missing }) => missing)) {
-      notes.push("Check routines and schedules that used recreated zones. Their destinations may need to be added again.");
+      notes.push(this.t("Check routines and schedules that used recreated zones. Their destinations may need to be added again."));
     }
-    if (unchecked.length) notes.push(`Some ${unchecked.map((kind) => `${kind}s`).join(" and ")} could not be checked.`);
+    if (unchecked.length) notes.push(this.t("Some {0} could not be checked.", unchecked.map((kind) => `${kind}s`).join(" " + this.t("and") + " ")));
     const status = this.$("map-backup-restore-dependency-status");
     status.textContent = notes.join(" ");
     status.hidden = !notes.length;
@@ -3408,9 +3734,9 @@ class RoombaHomeMapCard extends HTMLElement {
     choice.replaceChildren(...ready.map((room, index) => option(index, room.name.from ?? room.id)));
     choice.parentElement.hidden = !ready.length;
     const explanations = {
-      missing_room: "Room is missing from the active map",
-      changed_boundary: "Room boundary has changed",
-      unsupported_details: "Saved name or type is unavailable for recovery",
+      missing_room: this.t("Room is missing from the active map"),
+      changed_boundary: this.t("Room boundary has changed"),
+      unsupported_details: this.t("Saved name or type is unavailable for recovery"),
     };
     this.$("map-backup-restore-room-status").replaceChildren(...rooms
       .filter(({ status }) => status !== "ready")
@@ -3428,10 +3754,10 @@ class RoombaHomeMapCard extends HTMLElement {
     const room = review.rooms[this.$("map-backup-restore-room-choice").value];
     review.room = room;
     review.review_id = room?.review_id;
-    const typeLabel = (type) => backup.roomTypes[type] ?? type ?? "Default";
+    const typeLabel = (type) => backup.roomTypes[type] ?? type ?? this.t("Default");
     renderMeasurements(this.$("map-backup-restore-room-values"), room ? [
-      ["Room name", `${room.name.from ?? "Unnamed room"} → ${room.name.to}`],
-      ["Room type", `${typeLabel(room.room_type.from)} → ${typeLabel(room.room_type.to)}`],
+      [this.t("Room name"), `${room.name.from ?? this.t("Unnamed room")} → ${room.name.to}`],
+      [this.t("Room type"), `${typeLabel(room.room_type.from)} → ${typeLabel(room.room_type.to)}`],
     ] : []);
     this.updateMapBackupControls(backup);
   }
@@ -3440,11 +3766,11 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("map-backup-restore-furniture-list").replaceChildren(...changes.map((object) => {
       const item = document.createElement("li");
       const title = document.createElement("strong");
-      title.textContent = `${object.missing ? "Recreate" : "Restore"} ${object.name} · ${object.id}`;
+      title.textContent = `${object.missing ? this.t("Recreate") : this.t("Restore")} ${object.name} · ${object.id}`;
       item.append(title);
-      const details = [object.source === "robot" ? "Detected by Roomba" : "Added by user"];
+      const details = [object.source === "robot" ? this.t("Detected by Roomba") : this.t("Added by user")];
       for (const routine of dependencies) {
-        if (routine.objects.includes(object.id)) details.push(`Routine · ${routine.name ?? "Unnamed"}`);
+        if (routine.objects.includes(object.id)) details.push(this.t("Routine · {0}", routine.name ?? this.t("Unnamed")));
       }
       const line = document.createElement("div");
       line.textContent = details.join(" · ");
@@ -3452,12 +3778,12 @@ class RoombaHomeMapCard extends HTMLElement {
       return item;
     }));
     const status = this.$("map-backup-restore-furniture-status");
-    status.textContent = unchecked.length ? "Some routines could not be checked." : "";
+    status.textContent = unchecked.length ? this.t("Some routines could not be checked.") : "";
     status.hidden = !unchecked.length;
   }
 
   renderMapBackupPrograms(programs, unchecked) {
-    const label = ({ name, kind }) => `${kind === "routine" ? "Routine" : "Schedule"} · ${name ?? "Unnamed"}`;
+    const label = ({ name, kind }) => `${kind === "routine" ? this.t("Routine") : this.t("Schedule")} · ${name ?? this.t("Unnamed")}`;
     const ready = this.backups.restore.programs = programs.filter(({ status }) => status === "ready");
     const choice = this.$("map-backup-restore-program-choice");
     choice.replaceChildren(...ready.map((program, index) => option(index, label(program))));
@@ -3466,11 +3792,11 @@ class RoombaHomeMapCard extends HTMLElement {
       .filter(({ status }) => status !== "ready")
       .map((program) => {
         const item = document.createElement("li");
-        item.textContent = `${label(program)} · ${PROGRAM_RECOVERY_STATUS[program.status]}`;
+        item.textContent = `${label(program)} · ${this.t(PROGRAM_RECOVERY_STATUS[program.status])}`;
         return item;
       }));
     this.$("map-backup-restore-program-unchecked").textContent = unchecked.length
-      ? `Backup coverage is incomplete for ${unchecked.map((kind) => `${kind}s`).join(" and ")}.` : "";
+      ? this.t("Backup coverage is incomplete for {0}.", unchecked.map((kind) => `${kind}s`).join(" " + this.t("and") + " ")) : "";
     this.showMapBackupProgram();
   }
 
@@ -3481,16 +3807,16 @@ class RoombaHomeMapCard extends HTMLElement {
     review.review_id = program?.review_id;
     review.program = program;
     const order = this.$("map-backup-restore-program-order");
-    order.textContent = program ? (program.ordered ? "Listed order" : "Automatic order") : "";
+    order.textContent = program ? (program.ordered ? this.t("Listed order") : this.t("Automatic order")) : "";
     this.$("map-backup-restore-program-areas").replaceChildren(...(program?.destinations ?? []).map((area) => {
       const item = document.createElement("li");
       const title = document.createElement("strong");
-      title.textContent = `${area.name ?? area.id}${area.restore ? " · Restore" : ""}`;
+      title.textContent = `${area.name ?? area.id}${area.restore ? " " + this.t("· Restore") : ""}`;
       const details = document.createElement("div");
       const settings = Object.entries(SETTINGS)
         .filter(([key]) => area[key] != null)
-        .map(([key, label]) => `${label} ${typeof area[key] === "boolean" ? (area[key] ? "on" : "off") : area[key]}`);
-      details.textContent = [MODES[area.mode], ...settings].join(" · ");
+        .map(([key, label]) => `${this.t(label)} ${typeof area[key] === "boolean" ? (area[key] ? this.t("on") : this.t("off")) : area[key]}`);
+      details.textContent = [this.t(MODES[area.mode]), ...settings].join(" · ");
       item.append(title, details);
       return item;
     }));
@@ -3518,10 +3844,10 @@ class RoombaHomeMapCard extends HTMLElement {
       data.room_id = review.room.id;
     }
     const success = {
-      programs: "Cleaning destinations restored.", zones: "Cleaning zones restored.",
-      settings: "Floor settings restored.", restrictions: "Map restrictions restored.",
-      furniture: "Furniture restored.",
-      room_details: "Room details restored.",
+      programs: this.t("Cleaning destinations restored."), zones: this.t("Cleaning zones restored."),
+      settings: this.t("Floor settings restored."), restrictions: this.t("Map restrictions restored."),
+      furniture: this.t("Furniture restored."),
+      room_details: this.t("Room details restored."),
     };
     await this.changeMapBackups(`restore_map_backup_${review.kind}`, data,
       success[review.kind], true);
@@ -3532,7 +3858,7 @@ class RoombaHomeMapCard extends HTMLElement {
     if (!input.reportValidity()) return;
     await this.changeMapBackups("configure_map_backups", {
       retention: input.valueAsNumber, automatic: this.$("automatic-map-backups").checked,
-    }, "Backup settings saved.");
+    }, this.t("Backup settings saved."));
   }
 
   async modifyMapBackup(operation) {
@@ -3545,7 +3871,7 @@ class RoombaHomeMapCard extends HTMLElement {
     }
     if (operation === "pin" && backup.snapshots.find(({ id }) => id === backup.selected)?.pinned) operation = "unpin";
     await this.changeMapBackups("modify_map_backup", { backup_id: backup.selected, operation },
-      operation === "delete" ? "Backup deleted." : "Backup updated.");
+      operation === "delete" ? this.t("Backup deleted.") : this.t("Backup updated."));
   }
 
   async exportMapBackup() {
@@ -3562,7 +3888,7 @@ class RoombaHomeMapCard extends HTMLElement {
       download.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
-      if (this.backupsOpen(backup)) this.$("map-backups-status").textContent = error.message;
+      if (this.backupsOpen(backup)) this.$("map-backups-status").textContent = this.t(error.message);
     }
   }
 
@@ -3571,7 +3897,8 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("history-days").value = String(DEFAULT_HISTORY_DAYS);
     this.$("history-include-short-canceled").checked = false;
     this.$("history-route-settings").open = false;
-    this.$("mission-history-dialog").showModal();
+    const dialog = this.$("mission-history-dialog");
+    if (!dialog.open) dialog.show();
     return this.refreshMissionHistory(preferredReport, Boolean(preferredReport));
   }
 
@@ -3586,20 +3913,20 @@ class RoombaHomeMapCard extends HTMLElement {
     const clear = this.$("history-route-clear");
     const current = () => this.historyRouteRequest === request && dialog.open && entity === this.config.entity;
     toggle.hidden = clear.hidden = this.$("history-route-review").hidden = true;
-    status.textContent = "Reading local route settings…";
+    status.textContent = this.t("Reading local route settings…");
     try {
       const settings = await this._hass.callWS({ type: "roomba_home/mission_route_settings", entity_id: entity, ...options });
       if (!current()) return;
       this.historyRouteSettings = settings;
-      status.textContent = `Recording ${settings.enabled ? "on" : "off"} · ${settings.count} saved ${settings.count === 1 ? "route" : "routes"}`;
-      toggle.textContent = settings.enabled ? "Disable recording" : "Enable recording";
+      status.textContent = this.t("Recording {0} · {1} saved {2}", settings.enabled ? "on" : "off", settings.count, settings.count === 1 ? "route" : "routes");
+      toggle.textContent = settings.enabled ? this.t("Disable recording") : this.t("Enable recording");
       toggle.hidden = !settings.can_manage;
       clear.hidden = !settings.can_manage || !settings.count;
       if (options.clear && this.historyReport?.geometry_source === "local_capture") {
         void this.loadMissionReport(this.historyReport.mission.id, this.historyReport.map_index);
       }
     } catch (error) {
-      if (current()) status.textContent = error?.message || "Local route settings are unavailable.";
+      if (current()) status.textContent = this.t(error?.message) || this.t("Local route settings are unavailable.");
     } finally {
       if (this.historyRouteRequest === request) this.historyRouteRequest = null;
     }
@@ -3616,13 +3943,13 @@ class RoombaHomeMapCard extends HTMLElement {
     });
   }
 
-  async refreshMissionHistory(preferredReport, requirePreferred = false) {
+  async refreshMissionHistory(preferredReport, requirePreferred = false, preferredMapIndex = 0) {
     const entity = this.config.entity;
     const dialog = this.$("mission-history-dialog");
     const status = this.$("history-status");
     const totals = this.$("history-totals");
     const sequence = ++this.historySequence;
-    status.textContent = "Loading cleaning history…";
+    status.textContent = this.t("Loading cleaning history…");
     totals.hidden = true;
     this.$("history-selector").hidden = true;
     this.$("history-detail").hidden = true;
@@ -3630,7 +3957,7 @@ class RoombaHomeMapCard extends HTMLElement {
       const { missions } = await this.missionHistoryRequest();
       if (sequence !== this.historySequence || !dialog.open || entity !== this.config.entity) return;
       if (!missions.length) {
-        status.textContent = "Roomba returned no recent cleaning reports.";
+        status.textContent = this.t("Roomba returned no recent cleaning reports.");
         return;
       }
       const measurements = [
@@ -3639,24 +3966,24 @@ class RoombaHomeMapCard extends HTMLElement {
         const measured = missions.map((mission) => mission[key]).filter(Number.isFinite);
         return measured.length ? [`${Number(measured.reduce((sum, value) => sum + value, 0).toFixed(1))} ${unit}`] : [];
       });
-      totals.textContent = [`${missions.length} ${missions.length === 1 ? "report" : "reports"}`, ...measurements].join(" · ");
+      totals.textContent = [missions.length === 1 ? this.t("1 report") : this.t("{0} reports", missions.length), ...measurements].join(" · ");
       totals.hidden = false;
       const selector = this.$("history-mission");
       selector.replaceChildren(...missions.map((mission) => option(mission.id,
-        [historyTime(mission.started_at ?? mission.finished_at), historyLabel(mission.outcome),
-          mission.duration_minutes == null ? "" : `${mission.duration_minutes} min`,
-          mission.area_m2 == null ? "" : `${mission.area_m2} m²`].filter(Boolean).join(" · "))));
+        [this.historyTime(mission.started_at ?? mission.finished_at), this.historyLabel(mission.outcome),
+          mission.duration_minutes == null ? "" : this.t("{0} min", mission.duration_minutes),
+          mission.area_m2 == null ? "" : this.t("{0} m²", mission.area_m2)].filter(Boolean).join(" · "))));
       this.$("history-selector").hidden = false;
       const matched = missions.some(({ id }) => id === preferredReport);
       if (requirePreferred && !matched) {
         selector.value = "";
-        status.textContent = "This floor's last cleaning report is no longer available.";
+        status.textContent = this.t("This floor's last cleaning report is no longer available.");
         return;
       }
       selector.value = matched ? preferredReport : missions[0].id;
-      await this.loadMissionReport(selector.value, 0);
+      await this.loadMissionReport(selector.value, matched ? preferredMapIndex : 0);
     } catch (error) {
-      if (sequence === this.historySequence && dialog.open) status.textContent = error?.message || "Cleaning history is unavailable.";
+      if (sequence === this.historySequence && dialog.open) status.textContent = this.t(error?.message) || this.t("Cleaning history is unavailable.");
     }
   }
 
@@ -3665,7 +3992,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const dialog = this.$("mission-history-dialog");
     const status = this.$("history-status");
     const sequence = ++this.historySequence;
-    status.textContent = "Loading cleaning report…";
+    status.textContent = this.t("Loading cleaning report…");
     this.$("history-detail").hidden = true;
     try {
       const report = await this.missionHistoryRequest({ report_id: reportId, map_index: mapIndex });
@@ -3675,7 +4002,7 @@ class RoombaHomeMapCard extends HTMLElement {
       status.textContent = "";
       this.renderMissionReport(report);
     } catch (error) {
-      if (sequence === this.historySequence && dialog.open) status.textContent = error?.message || "The cleaning report is unavailable.";
+      if (sequence === this.historySequence && dialog.open) status.textContent = this.t(error?.message) || this.t("The cleaning report is unavailable.");
     }
   }
 
@@ -3683,35 +4010,35 @@ class RoombaHomeMapCard extends HTMLElement {
     const mission = report.mission;
     const units = (value, unit) => value == null ? null : `${value} ${unit}`;
     const values = [
-      ["Outcome", historyLabel(mission.outcome)],
-      ["Started", mission.started_at && historyTime(mission.started_at)],
-      ["Recorded", historyTime(mission.finished_at)],
-      ["Duration", units(mission.duration_minutes, "min")], ["Cleaned", units(mission.area_m2, "m²")],
-      ["Active", units(report.active_minutes, "min")], ["Paused", units(report.pause_minutes, "min")],
-      ["Charging", units(report.charge_minutes, "min")], ["Recharges", report.recharges],
-      ["Recorded bin emptyings", report.evacuations], ["Error code", mission.error_code],
-      ["Started at dock", report.started_at_dock == null ? null : (report.started_at_dock ? "Yes" : "No")],
-      ["Initiated by", report.initiator === "rmtApp" ? "Remote app" : report.initiator],
-      ["Target", mission.target && historyLabel(mission.target)],
-      ...Object.entries(report.modes).map(([mode, result]) => [historyLabel(mode),
+      [this.t("Outcome"), this.historyLabel(mission.outcome)],
+      [this.t("Started"), mission.started_at && this.historyTime(mission.started_at)],
+      [this.t("Recorded"), this.historyTime(mission.finished_at)],
+      [this.t("Duration"), units(mission.duration_minutes, "min")], [this.t("Cleaned"), units(mission.area_m2, "m²")],
+      [this.t("Active"), units(report.active_minutes, "min")], [this.t("Paused"), units(report.pause_minutes, "min")],
+      [this.t("Charging"), units(report.charge_minutes, "min")], [this.t("Recharges"), report.recharges],
+      [this.t("Recorded bin emptyings"), report.evacuations], [this.t("Error code"), mission.error_code],
+      [this.t("Started at dock"), report.started_at_dock == null ? null : (report.started_at_dock ? this.t("Yes") : this.t("No"))],
+      [this.t("Initiated by"), report.initiator === "rmtApp" ? this.t("Remote app") : report.initiator],
+      [this.t("Target"), mission.target && this.historyLabel(mission.target)],
+      ...Object.entries(report.modes).map(([mode, result]) => [this.historyLabel(mode),
         [units(result.duration_minutes, "min"), units(result.area_m2, "m²")].filter(Boolean).join(" · ")]),
     ];
     renderMeasurements(this.$("history-measurements"), values);
     const floor = this.$("history-map-index");
-    floor.replaceChildren(...Array.from({ length: mission.map_count }, (_, i) => option(i, `Map ${i + 1}`)));
+    floor.replaceChildren(...Array.from({ length: mission.map_count }, (_, i) => option(i, this.t("Map {0}", i + 1))));
     floor.value = String(report.map_index);
     this.$("history-map-selector").hidden = mission.map_count < 2;
     this.renderMissionPlan(report.plan, "history-plan");
-    this.renderAreaResults("history-area-results", [...report.rooms, ...report.zones], "Unknown outcome");
+    this.renderAreaResults("history-area-results", [...report.rooms, ...report.zones], this.t("Unknown outcome"));
     this.$("history-timeline").replaceChildren(...report.timeline.map((event) => {
       const line = document.createElement("li");
       const duration = units(event.duration_seconds, "s");
-      const label = event.error_code ? `Error ${event.error_code}` : HISTORY_EVENT_LABELS[event.type];
+      const label = event.error_code ? this.t("Error {0}", event.error_code) : this.t(HISTORY_EVENT_LABELS[event.type]);
       const dockState = event.dock?.state_code;
       const dockError = event.dock?.error_code;
-      line.textContent = [historyTime(event.timestamp, true), label, duration,
-        dockState == null ? null : `Dock state ${dockState}`,
-        dockError ? `Dock error ${dockError}` : null].filter(Boolean).join(" · ");
+      line.textContent = [this.historyTime(event.timestamp, true), label, duration,
+        dockState == null ? null : this.t("Dock state {0}", dockState),
+        dockError ? this.t("Dock error {0}", dockError) : null].filter(Boolean).join(" · ");
       return line;
     }));
     this.$("history-chronology").hidden = !report.timeline.length;
@@ -3724,18 +4051,18 @@ class RoombaHomeMapCard extends HTMLElement {
       const backedUp = report.floor_source === "local_backup";
       const source = this.$("history-map-source");
       source.hidden = !requested && !captured && !backedUp;
-      source.textContent = backedUp ? "Saved floor · From a local map backup"
-        : "Requested floor · Saved revision from the cleaning order";
-      let mapLabel = requested ? "Requested floor plan" : "Recorded floor, coverage and robot route";
-      if (backedUp) mapLabel = "Saved floor from a local map backup";
+      source.textContent = backedUp ? this.t("Saved floor · From a local map backup")
+        : this.t("Requested floor · Saved revision from the cleaning order");
+      let mapLabel = requested ? this.t("Requested floor plan") : this.t("Recorded floor, coverage and robot route");
+      if (backedUp) mapLabel = this.t("Saved floor from a local map backup");
       if (captured) {
         const estimated = report.geometry.estimated_coverage;
-        source.textContent = estimated ? "Locally recorded route · Coverage is estimated from live positions"
-          : "Locally recorded route · Live positions saved by Home Assistant";
-        if (backedUp) source.textContent += " · Floor from a local map backup";
-        mapLabel = estimated ? "Locally recorded route and estimated coverage" : "Locally recorded route";
+        source.textContent = estimated ? this.t("Locally recorded route · Coverage is estimated from live positions")
+          : this.t("Locally recorded route · Live positions saved by Home Assistant");
+        if (backedUp) source.textContent += " " + this.t("· Floor from a local map backup");
+        mapLabel = estimated ? this.t("Locally recorded route and estimated coverage") : this.t("Locally recorded route");
       }
-      this.$("history-map").setAttribute("aria-label", `${mapLabel}. Use arrow keys to pan.`);
+      this.$("history-map").setAttribute("aria-label", this.t("{0}. Use arrow keys to pan.", mapLabel));
       this.drawHistoryMap();
     }
   }
@@ -3761,24 +4088,24 @@ class RoombaHomeMapCard extends HTMLElement {
     const trajectories = geometry.trajectories.filter((_, index) => enabledPaths.includes(pathLayers[index]));
     const estimated = geometry.estimated_coverage;
     const showCoverage = shown("coverage", geometry.coverage.length || estimated?.rows.length);
-    this.$("history-coverage-label").textContent = estimated ? "Estimated coverage" : "Coverage";
+    this.$("history-coverage-label").textContent = estimated ? this.t("Estimated coverage") : this.t("Coverage");
     const coverage = showCoverage ? geometry.coverage : [];
     const furniture = shown("furniture", geometry.furniture.length) ? geometry.furniture : [];
     const hazards = shown("obstacles", geometry.hazards.length) ? geometry.hazards : [];
     const modes = new Set([...coverage, ...trajectories].map((layer) => historyMode(layer.modes)).filter(Boolean));
     const travelPath = enabledPaths.includes("travel");
     const legend = [...modes].map((mode) => [
-      mode === "traveling" && !travelPath ? "Travel coverage" : ROUTE_LABELS[mode], ROUTE_COLORS[mode],
+      mode === "traveling" && !travelPath ? this.t("Travel coverage") : this.t(ROUTE_LABELS[mode]), ROUTE_COLORS[mode],
     ]);
-    if (trajectories.some(({ modes }) => !historyMode(modes))) legend.push(["Unclassified path", "#b7c3cd"]);
-    if (geometry.saved_zones?.length) legend.push(["Cleaning zone", "#5bd4b0"]);
-    if (geometry.keep_out?.length || geometry.virtual_walls?.length) legend.push(["Keep-out area or wall", "#ff7893"]);
-    if (geometry.no_mop?.length) legend.push(["No-mop area", "#e8ab6a"]);
-    if (geometry.requested_areas?.length) legend.push(["Requested area", "#f4bf7c"]);
-    if (furniture.length) legend.push(["Furniture", view.elevated ? "#7d9aaf" : "#8aa1aa"]);
-    if (geometry.docks.length) legend.push(["Dock", "#f0c674"]);
-    if (hazards.length) legend.push(["Obstacle", "#ff8080"]);
-    if (geometry.trajectories.length) legend.push(["End of recorded path", "#eaf3f9"]);
+    if (trajectories.some(({ modes }) => !historyMode(modes))) legend.push([this.t("Unclassified path"), "#b7c3cd"]);
+    if (geometry.saved_zones?.length) legend.push([this.t("Cleaning zone"), "#5bd4b0"]);
+    if (geometry.keep_out?.length || geometry.virtual_walls?.length) legend.push([this.t("Keep-out area or wall"), "#ff7893"]);
+    if (geometry.no_mop?.length) legend.push([this.t("No-mop area"), "#e8ab6a"]);
+    if (geometry.requested_areas?.length) legend.push([this.t("Requested area"), "#f4bf7c"]);
+    if (furniture.length) legend.push([this.t("Furniture"), view.elevated ? "#7d9aaf" : "#8aa1aa"]);
+    if (geometry.docks.length) legend.push([this.t("Dock"), "#f0c674"]);
+    if (hazards.length) legend.push([this.t("Obstacle"), "#ff8080"]);
+    if (geometry.trajectories.length) legend.push([this.t("End of recorded path"), "#eaf3f9"]);
     renderMapLegend(this.$("history-map-legend"), legend);
     const canvas = this.$("history-map");
     const ctx = canvas.getContext("2d");
@@ -3812,12 +4139,12 @@ class RoombaHomeMapCard extends HTMLElement {
     this.mappingPending = true;
     dialog.close();
     this.updateMappingControl(mapping);
-    this.$("status").textContent = "Waiting for Roomba to start mapping…";
+    this.$("status").textContent = this.t("Waiting for Roomba to start mapping…");
     try {
       await this._hass.callService("roomba_home", "start_mapping", { confirmed: true }, { entity_id: entity });
-      if (this.config.entity === entity) this.operationMessage = "Roomba confirmed the mapping run.";
+      if (this.config.entity === entity) this.operationMessage = this.t("Roomba confirmed the mapping run.");
     } catch (error) {
-      if (this.config.entity === entity) this.operationMessage = error?.message || "Roomba did not confirm mapping.";
+      if (this.config.entity === entity) this.operationMessage = this.t(error?.message) || this.t("Roomba did not confirm mapping.");
     } finally {
       this.mappingPending = false;
       if (this.config.entity === entity) this.$("status").textContent = this.operationMessage;
@@ -3856,9 +4183,9 @@ class RoombaHomeMapCard extends HTMLElement {
     const review = this.floorRemovalReview();
     if (!review || this.floorRemoving) return;
     this.removalDraft = review;
-    const name = this.snapshot.floor_settings.name || "this floor";
+    const name = this.snapshot.floor_settings.name || this.t("this floor");
     this.$("remove-floor-description").textContent =
-      `Remove ${name} from Roomba? Its saved rooms and zones will no longer be available to routines and schedules.`;
+      this.t("Remove {0} from Roomba? Its saved rooms and zones will no longer be available to routines and schedules.", name);
     this.$("remove-floor-dialog").showModal();
     void this.loadFloorRemovalPrograms(review);
   }
@@ -3870,7 +4197,7 @@ class RoombaHomeMapCard extends HTMLElement {
       this.config.entity === review.entity_id;
     list.hidden = true;
     list.replaceChildren();
-    status.textContent = "Checking linked routines and schedules…";
+    status.textContent = this.t("Checking linked routines and schedules…");
     try {
       const { programs, unchecked } = await this._hass.callWS({
         ...review, type: "roomba_home/review_floor_removal",
@@ -3878,17 +4205,17 @@ class RoombaHomeMapCard extends HTMLElement {
       if (!current()) return;
       list.replaceChildren(...programs.map(({ kind, name, enabled }) => {
         const item = document.createElement("li");
-        const label = kind === "schedule" ? "Schedule" : "Routine";
-        const state = kind === "schedule" ? (enabled ? " · Enabled" : " · Disabled") : "";
-        item.textContent = `${label} · ${name || "Unnamed"}${state}`;
+        const label = kind === "schedule" ? this.t("Schedule") : this.t("Routine");
+        const state = kind === "schedule" ? (enabled ? " " + this.t("· Enabled") : " " + this.t("· Disabled")) : "";
+        item.textContent = `${label} · ${name || this.t("Unnamed")}${state}`;
         return item;
       }));
       list.hidden = !programs.length;
       status.textContent = unchecked.length
-        ? `Could not check linked ${unchecked.map((kind) => `${kind}s`).join(" and ")}.`
-        : programs.length ? "" : "Roomba returned no linked routines or schedules for this floor.";
+        ? this.t("Could not check linked {0}.", unchecked.map((kind) => `${kind}s`).join(" " + this.t("and") + " "))
+        : programs.length ? "" : this.t("Roomba returned no linked routines or schedules for this floor.");
     } catch {
-      if (current()) status.textContent = "Could not check linked routines and schedules.";
+      if (current()) status.textContent = this.t("Could not check linked routines and schedules.");
     }
   }
 
@@ -3903,14 +4230,14 @@ class RoombaHomeMapCard extends HTMLElement {
     this.removalDraft = null;
     dialog.close();
     this.updateFloorRemoval();
-    this.$("status").textContent = remap ? "Waiting for Roomba to remove and remap the floor…"
-      : "Waiting for Roomba to remove the floor…";
+    this.$("status").textContent = remap ? this.t("Waiting for Roomba to remove and remap the floor…")
+      : this.t("Waiting for Roomba to remove the floor…");
     try {
       await this._hass.callWS({ ...review, confirmed: true, ...(remap ? { remap: true } : {}) });
       if (this.config.entity === review.entity_id) this.operationMessage = remap
-        ? "Roomba removed the floor and started mapping." : "Roomba removed the floor.";
+        ? this.t("Roomba removed the floor and started mapping.") : this.t("Roomba removed the floor.");
     } catch (error) {
-      if (this.config.entity === review.entity_id) this.operationMessage = error?.message || "Roomba did not confirm removal.";
+      if (this.config.entity === review.entity_id) this.operationMessage = this.t(error?.message) || this.t("Roomba did not confirm removal.");
     } finally {
       this.floorRemoving = false;
       if (this.config.entity === review.entity_id) this.$("status").textContent = this.operationMessage;
@@ -3932,7 +4259,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const review = this.snapshot?.skip_review;
     if (!review || this.skipPending) return;
     this.skipDraft = review;
-    this.$("skip-text").textContent = `${this.snapshot.robot} will omit this area from the current mission.`;
+    this.$("skip-text").textContent = this.t("{0} will omit this area from the current mission.", this.snapshot.robot);
     this.$("skip-dialog").showModal();
   }
 
@@ -3943,14 +4270,14 @@ class RoombaHomeMapCard extends HTMLElement {
     this.skipPending = true;
     this.$("skip-dialog").close();
     this.updateSkipControl(review);
-    this.operationMessage = "Waiting for Roomba to confirm the skip…";
+    this.operationMessage = this.t("Waiting for Roomba to confirm the skip…");
     this.$("status").textContent = this.operationMessage;
     try {
       await this._hass.callService("roomba_home", "skip_current_area",
         { review_id: review }, { entity_id: entity });
-      if (this.config.entity === entity) this.operationMessage = "Roomba confirmed the area was skipped.";
+      if (this.config.entity === entity) this.operationMessage = this.t("Roomba confirmed the area was skipped.");
     } catch (error) {
-      if (this.config.entity === entity) this.operationMessage = error?.message || "Roomba did not confirm the skip.";
+      if (this.config.entity === entity) this.operationMessage = this.t(error?.message) || this.t("Roomba did not confirm the skip.");
     } finally {
       this.skipPending = false;
       this.skipDraft = null;
@@ -3961,8 +4288,8 @@ class RoombaHomeMapCard extends HTMLElement {
 
   renderActiveErrors(errors = []) {
     const view = this.$("active-errors");
-    const values = errors.map(({ source, code, reason }) => [DEVICE_ERROR_LABELS[source],
-      [code, reason && !["unknown_code", "provider_code"].includes(reason) ? historyLabel(reason) : null]
+    const values = errors.map(({ source, code, reason }) => [this.t(DEVICE_ERROR_LABELS[source]),
+      [code, reason && !["unknown_code", "provider_code"].includes(reason) ? this.historyLabel(reason) : null]
         .filter((part) => part != null).join(" · "),
     ]);
     const signature = JSON.stringify(values);
@@ -3984,16 +4311,16 @@ class RoombaHomeMapCard extends HTMLElement {
     view.dataset.reminders = signature;
     view.hidden = !shown.length;
     view.replaceChildren(...shown.map((reminder) => {
-      const name = historyLabel(reminder.part);
-      const remaining = maintenanceRemaining(reminder);
-      const detail = remaining ? `${remaining} remaining`
-        : reminder.category === "replacement" ? "Replacement due" : "Maintenance due";
+      const name = this.historyLabel(reminder.part);
+      const remaining = maintenanceRemaining(reminder, this.t.bind(this));
+      const detail = remaining ? this.t("{0} remaining", remaining)
+        : reminder.category === "replacement" ? this.t("Replacement due") : this.t("Maintenance due");
       const open = document.createElement("button");
       open.textContent = `${name} · ${detail}`;
       open.onclick = () => this.openMaintenance();
       const dismiss = document.createElement("button");
-      dismiss.textContent = "Dismiss";
-      dismiss.setAttribute("aria-label", `Dismiss ${name.toLowerCase()} reminder`);
+      dismiss.textContent = this.t("Dismiss");
+      dismiss.setAttribute("aria-label", this.t("Dismiss {0} reminder", name.toLowerCase()));
       dismiss.onclick = () => {
         dismissed.add(reminder.part);
         this.renderMaintenanceReminders(this.robotOverview?.maintenance_reminders);
@@ -4007,23 +4334,23 @@ class RoombaHomeMapCard extends HTMLElement {
 
   updateRobotOverview(overview = null) {
     this.robotOverview = overview;
-    this.$("title").textContent = overview?.robot || "Roomba floor plan";
+    this.$("title").textContent = overview?.robot || this.t("Roomba floor plan");
     const status = overview?.robot_status;
     const reported = [];
     if (status?.connected === true) {
       const mission = overview.current_mission;
       const emptyingDuringMission = mission?.phase === "evac";
-      let activity = ROBOT_ACTIVITY[status.activity] ?? "Connected";
-      if (mission?.charging_at_dock === true) activity = CHARGING_DURING_MISSION;
-      if (emptyingDuringMission) activity = EMPTYING_DURING_MISSION;
+      let activity = this.t(ROBOT_ACTIVITY[status.activity]) ?? this.t("Connected");
+      if (mission?.charging_at_dock === true) activity = this.t(CHARGING_DURING_MISSION);
+      if (emptyingDuringMission) activity = this.t(EMPTYING_DURING_MISSION);
       reported.push(activity);
       for (const [action, label] of Object.entries(DOCK_ACTIVITY)) {
         if (emptyingDuringMission && action === "empty_bin") continue;
-        if (overview.dock_controls?.[action]?.active === true) reported.push(label);
+        if (overview.dock_controls?.[action]?.active === true) reported.push(this.t(label));
       }
-      if (Number.isInteger(status.battery_pct)) reported.push(`Battery ${status.battery_pct}%`);
+      if (Number.isInteger(status.battery_pct)) reported.push(this.t("Battery {0}%", status.battery_pct));
     } else if (status) {
-      reported.push(status.connected === false ? "Offline" : "Connectivity unknown");
+      reported.push(status.connected === false ? this.t("Offline") : this.t("Connectivity unknown"));
     }
     const view = this.$("robot-status");
     view.textContent = reported.join(" · ");
@@ -4042,33 +4369,40 @@ class RoombaHomeMapCard extends HTMLElement {
     }
   }
 
+  renderMapActivity(data) {
+    this.$("activity").textContent = data?.mapping?.activity
+      ? (data.mapping.activity === "paused" ? this.t("Mapping paused") : this.t("Mapping in progress"))
+      : [data?.current_room ? this.t("Current room · {0}", data.current_room) : null,
+        data?.on_mapped_carpet === true ? this.t("On mapped carpet") : null].filter(Boolean).join(" · ");
+  }
+
   renderFloorActivity(floor) {
     const report = floor?.last_cleaning;
     const button = this.$("open-floor-cleaning");
     button.hidden = !report;
-    button.textContent = report ? `Last recorded cleaning · ${historyTime(report.finished_at)}` : "";
-    const dates = [["Floor created", floor?.created_at], ["Map revision updated", floor?.revision_updated_at]]
+    button.textContent = report ? this.t("Last recorded cleaning · {0}", this.historyTime(report.finished_at)) : "";
+    const dates = [[this.t("Floor created"), floor?.created_at], [this.t("Map revision updated"), floor?.revision_updated_at]]
       .filter(([, timestamp]) => timestamp);
     this.$("floor-date-details").hidden = !dates.length;
-    renderMeasurements(this.$("floor-dates"), dates.map(([label, timestamp]) => [label, historyTime(timestamp)]));
+    renderMeasurements(this.$("floor-dates"), dates.map(([label, timestamp]) => [label, this.historyTime(timestamp)]));
   }
 
   renderCurrentMission(mission) {
     const view = this.$("current-mission");
-    const phaseLabels = { charge: "At dock", hmUsrDock: "Returning to dock", hmUsrChrg: "Returning to dock",
-      hmPostMsn: "Returning to dock", hmMidMsn: "Returning to dock", padWash: "Washing mop", refill: "Refilling tank",
-      evac: EMPTYING_DURING_MISSION, padDry: "Drying mop", mapupd: "Updating map" };
-    const activityLabels = { cleaning: "Cleaning", returning: "Returning to dock", docked: "At dock",
-      paused: "Paused", error: "Needs attention" };
+    const phaseLabels = { charge: this.t("At dock"), hmUsrDock: this.t("Returning to dock"), hmUsrChrg: this.t("Returning to dock"),
+      hmPostMsn: this.t("Returning to dock"), hmMidMsn: this.t("Returning to dock"), padWash: this.t("Washing mop"), refill: this.t("Refilling tank"),
+      evac: this.t(EMPTYING_DURING_MISSION), padDry: this.t("Drying mop"), mapupd: this.t("Updating map") };
+    const activityLabels = { cleaning: this.t("Cleaning"), returning: this.t("Returning to dock"), docked: this.t("At dock"),
+      paused: this.t("Paused"), error: this.t("Needs attention") };
     const phase = mission?.charging_at_dock === true
-      ? CHARGING_DURING_MISSION : (phaseLabels[mission?.phase] ?? activityLabels[mission?.activity]);
+      ? this.t(CHARGING_DURING_MISSION) : (phaseLabels[mission?.phase] ?? activityLabels[mission?.activity]);
     const elapsed = mission?.elapsed_seconds;
     const area = mission?.cleaned_area_m2;
     const values = [
-      ["Phase", phase],
-      ["Mode", MODES[mission?.mode]],
-      ["Time since start", elapsed == null ? null : durationClock(elapsed)],
-      ["Reported area", area == null ? null : `${area} m²`],
+      [this.t("Phase"), phase],
+      [this.t("Mode"), this.t(MODES[mission?.mode])],
+      [this.t("Time since start"), elapsed == null ? null : durationClock(elapsed)],
+      [this.t("Reported area"), area == null ? null : this.t("{0} m²", area)],
     ];
     const signature = JSON.stringify(values);
     if (view.dataset.mission === signature) return;
@@ -4107,18 +4441,19 @@ class RoombaHomeMapCard extends HTMLElement {
     const controls = this.robotOverview?.dock_controls ?? {};
     const available = Boolean(Object.keys(controls).length);
     this.$("open-dock-controls").hidden = !available;
+    this.$("no-dock-controls").hidden = available;
     this.$("dock-unavailable").hidden = available;
     const draft = this.dockDraft;
     if (draft && controls[draft.action]?.entity_id !== draft.entity) {
       this.dockDraft = null;
-      this.dockMessage = "This dock action is no longer available.";
+      this.dockMessage = this.t("This dock action is no longer available.");
     }
     for (const [action, label] of Object.entries(DOCK_CONTROLS)) {
       const control = controls[action];
       const button = this.$(`dock-${action}`);
       button.hidden = !control || (action === "stop_drying" && !control.entity_id);
       button.disabled = Boolean(!control?.entity_id || this.dockRequest || this.dockDraft);
-      button.textContent = control?.active ? `${label} · In progress` : label;
+      button.textContent = control?.active ? this.t("{0} · In progress", label) : label;
     }
     this.$("dock-action-review").hidden = !this.dockDraft;
     this.$("dock-action-status").textContent = this.dockMessage ?? "";
@@ -4130,7 +4465,7 @@ class RoombaHomeMapCard extends HTMLElement {
         !this.$("dock-controls-dialog").open) return;
     this.dockDraft = { action, entity };
     this.dockMessage = "";
-    this.$("dock-action-prompt").textContent = `${DOCK_CONTROLS[action]}?`;
+    this.$("dock-action-prompt").textContent = `${this.t(DOCK_CONTROLS[action])}?`;
     this.updateDockControls();
     this.$("back-dock-action").focus();
   }
@@ -4141,14 +4476,14 @@ class RoombaHomeMapCard extends HTMLElement {
         this.robotOverview?.dock_controls?.[draft.action]?.entity_id !== draft.entity) return;
     this.dockDraft = null;
     this.dockRequest = draft;
-    this.dockMessage = "Waiting for Roomba to confirm…";
+    this.dockMessage = this.t("Waiting for Roomba to confirm…");
     this.updateDockControls();
     try {
       await this._hass.callService("button", "press", {}, { entity_id: draft.entity });
-      if (this.dockRequest === draft) this.dockMessage = "Roomba confirmed the dock action.";
+      if (this.dockRequest === draft) this.dockMessage = this.t("Roomba confirmed the dock action.");
     } catch (error) {
       if (this.dockRequest === draft) {
-        this.dockMessage = error?.message || "Roomba did not confirm the dock action.";
+        this.dockMessage = this.t(error?.message) || this.t("Roomba did not confirm the dock action.");
       }
     } finally {
       if (this.dockRequest === draft) {
@@ -4167,11 +4502,11 @@ class RoombaHomeMapCard extends HTMLElement {
     const draft = { command, review_id: controls.review_id };
     if (command === "pause" || command === "resume") return this.sendMissionCommand(draft);
     this.missionControlDraft = draft;
-    this.$("mission-control-title").textContent = `${MISSION_CONTROLS[command]}?`;
+    this.$("mission-control-title").textContent = `${this.t(MISSION_CONTROLS[command])}?`;
     this.$("mission-control-description").textContent = command === "stop"
-      ? `End the current mission for ${this.robotOverview.robot}?`
-      : `Send ${this.robotOverview.robot} back to its dock?`;
-    this.$("confirm-mission-control").textContent = MISSION_CONTROLS[command];
+      ? this.t("End the current mission for {0}?", this.robotOverview.robot)
+      : this.t("Send {0} back to its dock?", this.robotOverview.robot);
+    this.$("confirm-mission-control").textContent = this.t(MISSION_CONTROLS[command]);
     this.$("mission-control-dialog").showModal();
   }
 
@@ -4189,14 +4524,14 @@ class RoombaHomeMapCard extends HTMLElement {
         draft.review_id !== controls.review_id) return;
     const entity = this.config.entity;
     this.missionControlPending = true;
-    this.missionControlMessage = "Waiting for Roomba to confirm…";
+    this.missionControlMessage = this.t("Waiting for Roomba to confirm…");
     this.updateMissionControls(controls);
     try {
       await this._hass.callService("roomba_home", "control_current_mission", draft, { entity_id: entity });
       if (this.config.entity === entity) this.missionControlMessage = "";
     } catch (error) {
       if (this.config.entity === entity) {
-        this.missionControlMessage = error?.message || "Roomba did not confirm the command.";
+        this.missionControlMessage = this.t(error?.message) || this.t("Roomba did not confirm the command.");
       }
     } finally {
       await this.refresh(true);
@@ -4217,22 +4552,22 @@ class RoombaHomeMapCard extends HTMLElement {
     summary.textContent = "";
     if (!plan) return;
     const historical = id === "history-plan";
-    const heading = plan.ordered ? (historical ? "Requested order" : "Planned order")
-      : (historical ? "Requested destinations" : "Selected destinations");
+    const heading = plan.ordered ? (historical ? this.t("Requested order") : this.t("Planned order"))
+      : (historical ? this.t("Requested destinations") : this.t("Selected destinations"));
     const remaining = plan.estimated_remaining_seconds;
-    const estimate = remaining != null ? ` · About ${Math.ceil(remaining / 60)} min left` : "";
-    summary.textContent = `${heading} · ${plan.completed} of ${plan.total} completed${estimate}`;
+    const estimate = remaining != null ? " " + this.t("· About {0} min left", Math.ceil(remaining / 60)) : "";
+    summary.textContent = this.t("{0} · {1} of {2} completed{3}", heading, plan.completed, plan.total, estimate);
     const list = document.createElement(plan.ordered ? "ol" : "ul");
     const labels = {
-      room: "Room", furniture: "Furniture target", saved_zone: "Saved zone", temporary_zone: "Temporary zone",
+      room: this.t("Room"), furniture: this.t("Furniture target"), saved_zone: this.t("Saved zone"), temporary_zone: this.t("Temporary zone"),
     };
     const statuses = {
-      pending: "Pending", traveling: "On the way", in_progress: "In progress", finished: "Completed",
-      paused: "Paused", awaiting_update: "Waiting for Roomba update",
-      finished_with_more_passes: "More passes expected", partial_incomplete: "Partially cleaned",
-      partial_skipped: "Partially skipped", kidnapped: "Robot moved", user_ended: "Ended by user",
-      robot_aborted: "Ended by robot", skipped: "Skipped", skipped_will_return: "Skipped, will return",
-      unknown: "Unknown outcome", unreported: "No final result",
+      pending: this.t("Pending"), traveling: this.t("On the way"), in_progress: this.t("In progress"), finished: this.t("Completed"),
+      paused: this.t("Paused"), awaiting_update: this.t("Waiting for Roomba update"),
+      finished_with_more_passes: this.t("More passes expected"), partial_incomplete: this.t("Partially cleaned"),
+      partial_skipped: this.t("Partially skipped"), kidnapped: this.t("Robot moved"), user_ended: this.t("Ended by user"),
+      robot_aborted: this.t("Ended by robot"), skipped: this.t("Skipped"), skipped_will_return: this.t("Skipped, will return"),
+      unknown: this.t("Unknown outcome"), unreported: this.t("No final result"),
     };
     for (const destination of plan.destinations) {
       const item = document.createElement("li");
@@ -4243,16 +4578,17 @@ class RoombaHomeMapCard extends HTMLElement {
       const status = document.createElement("span");
       status.className = "muted";
       const duration = destination.estimated_duration_seconds;
-      const planned = duration != null ? `${Math.ceil(duration / 60)} min planned` : null;
+      const planned = duration != null ? this.t("{0} min planned", Math.ceil(duration / 60)) : null;
       const cleaning = destination.cleaning_elapsed_seconds;
       const elapsed = cleaning ?? destination.stage_elapsed_seconds;
       const stageTime = elapsed != null
-        ? `${durationClock(elapsed)} ${cleaning != null ? "cleaning" : "in current stage"}`
+        ? `${durationClock(elapsed)} ${cleaning != null ? this.t("cleaning") : this.t("in current stage")}`
         : null;
       const passes = passSummary(
         destination.confirmed_completed_passes, destination.reported_pass_count, destination.current_pass_number,
+        this.t.bind(this),
       );
-      status.textContent = [MODES[destination.mode], statuses[destination.status], stageTime, passes, planned]
+      status.textContent = [this.t(MODES[destination.mode]), statuses[destination.status], stageTime, passes, planned]
         .filter(Boolean).join(" · ");
       row.append(name, status);
       if (destination.requested_settings) {
@@ -4261,9 +4597,9 @@ class RoombaHomeMapCard extends HTMLElement {
         const settings = destination.requested_settings;
         const terms = Object.entries(SETTINGS).flatMap(([key, label]) => {
           const value = settings[key];
-          return value == null ? [] : [`${label} ${typeof value === "boolean" ? (value ? "on" : "off") : value}`];
+          return value == null ? [] : [`${this.t(label)} ${typeof value === "boolean" ? (value ? this.t("on") : this.t("off")) : value}`];
         });
-        preferences.textContent = ["Requested", ...terms].join(" · ");
+        preferences.textContent = [this.t("Requested"), ...terms].join(" · ");
         row.append(preferences);
       }
       item.append(row);
@@ -4281,24 +4617,24 @@ class RoombaHomeMapCard extends HTMLElement {
     view.hidden = !areas.length;
     rows.replaceChildren();
     const labels = {
-      furniture: "Furniture target", saved_zone: "Saved zone", temporary_zone: "Temporary zone", zone: "Zone",
+      furniture: this.t("Furniture target"), saved_zone: this.t("Saved zone"), temporary_zone: this.t("Temporary zone"), zone: this.t("Zone"),
     };
     for (const [index, area] of areas.entries()) {
       const row = document.createElement("div");
       row.className = "result";
       const name = document.createElement("strong");
-      name.textContent = area.name || area.room || `${labels[area.kind] ?? "Room"} ${index + 1}`;
+      name.textContent = area.name || area.room || `${labels[area.kind] ?? this.t("Room")} ${index + 1}`;
       const status = document.createElement("span");
       status.className = "muted";
       status.textContent = area.status?.replaceAll("_", " ") ?? defaultStatus;
       const metrics = document.createElement("div");
       const values = [];
-      const passes = passSummary(area.confirmed_completed_passes, area.pass_count, area.current_pass_number);
+      const passes = passSummary(area.confirmed_completed_passes, area.pass_count, area.current_pass_number, this.t.bind(this));
       if (passes !== null) values.push(passes);
-      if (area.target_area_m2 != null) values.push(`Target ${area.target_area_m2} m²`);
-      else if (area.area != null) values.push(`Reported area ${area.area}${area.total_area != null ? ` / ${area.total_area}` : ""}`);
-      if (area.completed_passes_area_m2 != null) values.push(`${area.completed_passes_area_m2} m² in completed passes`);
-      else if (area.target_area_m2 != null && area.total_area != null) values.push(`Provider total area ${area.total_area}`);
+      if (area.target_area_m2 != null) values.push(this.t("Target {0} m²", area.target_area_m2));
+      else if (area.area != null) values.push(this.t("Reported area {0}{1}", area.area, area.total_area != null ? ` / ${area.total_area}` : ""));
+      if (area.completed_passes_area_m2 != null) values.push(this.t("{0} m² in completed passes", area.completed_passes_area_m2));
+      else if (area.target_area_m2 != null && area.total_area != null) values.push(this.t("Provider total area {0}", area.total_area));
       metrics.className = "muted";
       metrics.textContent = values.join(" · ");
       row.append(name, status, metrics);
@@ -4350,8 +4686,8 @@ class RoombaHomeMapCard extends HTMLElement {
     const { rooms, missing, overLimit } = selection;
     button.hidden = !rooms.length;
     button.disabled = disabled || overLimit;
-    button.textContent = missing.length ? "Select all rooms" : "Deselect all rooms";
-    button.title = overLimit ? `A selection can contain up to ${MAX_CLEANING_AREAS} destinations.` : "";
+    button.textContent = missing.length ? this.t("Select all rooms") : this.t("Deselect all rooms");
+    button.title = overLimit ? this.t("A selection can contain up to {0} destinations.", MAX_CLEANING_AREAS) : "";
   }
 
   toggleMapRooms() {
@@ -4410,11 +4746,11 @@ class RoombaHomeMapCard extends HTMLElement {
     const saving = this.floorSaving || this.roomSaving || this.zoneSaving ||
       this.restrictionSaving || this.furnitureSaving;
     const modes = this.pointModes;
-    const modeOptions = modes.join();
+    const modeOptions = [this.locale?.language, ...modes].join();
     const selector = this.$("point-cleaning-mode");
     if (this.renderedPointModes !== modeOptions) {
       this.renderedPointModes = modeOptions;
-      selector.replaceChildren(...modes.map((mode) => option(mode, MODES[mode])));
+      selector.replaceChildren(...modes.map((mode) => option(mode, this.t(MODES[mode]))));
     }
     if (!modes.includes(this.pointCleaningMode)) {
       this.pointCleaningMode = modes[0];
@@ -4438,7 +4774,7 @@ class RoombaHomeMapCard extends HTMLElement {
     modeButton.hidden = !modes.length || !this.pointRooms.length;
     modeButton.disabled = !available || editing || saving || this.submitting;
     modeButton.title = this.geometry?.virtual_walls.length
-      ? "Point cleaning requires a map without virtual walls." : "";
+      ? this.t("Point cleaning requires a map without virtual walls.") : "";
     modeButton.setAttribute("aria-pressed", pointMode);
     this.$("regions").hidden = pointMode;
     this.$("furniture-cleaning-targets").hidden = pointMode || !this.furnitureDestinations.length;
@@ -4447,7 +4783,7 @@ class RoombaHomeMapCard extends HTMLElement {
     if (pointMode) allRooms.hidden = true;
     this.$("point-cleaning-settings").hidden = !pointMode || modes.length < 2;
     this.$("point-picker").hidden = !pointMode;
-    this.$("target-heading").textContent = pointMode ? "Cleaning point" : "Cleaning areas";
+    this.$("target-heading").textContent = pointMode ? this.t("Cleaning point") : this.t("Cleaning areas");
     this.$("target-heading").hidden = !this.geometry;
     this.$("review").hidden = !this.geometry;
     const hasSelection = pointMode ? this.point : this.selected.size;
@@ -4462,9 +4798,9 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("edit-furniture").disabled = editDisabled || !this.geometry?.furniture?.editable;
     if (this.snapshot && !this.operationMessage) {
       this.$("status").textContent = pointMode
-        ? (this.point ? `Point selected in ${this.point.name}.` : "Choose a point inside a room.")
-        : (this.snapshot.map === null ? "No saved floor plans yet." :
-          this.selected.size ? `${this.selected.size} selected` : "Select a cleaning destination.");
+        ? (this.point ? this.t("Point selected in {0}.", this.point.name) : this.t("Choose a point inside a room."))
+        : (this.snapshot.map === null ? this.t("No saved floor plans yet.") :
+          this.selected.size ? this.t("{0} selected", this.selected.size) : this.t("Select a cleaning destination."));
     }
   }
 
@@ -4481,7 +4817,6 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("floor-editor").hidden = false;
     this.$("floor-operation").value = "rename";
     const name = this.$("edit-floor-name");
-    name.maxLength = settings.name_max_length ?? 16;
     name.value = settings.name ?? "";
     this.$("floor-edit-status").textContent = "";
     this.updateFloorEdit();
@@ -4507,12 +4842,16 @@ class RoombaHomeMapCard extends HTMLElement {
     draft.operation = this.$("floor-operation").value;
     draft.name = this.$("edit-floor-name").value;
     const rename = draft.operation === "rename";
-    this.$("floor-name-label").hidden = !rename;
+    const name = this.$("edit-floor-name");
+    name.hidden = !rename;
+    name.state = {
+      label: this.t("Floor name"), maxLength: this.snapshot.floor_settings.name_max_length ?? 16,
+    };
     this.$("floor-rotate-controls").hidden = rename;
     draft.rotationLabel = draft.quarterTurns === 3
-      ? "90° counterclockwise" : `${draft.quarterTurns * 90}° clockwise`;
+      ? this.t("90° counterclockwise") : this.t("{0}° clockwise", draft.quarterTurns * 90);
     this.$("floor-rotation-preview").textContent = draft.quarterTurns
-      ? `Preview · ${draft.rotationLabel}` : "Showing saved orientation";
+      ? this.t("Preview · {0}", draft.rotationLabel) : this.t("Showing saved orientation");
     const valid = rename ? draft.name.trim() && draft.name !== draft.originalName : draft.quarterTurns;
     this.$("review-floor-edit").disabled = this.floorSaving || !valid;
   }
@@ -4520,9 +4859,9 @@ class RoombaHomeMapCard extends HTMLElement {
   reviewFloorEdit() {
     const draft = this.floorDraft;
     if (!draft || this.$("review-floor-edit").disabled) return;
-    const floor = draft.originalName || "this floor";
+    const floor = draft.originalName || this.t("this floor");
     this.$("floor-edit-description").textContent = draft.operation === "rename"
-      ? `Rename ${floor} to ${draft.name}?` : `Rotate ${floor} ${draft.rotationLabel}?`;
+      ? this.t("Rename {0} to {1}?", floor, draft.name) : this.t("Rotate {0} {1}?", floor, draft.rotationLabel);
     this.$("floor-edit-dialog").showModal();
   }
 
@@ -4533,7 +4872,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.floorSaving = true;
     this.$("floor-edit-dialog").close();
     this.$("review-floor-edit").disabled = true;
-    this.$("floor-edit-status").textContent = "Saving floor settings…";
+    this.$("floor-edit-status").textContent = this.t("Saving floor settings…");
     const rename = draft.operation === "rename";
     try {
       await this._hass.callWS({
@@ -4548,10 +4887,10 @@ class RoombaHomeMapCard extends HTMLElement {
       });
       if (this.floorDraft === draft) this.closeFloorEditor();
       if (this.config.entity !== entity || this.floor !== draft.id) return;
-      this.operationMessage = rename ? "Floor name saved." : "Floor orientation saved.";
+      this.operationMessage = rename ? this.t("Floor name saved.") : this.t("Floor orientation saved.");
       this.$("status").textContent = this.operationMessage;
     } catch (error) {
-      if (this.floorDraft === draft) this.$("floor-edit-status").textContent = error.message;
+      if (this.floorDraft === draft) this.$("floor-edit-status").textContent = this.t(error.message);
     } finally {
       this.floorSaving = false;
       if (this.floorDraft === draft) this.updateFloorEdit();
@@ -4567,7 +4906,7 @@ class RoombaHomeMapCard extends HTMLElement {
     if (naming) {
       this.$("edit-room-name").maxLength = naming.max_length;
       this.$("edit-room-type").replaceChildren(
-        ...Object.entries(naming.types).map(([id, name]) => option(id, name))
+        ...Object.entries(naming.types).map(([id, name]) => option(id, this.t(name)))
       );
     } else if (this.$("room-operation").value === "rename") {
       this.$("room-operation").value = "split";
@@ -4596,14 +4935,14 @@ class RoombaHomeMapCard extends HTMLElement {
     const first = this.$("edit-room-first");
     const second = this.$("edit-room-second");
     const candidates = rooms.filter((room) => rename || (split ? room.can_split : room.adjacent.length));
-    const choices = candidates.map((room) => option(room.id, room.name ?? "Room"));
-    if (merge) choices.unshift(option("", "Select a room"));
+    const choices = candidates.map((room) => option(room.id, room.name ?? this.t("Room")));
+    if (merge) choices.unshift(option("", this.t("Select a room")));
     first.replaceChildren(...choices);
     if (candidates.some((room) => room.id === roomId)) first.value = roomId;
     const selected = candidates.find((room) => room.id === first.value);
-    second.replaceChildren(option("", "Select an adjacent room"), ...rooms.filter((room) =>
+    second.replaceChildren(option("", this.t("Select an adjacent room")), ...rooms.filter((room) =>
       selected?.adjacent.includes(room.id) && room.adjacent.includes(selected.id)
-    ).map((room) => option(room.id, room.name ?? "Room")));
+    ).map((room) => option(room.id, room.name ?? this.t("Room"))));
     this.$("edit-room-second-label").hidden = !merge;
     this.$("split-controls").hidden = !split;
     this.$("rename-room-controls").hidden = !rename;
@@ -4614,9 +4953,9 @@ class RoombaHomeMapCard extends HTMLElement {
         Object.hasOwn(types, selected?.room_type) ? selected.room_type : "other";
     }
     this.roomDraft.placing = null;
-    const instructions = merge ? "Select two adjacent rooms on the map or in the lists." : "";
+    const instructions = merge ? this.t("Select two adjacent rooms on the map or in the lists.") : "";
     this.$("room-edit-status").textContent =
-      candidates.length ? instructions : "No rooms support this operation.";
+      candidates.length ? instructions : this.t("No rooms support this operation.");
     const shape = this.geometry.regions.find((area) =>
       area.id === `${this.roomDraft.id}:rid:${first.value}`);
     if (split && shape?.polygons.length) {
@@ -4655,20 +4994,20 @@ class RoombaHomeMapCard extends HTMLElement {
   reviewRoomEdit() {
     if (!this.roomDraft || this.$("review-room-edit").disabled) return;
     const rooms = this.geometry.editable_rooms;
-    const names = this.roomDraft.roomIds.map((id) => rooms.find((room) => room.id === id)?.name ?? "Room");
+    const names = this.roomDraft.roomIds.map((id) => rooms.find((room) => room.id === id)?.name ?? this.t("Room"));
     const { operation, name, roomType } = this.roomDraft;
     const rename = operation === "rename";
-    this.$("room-edit-title").textContent = rename ? "Save room name?" : "Save room boundaries?";
+    this.$("room-edit-title").textContent = rename ? this.t("Save room name?") : this.t("Save room boundaries?");
     this.$("room-boundary-notice").hidden = rename;
     const descriptions = {
-      split: `Divide ${names[0]} on ${this.snapshot.robot}'s map?`,
-      merge: `Merge ${names.join(" and ")} on ${this.snapshot.robot}'s map?`,
-      rename: `Save ${name} as the name for ${names[0]} on ${this.snapshot.robot}'s map?`,
+      split: this.t("Divide {0} on {1}'s map?", names[0], this.snapshot.robot),
+      merge: this.t("Merge {0} on {1}'s map?", names.join(" " + this.t("and") + " "), this.snapshot.robot),
+      rename: this.t("Save {0} as the name for {1} on {2}'s map?", name, names[0], this.snapshot.robot),
     };
     this.$("room-edit-description").textContent = descriptions[operation];
     if (rename) {
       this.$("room-edit-description").append(
-        ` Room type: ${this.geometry.room_naming.types[roomType]}.`
+        " " + this.t("Room type: {0}.", this.t(this.geometry.room_naming.types[roomType]))
       );
     }
     this.$("room-edit-dialog").showModal();
@@ -4681,7 +5020,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("room-edit-dialog").close();
     this.$("review-room-edit").disabled = true;
     const rename = draft.operation === "rename";
-    this.$("room-edit-status").textContent = rename ? "Saving room name…" : "Saving room boundaries…";
+    this.$("room-edit-status").textContent = rename ? this.t("Saving room name…") : this.t("Saving room boundaries…");
     try {
       await this._hass.callWS({
         type: "roomba_home/edit_rooms",
@@ -4695,11 +5034,11 @@ class RoombaHomeMapCard extends HTMLElement {
         ...(rename ? { name: draft.name, room_type: draft.roomType } : {}),
       });
       if (this.roomDraft === draft) this.closeRoomEditor();
-      this.operationMessage = rename ? "Room name saved."
-        : draft.operation === "split" ? "Room divided." : "Rooms merged.";
+      this.operationMessage = rename ? this.t("Room name saved.")
+        : draft.operation === "split" ? this.t("Room divided.") : this.t("Rooms merged.");
       this.$("status").textContent = this.operationMessage;
     } catch (error) {
-      if (this.roomDraft === draft) this.$("room-edit-status").textContent = error.message;
+      if (this.roomDraft === draft) this.$("room-edit-status").textContent = this.t(error.message);
     } finally {
       this.roomSaving = false;
       if (this.roomDraft === draft) this.updateRoomEdit();
@@ -4728,7 +5067,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const operation = this.$("zone-operation").value;
     const zones = this.geometry.editable_zones;
     const picker = this.$("edit-zone");
-    picker.replaceChildren(...zones.map((zone) => option(zone.id, zone.name ?? "Unnamed zone")));
+    picker.replaceChildren(...zones.map((zone) => option(zone.id, zone.name ?? this.t("Unnamed zone"))));
     if (zones.some((zone) => zone.id === zoneId)) picker.value = zoneId;
     const zone = operation === "create" ? null : zones.find((entry) => entry.id === picker.value);
     this.$("zone-select-label").hidden = operation === "create";
@@ -4736,9 +5075,9 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("zone-name").value = zone?.name ?? "";
     const availability = this.$("zone-availability");
     availability.hidden = !zone;
-    availability.textContent = zone?.destination_available ? "Available for cleaning." :
-      "Saved on the map. Waiting for Roomba to publish the cleaning destination.";
-    this.$("zone-edit-status").textContent = operation !== "create" && !zone ? "No zones saved." : "";
+    availability.textContent = zone?.destination_available ? this.t("Available for cleaning.") :
+      this.t("Saved on the map. Waiting for Roomba to publish the cleaning destination.");
+    this.$("zone-edit-status").textContent = operation !== "create" && !zone ? this.t("No zones saved.") : "";
     this.zoneDraft.placing = null;
     const points = zone?.polygons.flat(2);
     const bounds = points?.length ? mapBounds(points) : [];
@@ -4771,10 +5110,10 @@ class RoombaHomeMapCard extends HTMLElement {
     const draft = this.zoneDraft;
     if (!draft || this.$("review-zone-edit").disabled) return;
     const remove = draft.operation === "delete";
-    const name = remove ? draft.zone.name ?? "Unnamed zone" : draft.name;
-    const floor = this.snapshot.maps.find((map) => map.id === draft.id)?.name ?? "this floor";
-    this.$("zone-edit-title").textContent = remove ? "Remove cleaning zone?" : "Save cleaning zone?";
-    this.$("zone-edit-description").textContent = `${remove ? "Remove" : "Save"} ${name} on ${floor}?`;
+    const name = remove ? draft.zone.name ?? this.t("Unnamed zone") : draft.name;
+    const floor = this.snapshot.maps.find((map) => map.id === draft.id)?.name ?? this.t("this floor");
+    this.$("zone-edit-title").textContent = remove ? this.t("Remove cleaning zone?") : this.t("Save cleaning zone?");
+    this.$("zone-edit-description").textContent = this.t("{0} {1} on {2}?", remove ? this.t("Remove") : this.t("Save"), name, floor);
     this.$("zone-removal-notice").hidden = !remove;
     this.$("zone-edit-dialog").showModal();
   }
@@ -4786,7 +5125,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.zoneSaving = true;
     this.$("zone-edit-dialog").close();
     this.$("review-zone-edit").disabled = true;
-    this.$("zone-edit-status").textContent = "Saving cleaning zone…";
+    this.$("zone-edit-status").textContent = this.t("Saving cleaning zone…");
     const remove = draft.operation === "delete";
     try {
       const result = await this._hass.callWS({
@@ -4802,11 +5141,11 @@ class RoombaHomeMapCard extends HTMLElement {
       if (this.zoneDraft === draft) this.closeZoneEditor();
       if (this.config.entity !== entity || this.floor !== draft.id) return;
       this.operationMessage = remove
-        ? (result.destination_available ? "Outline removed. Roomba still lists the destination." : "Cleaning zone removed.")
-        : (result.destination_available ? "Cleaning zone saved." : "Zone saved on the map. Waiting for Roomba to publish the destination.");
+        ? (result.destination_available ? this.t("Outline removed. Roomba still lists the destination.") : this.t("Cleaning zone removed."))
+        : (result.destination_available ? this.t("Cleaning zone saved.") : this.t("Zone saved on the map. Waiting for Roomba to publish the destination."));
       this.$("status").textContent = this.operationMessage;
     } catch (error) {
-      if (this.zoneDraft === draft) this.$("zone-edit-status").textContent = error.message;
+      if (this.zoneDraft === draft) this.$("zone-edit-status").textContent = this.t(error.message);
     } finally {
       this.zoneSaving = false;
       if (this.zoneDraft === draft) this.updateZoneEdit();
@@ -4836,14 +5175,14 @@ class RoombaHomeMapCard extends HTMLElement {
     const shapes = this.geometry.editable_restrictions;
     const picker = this.$("restriction-target");
     picker.replaceChildren(...shapes.map((shape, index) =>
-      option(shape.id, `${RESTRICTION_TYPES[shape.kind]} ${index + 1}`)));
+      option(shape.id, `${this.t(RESTRICTION_TYPES[shape.kind])} ${index + 1}`)));
     if (shapes.some((shape) => shape.id === identifier)) picker.value = identifier;
     const create = operation === "create";
     const shape = create ? null : shapes.find((item) => item.id === picker.value);
     this.$("restriction-kind-label").hidden = !create;
     this.$("restriction-select-label").hidden = create;
     this.$("restriction-shape").hidden = operation === "delete" || (!create && !shape);
-    this.$("restriction-edit-status").textContent = !create && !shape ? "No restrictions saved." : "";
+    this.$("restriction-edit-status").textContent = !create && !shape ? this.t("No restrictions saved.") : "";
     this.restrictionDraft.placing = null;
     const bounds = shape?.kind === "wall" ? shape.points.flat() : shape ? mapBounds(shape.points) : [];
     this.setRestrictionBounds(bounds, false);
@@ -4864,16 +5203,16 @@ class RoombaHomeMapCard extends HTMLElement {
       shape.id === this.$("restriction-target").value);
     draft.kind = create ? this.$("restriction-kind").value : draft.shape?.kind;
     const wall = draft.kind === "wall";
-    this.$("place-restriction").textContent = wall ? "Place wall on map" : "Place rectangle on map";
-    this.$("restriction-coordinate-title").textContent = wall ? "Endpoint coordinates" : "Rectangle coordinates";
+    this.$("place-restriction").textContent = wall ? this.t("Place wall on map") : this.t("Place rectangle on map");
+    this.$("restriction-coordinate-title").textContent = wall ? this.t("Endpoint coordinates") : this.t("Rectangle coordinates");
     for (const axis of ["x", "y"]) {
-      this.$(`restriction-${axis}1-label`).textContent = `First ${wall ? "endpoint" : "corner"} ${axis.toUpperCase()}`;
-      this.$(`restriction-${axis}2-label`).textContent = `${wall ? "Second endpoint" : "Opposite corner"} ${axis.toUpperCase()}`;
+      this.$(`restriction-${axis}1-label`).textContent = this.t("First {0} {1}", wall ? this.t("endpoint") : this.t("corner"), axis.toUpperCase());
+      this.$(`restriction-${axis}2-label`).textContent = `${wall ? this.t("Second endpoint") : this.t("Opposite corner")} ${axis.toUpperCase()}`;
     }
     if (draft.placing != null) {
-      const first = wall ? "first endpoint" : "first corner";
-      const second = wall ? "second endpoint" : "opposite corner";
-      this.$("restriction-edit-status").textContent = `Select the ${draft.placing === 0 ? first : second} on the map.`;
+      const first = wall ? this.t("first endpoint") : this.t("first corner");
+      const second = wall ? this.t("second endpoint") : this.t("opposite corner");
+      this.$("restriction-edit-status").textContent = this.t("Select the {0} on the map.", draft.placing === 0 ? first : second);
     }
     draft.bounds = draft.changedBounds ? this.restrictionFields.map((input) => input.valueAsNumber) : null;
     const [x1, y1, x2, y2] = draft.bounds ?? [];
@@ -4887,11 +5226,11 @@ class RoombaHomeMapCard extends HTMLElement {
     const draft = this.restrictionDraft;
     if (!draft || this.$("review-restriction-edit").disabled) return;
     const remove = draft.operation === "delete";
-    const floor = this.snapshot.floor_settings?.name ?? "this floor";
-    const type = RESTRICTION_TYPES[draft.kind].toLowerCase();
-    this.$("restriction-edit-title").textContent = remove ? "Remove restriction?" : "Save restriction?";
+    const floor = this.snapshot.floor_settings?.name ?? this.t("this floor");
+    const type = this.t(RESTRICTION_TYPES[draft.kind]).toLowerCase();
+    this.$("restriction-edit-title").textContent = remove ? this.t("Remove restriction?") : this.t("Save restriction?");
     this.$("restriction-edit-description").textContent =
-      `${remove ? "Remove" : "Save"} the ${type} on ${floor}?`;
+      this.t("{0} the {1} on {2}?", remove ? this.t("Remove") : this.t("Save"), type, floor);
     this.$("restriction-edit-dialog").showModal();
   }
 
@@ -4903,7 +5242,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.restrictionSaving = true;
     this.$("restriction-edit-dialog").close();
     this.$("review-restriction-edit").disabled = true;
-    this.$("restriction-edit-status").textContent = "Saving restriction…";
+    this.$("restriction-edit-status").textContent = this.t("Saving restriction…");
     try {
       await this._hass.callWS({
         type: "roomba_home/edit_restrictions",
@@ -4917,10 +5256,10 @@ class RoombaHomeMapCard extends HTMLElement {
       });
       if (this.restrictionDraft === draft) this.closeRestrictionEditor();
       if (this.config.entity !== entity || this.floor !== draft.id) return;
-      this.operationMessage = remove ? "Restriction removed." : "Restriction saved.";
+      this.operationMessage = remove ? this.t("Restriction removed.") : this.t("Restriction saved.");
       this.$("status").textContent = this.operationMessage;
     } catch (error) {
-      if (this.restrictionDraft === draft) this.$("restriction-edit-status").textContent = error.message;
+      if (this.restrictionDraft === draft) this.$("restriction-edit-status").textContent = this.t(error.message);
     } finally {
       this.restrictionSaving = false;
       if (this.restrictionDraft === draft) this.updateRestrictionEdit();
@@ -4933,7 +5272,7 @@ class RoombaHomeMapCard extends HTMLElement {
     if (button.disabled || button.hidden) return;
     this.furnitureDraft = { ...this.snapshot.map, inventoryId: this.snapshot.inventory_id };
     this.$("furniture-kind").replaceChildren(...Object.entries(this.geometry.furniture.types)
-      .map(([kind, label]) => option(kind, label)));
+      .map(([kind, label]) => option(kind, this.t(label))));
     this.$("furniture-editor").hidden = false;
     this.$("furniture-operation").value = "create";
     this.renderFurnitureEditor();
@@ -4952,7 +5291,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const { items, types } = this.geometry.furniture;
     const picker = this.$("furniture-target");
     picker.replaceChildren(...items.map(({ id, kind, source }, index) =>
-      option(id, `${types[kind]} ${index + 1} · ${source === "robot" ? "Detected" : "Added"}`)));
+      option(id, `${this.t(types[kind])} ${index + 1} · ${source === "robot" ? this.t("Detected") : this.t("Added")}`)));
     if (items.some((item) => item.id === identifier)) picker.value = identifier;
     const draft = this.furnitureDraft;
     draft.operation = this.$("furniture-operation").value;
@@ -4962,7 +5301,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("furniture-kind-label").hidden = !create;
     this.$("furniture-target-label").hidden = create;
     this.$("furniture-placement").hidden = draft.operation === "delete" || (!create && !draft.item);
-    this.$("furniture-status").textContent = !create && !draft.item ? "No furniture on this floor." : "";
+    this.$("furniture-status").textContent = !create && !draft.item ? this.t("No furniture on this floor.") : "";
     this.setFurnitureFields(draft.item?.pose ?? ["", "", 1, 1, 0]);
   }
 
@@ -4988,10 +5327,10 @@ class RoombaHomeMapCard extends HTMLElement {
     const draft = this.furnitureDraft;
     if (!draft || this.$("review-furniture-edit").disabled) return;
     const remove = draft.operation === "delete";
-    const name = this.geometry.furniture.types[draft.kind];
-    const floor = this.snapshot.floor_settings?.name?.trim() || "this floor";
-    this.$("furniture-edit-title").textContent = remove ? "Remove furniture?" : "Save furniture?";
-    this.$("furniture-edit-description").textContent = `${remove ? "Remove" : "Save"} ${name} on ${floor}?`;
+    const name = this.t(this.geometry.furniture.types[draft.kind]);
+    const floor = this.snapshot.floor_settings?.name?.trim() || this.t("this floor");
+    this.$("furniture-edit-title").textContent = remove ? this.t("Remove furniture?") : this.t("Save furniture?");
+    this.$("furniture-edit-description").textContent = this.t("{0} {1} on {2}?", remove ? this.t("Remove") : this.t("Save"), name, floor);
     this.$("furniture-edit-dialog").showModal();
   }
 
@@ -5003,7 +5342,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.furnitureSaving = true;
     this.$("furniture-edit-dialog").close();
     this.$("review-furniture-edit").disabled = true;
-    this.$("furniture-status").textContent = "Saving furniture…";
+    this.$("furniture-status").textContent = this.t("Saving furniture…");
     try {
       await this._hass.callWS({
         type: "roomba_home/edit_furniture",
@@ -5017,10 +5356,10 @@ class RoombaHomeMapCard extends HTMLElement {
       });
       if (this.furnitureDraft === draft) this.closeFurnitureEditor();
       if (this.config.entity !== entity || this.floor !== draft.id) return;
-      this.operationMessage = remove ? "Furniture removed." : "Furniture saved.";
+      this.operationMessage = remove ? this.t("Furniture removed.") : this.t("Furniture saved.");
       this.$("status").textContent = this.operationMessage;
     } catch (error) {
-      if (this.furnitureDraft === draft) this.$("furniture-status").textContent = error.message;
+      if (this.furnitureDraft === draft) this.$("furniture-status").textContent = this.t(error.message);
     } finally {
       this.furnitureSaving = false;
       if (this.furnitureDraft === draft) this.updateFurnitureDraft();
@@ -5042,10 +5381,10 @@ class RoombaHomeMapCard extends HTMLElement {
     };
     const areas = new Map([...this.geometry.regions, ...this.furnitureDestinations]
       .map(({ id, name }) => [id, name]));
-    const names = this.confirmation.regions.map((id) => areas.get(id) || "Area");
+    const names = this.confirmation.regions.map((id) => areas.get(id) || this.t("Area"));
     this.$("confirm-text").textContent = point
-      ? `${data.robot} will ${MODES[this.pointCleaningMode].toLowerCase()} around the marked point in ${point.name}.`
-      : `${data.robot} will clean ${names.join(", ")}.`;
+      ? this.t("{0} will clean around the marked point in {2}. Mode: {1}.", data.robot, this.t(MODES[this.pointCleaningMode]), point.name)
+      : this.t("{0} will clean {1}.", data.robot, names.join(", "));
     this.$("customize-cleaning").hidden = Boolean(point || !data.cleaning);
     this.dialog.showModal();
   }
@@ -5073,7 +5412,7 @@ class RoombaHomeMapCard extends HTMLElement {
         this.$("clean-everywhere").disabled || this.dialog.open) return;
     this.confirmation = { everywhere: true, entity: this.config.entity };
     this.$("confirm-text").textContent =
-      `${this.robotOverview.robot} will clean every reachable area using its next-cleaning preferences.`;
+      this.t("{0} will clean every reachable area using its next-cleaning preferences.", this.robotOverview.robot);
     this.$("customize-cleaning").hidden = true;
     this.dialog.showModal();
   }
@@ -5089,7 +5428,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.confirmation = null;
     this.dialog.close();
     this.updateSelection();
-    this.operationMessage = "Sending cleaning request…";
+    this.operationMessage = this.t("Sending cleaning request…");
     this.$("status").textContent = this.operationMessage;
     try {
       const review = { map_id: choice.id, version: choice.version };
@@ -5110,9 +5449,9 @@ class RoombaHomeMapCard extends HTMLElement {
       this.selected.clear();
       this.point = null;
       this.draw();
-      this.operationMessage = "Cleaning request sent. Check the robot state.";
+      this.operationMessage = this.t("Cleaning request sent. Check the robot state.");
     } catch (error) {
-      this.operationMessage = error?.message || "The robot did not accept the request.";
+      this.operationMessage = this.t(error?.message) || this.t("The robot did not accept the request.");
     } finally {
       this.submitting = false;
       this.$("status").textContent = this.operationMessage;
@@ -5126,7 +5465,7 @@ class RoombaHomeMapCard extends HTMLElement {
       service_data: data, target: { entity_id: entity }, return_response: true,
     });
     const response = result.response?.[entity];
-    if (!response) throw new Error("Home Assistant did not return an action response.");
+    if (!response) throw new Error(this.t("Home Assistant did not return an action response."));
     return response;
   }
 
@@ -5139,11 +5478,11 @@ class RoombaHomeMapCard extends HTMLElement {
     const status = this.$("impact-status");
     list.replaceChildren();
     this.$("impact-areas").textContent = areas.map(({ name }) => name).join(", ");
-    status.textContent = "Checking saved routines and weekly schedules…";
+    status.textContent = this.t("Checking saved routines and weekly schedules…");
     status.hidden = false;
     this.impactLoading = true;
     this.$("impact-dialog").showModal();
-    const sources = [["routines", "Routine"], ["schedules", "Weekly schedule"]];
+    const sources = [["routines", this.t("Routine")], ["schedules", this.t("Weekly schedule")]];
     const results = await Promise.allSettled(sources.map(([source]) =>
       this.callAction(`list_cleaning_${source}`, {}, entity)));
     this.impactLoading = false;
@@ -5151,23 +5490,23 @@ class RoombaHomeMapCard extends HTMLElement {
     for (const [index, result] of results.entries()) {
       const [source, label] = sources[index];
       if (result.status === "rejected" || !Array.isArray(result.value[source])) {
-        messages.push(`Could not check ${source}.`);
+        messages.push(this.t("Could not check {0}.", source));
         continue;
       }
       let unknown = 0;
       for (const row of result.value[source]) {
         if (row.regions?.some((id) => chosen.has(id))) {
           const item = document.createElement("li");
-          item.textContent = `${label} · ${row.name ?? "Unnamed"}`;
+          item.textContent = `${label} · ${row.name ?? this.t("Unnamed")}`;
           list.append(item);
         } else if (!row.regions?.length || (source === "routines" && !row.region_settings)) {
           unknown++;
         }
       }
-      if (unknown) messages.push(`Some ${source} have unverified destinations.`);
+      if (unknown) messages.push(this.t("Some {0} have unverified destinations.", source));
     }
     if (!list.childElementCount && !messages.length) {
-      messages.push("No matching routines or weekly schedules were returned.");
+      messages.push(this.t("No matching routines or weekly schedules were returned."));
     }
     status.textContent = messages.join(" ");
     status.hidden = !messages.length;
@@ -5193,13 +5532,13 @@ class RoombaHomeMapCard extends HTMLElement {
     if (!this.routineDialog.open) this.routineDialog.showModal();
     if (selection) return;
     const kind = schedule ? "schedules" : "routines";
-    this.$("routine-status").textContent = `Loading ${kind}…`;
+    this.$("routine-status").textContent = this.t("Loading {0}…", kind);
     try {
       const result = await this.callAction(`list_cleaning_${kind}`, {}, entity);
       if (this.config.entity === entity) this.routines = result[kind];
       this.$("routine-status").textContent = "";
     } catch (error) {
-      this.$("routine-status").textContent = error?.message || `Could not load ${kind}.`;
+      this.$("routine-status").textContent = this.t(error?.message) || this.t("Could not load {0}.", kind);
     } finally {
       this.routineBusy = false;
       this.renderRoutine();
@@ -5235,14 +5574,14 @@ class RoombaHomeMapCard extends HTMLElement {
     try {
       const result = await this._hass.callWS({ type: "roomba_home/floor_routines", entity_id: this.config.entity,
         map_id: id, version, include_saved: true });
-      if (result.map_id !== id || result.version !== version) throw Error("The floor changed. Refresh quick routines.");
+      if (result.map_id !== id || result.version !== version) throw Error(this.t("The floor changed. Refresh quick routines."));
       if (this.floorShortcuts !== reading || this.floorShortcutScope() !== scope) return;
       reading.readAt = Date.now();
       const areas = new Set([...this.geometry.regions, ...this.furnitureDestinations].map(({ id }) => id));
       reading.options = [...result.saved, ...result.routines].filter(({ choose_point, region_settings }) =>
         choose_point ? this.pointAvailable : region_settings?.length && region_settings.every(({ id }) => areas.has(id)));
     } catch (error) {
-      reading.error = error?.message || "Roomba's routines are unavailable.";
+      reading.error = this.t(error?.message) || this.t("Roomba's routines are unavailable.");
     } finally {
       reading.pending = false;
       if (this.floorShortcuts === reading && this.floorShortcutScope() === scope) this.renderFloorShortcuts();
@@ -5253,8 +5592,8 @@ class RoombaHomeMapCard extends HTMLElement {
     const reading = this.floorShortcuts;
     const options = reading?.options ?? [];
     const status = this.$("floor-shortcut-status");
-    status.textContent = reading?.pending ? "Reading Roomba's routines…"
-      : reading?.error ?? (reading && !options.length ? "No quick routines are available for this floor." : "");
+    status.textContent = reading?.pending ? this.t("Reading Roomba's routines…")
+      : reading?.error ?? (reading && !options.length ? this.t("No quick routines are available for this floor.") : "");
     status.hidden = !status.textContent;
     this.$("refresh-floor-shortcuts").disabled = Boolean(reading?.pending);
     const list = this.$("floor-shortcut-list");
@@ -5265,7 +5604,7 @@ class RoombaHomeMapCard extends HTMLElement {
       button.type = "button";
       const minutes = item.estimate?.duration_minutes ?? (item.duration_seconds == null ? null : item.duration_seconds / 60);
       button.textContent = [[item.icon, item.name].filter(Boolean).join(" "),
-        item.last_run ? historyTime(item.last_run) : null, minutes == null ? null : `${Math.ceil(minutes)} min`]
+        item.last_run ? this.historyTime(item.last_run) : null, minutes == null ? null : this.t("{0} min", Math.ceil(minutes))]
         .filter(Boolean).join(" · ");
       if (item.color) button.style.borderInlineStartColor = item.color;
       button.onclick = () => this.openFloorShortcut(item, reading);
@@ -5330,15 +5669,15 @@ class RoombaHomeMapCard extends HTMLElement {
     const locked = busy || saved?.editable === false;
     const schedule = Boolean(this.scheduleEditor);
     const selection = Boolean(this.cleaningEditor);
-    this.$("routine-title").textContent = selection ? "Cleaning preferences"
-      : schedule ? "Cleaning schedules" : "Cleaning routines";
+    this.$("routine-title").textContent = selection ? this.t("Cleaning preferences")
+      : schedule ? this.t("Cleaning schedules") : this.t("Cleaning routines");
     this.$("routine-picker").hidden = selection;
-    this.$("routine-list-label").textContent = schedule ? "Schedule" : "Routine";
+    this.$("routine-list-label").textContent = schedule ? this.t("Schedule") : this.t("Routine");
     this.$("quick-routine-fields").hidden = schedule || selection;
     const source = this.$("routine-list");
-    source.replaceChildren(option("", schedule ? "New schedule" : "New routine"), ...this.routines
+    source.replaceChildren(option("", schedule ? this.t("New schedule") : this.t("New routine")), ...this.routines
       .map((routine) => option(routine.id, schedule
-        ? [routine.name, routine.time, routine.enabled ? "Enabled" : "Disabled"].filter(Boolean).join(" · ")
+        ? [routine.name, routine.time, routine.enabled ? this.t("Enabled") : this.t("Disabled")].filter(Boolean).join(" · ")
         : [routine.icon, routine.name].filter(Boolean).join(" "))));
     source.value = saved?.id ?? "";
     source.disabled = busy;
@@ -5350,8 +5689,12 @@ class RoombaHomeMapCard extends HTMLElement {
     const input = this.$("routine-name");
     input.value = name;
     input.disabled = locked || selection;
-    input.required = !selection && (!schedule || !saved);
-    this.$("routine-name-label").hidden = selection;
+    input.state = {
+      label: this.t("Name"), maxLength: 120, required: !selection && (!schedule || !saved),
+      requiredMessage: this.t("Enter a name."),
+      tooShortMessage: this.t("Enter more characters."), tooLongMessage: this.t("Enter fewer characters."),
+    };
+    input.hidden = selection;
     this.renderRoutineAppearance(locked, !selection && !schedule);
     this.renderScheduleTiming(locked);
     const estimate = this.$("routine-estimate");
@@ -5359,12 +5702,12 @@ class RoombaHomeMapCard extends HTMLElement {
     estimate.hidden = minutes == null;
     if (minutes != null) {
       const confidence = saved.estimate.confidence;
-      const suffix = confidence ? ` · ${historyLabel(confidence)} confidence` : "";
-      estimate.textContent = `Saved estimate: ${Math.ceil(minutes)} min${suffix}`;
+      const suffix = confidence ? " " + this.t("· {0} confidence", this.historyLabel(confidence)) : "";
+      estimate.textContent = this.t("Saved estimate: {0} min{1}", Math.ceil(minutes), suffix);
     }
     const note = this.$("routine-region-note");
     note.hidden = regions !== null;
-    note.textContent = "Some destinations or settings could not be resolved on this floor plan.";
+    note.textContent = this.t("Some destinations or settings could not be resolved on this floor plan.");
     const order = this.$("routine-order");
     this.$("routine-order-label").hidden = schedule || !regions?.length ||
       regions.some(({ id }) => id.includes(":furniture:"));
@@ -5379,7 +5722,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.renderRoutineGlobalPreset();
     const add = this.$("add-routine-region");
     const remaining = [...this.routineAreas].filter(([id]) => !regions?.some((area) => area.id === id));
-    add.replaceChildren(option("", "Choose an area"), ...remaining.map(([id, label]) => option(id, label)));
+    add.replaceChildren(option("", this.t("Choose an area")), ...remaining.map(([id, label]) => option(id, label)));
     this.$("add-routine-region-label").hidden = regions === null || locked || regions.length >= MAX_CLEANING_AREAS;
     add.disabled = !remaining.length;
     this.$("copy-routine").hidden = selection;
@@ -5387,7 +5730,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.$("use-routine-in-schedule").hidden = !this.canUseRoutineInSchedule();
     const deleteButton = this.$("remove-routine");
     deleteButton.hidden = selection;
-    deleteButton.textContent = "Delete";
+    deleteButton.textContent = this.t("Delete");
     deleteButton.disabled = locked || !saved;
     const runButton = this.$("run-routine");
     runButton.hidden = schedule;
@@ -5397,10 +5740,10 @@ class RoombaHomeMapCard extends HTMLElement {
     const toggle = this.$("toggle-schedule");
     toggle.hidden = !schedule || !saved;
     toggle.disabled = locked;
-    toggle.textContent = saved?.enabled ? "Disable schedule" : "Enable schedule";
+    toggle.textContent = saved?.enabled ? this.t("Disable schedule") : this.t("Enable schedule");
     const save = this.$("save-routine");
     save.hidden = selection;
-    save.textContent = schedule ? "Save schedule" : "Save routine";
+    save.textContent = schedule ? this.t("Save schedule") : this.t("Save routine");
     save.disabled = selection || locked || (!saved && !regions?.length);
     const saveAs = this.$("save-cleaning-as-routine");
     saveAs.hidden = !selection;
@@ -5411,6 +5754,7 @@ class RoombaHomeMapCard extends HTMLElement {
 
   renderRoutineAppearance(locked, visible) {
     const appearance = this.$("routine-appearance");
+    this.$("routine-appearance-options").hidden = !visible;
     appearance.hidden = !visible;
     appearance.disabled = locked;
     if (!visible) return;
@@ -5441,7 +5785,7 @@ class RoombaHomeMapCard extends HTMLElement {
       swatch.type = "button";
       swatch.value = hex.toLowerCase();
       swatch.style.backgroundColor = hex;
-      swatch.setAttribute("aria-label", label);
+      swatch.setAttribute("aria-label", this.t(label));
       swatch.onclick = () => {
         color.value = swatch.value;
         color.oninput();
@@ -5466,7 +5810,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const days = this.$("schedule-days");
     days.hidden = frequency !== "weekly";
     days.disabled = locked;
-    this.$("schedule-day-options").replaceChildren(...["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    this.$("schedule-day-options").replaceChildren(...[this.t("Mon"), this.t("Tue"), this.t("Wed"), this.t("Thu"), this.t("Fri"), this.t("Sat"), this.t("Sun")]
       .map((day, index) => {
         const label = document.createElement("label");
         const check = document.createElement("input");
@@ -5491,16 +5835,16 @@ class RoombaHomeMapCard extends HTMLElement {
     const list = this.$("quick-routines");
     button.disabled = !current || this.routineBusy || Boolean(reading?.pending);
     const options = reading?.options ?? [];
-    status.textContent = reading?.pending ? "Reading Roomba's routines…"
-      : (reading?.error ?? (reading && !options.length ? "Roomba returned no routines for this floor." : ""));
+    status.textContent = reading?.pending ? this.t("Reading Roomba's routines…")
+      : (reading?.error ?? (reading && !options.length ? this.t("Roomba returned no routines for this floor.") : ""));
     status.hidden = !status.textContent;
     list.hidden = !options.length;
     list.replaceChildren(...options.map((option) => {
       const item = document.createElement("li");
       const name = document.createElement("span");
       const details = [option.name];
-      if (option.last_run) details.push(historyTime(option.last_run));
-      if (option.duration_seconds != null) details.push(`${Math.ceil(option.duration_seconds / 60)} min`);
+      if (option.last_run) details.push(this.historyTime(option.last_run));
+      if (option.duration_seconds != null) details.push(this.t("{0} min", Math.ceil(option.duration_seconds / 60)));
       name.textContent = details.join(" · ");
       item.append(name);
       const regions = option.region_settings;
@@ -5508,7 +5852,7 @@ class RoombaHomeMapCard extends HTMLElement {
       if (loadable || (option.choose_point && this.pointAvailable)) {
         const load = document.createElement("button");
         load.type = "button";
-        load.textContent = option.choose_point ? "Choose point" : "Load draft";
+        load.textContent = option.choose_point ? this.t("Choose point") : this.t("Load draft");
         load.setAttribute("aria-label", `${load.textContent} · ${details.join(" · ")}`);
         load.disabled = Boolean(this.routineBusy);
         load.onclick = () => this.loadQuickDraft(option, reading);
@@ -5516,7 +5860,7 @@ class RoombaHomeMapCard extends HTMLElement {
       } else {
         const unavailable = document.createElement("span");
         unavailable.className = "muted";
-        unavailable.textContent = "Unavailable on this floor plan";
+        unavailable.textContent = this.t("Unavailable on this floor plan");
         item.append(unavailable);
       }
       return item;
@@ -5532,10 +5876,10 @@ class RoombaHomeMapCard extends HTMLElement {
     this.renderQuickRoutines();
     try {
       const response = await this.callAction("list_map_routines", { map_id: id, version }, entity);
-      if (response.map_id !== id || response.version !== version) throw new Error("The floor changed. Open routines again.");
+      if (response.map_id !== id || response.version !== version) throw new Error(this.t("The floor changed. Open routines again."));
       reading.options = response.routines;
     } catch (error) {
-      reading.error = error?.message || "Roomba's routines are unavailable.";
+      reading.error = this.t(error?.message) || this.t("Roomba's routines are unavailable.");
     } finally {
       reading.pending = false;
       if (this.quickRoutines === reading && this.config.entity === entity && this.routineDialog.open) {
@@ -5557,7 +5901,7 @@ class RoombaHomeMapCard extends HTMLElement {
     this.routineDraft = {
       name: option.name, regions: regions.map((region) => ({ ...region })), ordered: option.ordered !== false,
     };
-    this.$("routine-status").textContent = "Review the loaded areas and preferences.";
+    this.$("routine-status").textContent = this.t("Review the loaded areas and preferences.");
     this.renderRoutine();
     this.$("routine-name").focus();
   }
@@ -5578,21 +5922,21 @@ class RoombaHomeMapCard extends HTMLElement {
     message.hidden = !reading;
     areas.hidden = !result;
     if (!result) {
-      message.textContent = reading?.pending ? "Reading Roomba's estimates…" : (reading?.error ?? "");
+      message.textContent = reading?.pending ? this.t("Reading Roomba's estimates…") : (reading?.error ?? "");
       areas.replaceChildren();
       return;
     }
-    const duration = (seconds) => `${Math.ceil(seconds / 60)} min`;
-    if (result.duration_seconds != null) message.textContent = `Draft estimate · ${duration(result.duration_seconds)}`;
+    const duration = (seconds) => this.t("{0} min", Math.ceil(seconds / 60));
+    if (result.duration_seconds != null) message.textContent = this.t("Draft estimate · {0}", duration(result.duration_seconds));
     else if (result.partial_duration_seconds != null) {
       const known = result.areas.filter(({ duration_seconds }) => duration_seconds != null).length;
-      message.textContent = `Known time · ${duration(result.partial_duration_seconds)} for ${known} of ${result.areas.length} areas`;
-    } else message.textContent = "Roomba has no estimate for this draft.";
+      message.textContent = this.t("Known time · {0} for {1} of {2} areas", duration(result.partial_duration_seconds), known, result.areas.length);
+    } else message.textContent = this.t("Roomba has no estimate for this draft.");
     areas.replaceChildren(...result.areas.map((area) => {
       const row = document.createElement("li");
       const time = area.duration_seconds != null ? duration(area.duration_seconds)
-        : (area.ambiguous ? "Choose more specific preferences" : "Unavailable");
-      row.textContent = `${this.routineAreas.get(area.id) ?? "Area"} · ${time}`;
+        : (area.ambiguous ? this.t("Choose more specific preferences") : this.t("Unavailable"));
+      row.textContent = `${this.routineAreas.get(area.id) ?? this.t("Area")} · ${time}`;
       return row;
     }));
   }
@@ -5610,7 +5954,7 @@ class RoombaHomeMapCard extends HTMLElement {
         regions: JSON.parse(reading.regions), floor: { map_id: id, version, inventory_id: selectionId },
       }, entity);
     } catch (error) {
-      reading.error = error?.message || "Roomba could not estimate this draft.";
+      reading.error = this.t(error?.message) || this.t("Roomba could not estimate this draft.");
     } finally {
       reading.pending = false;
       if (this.routineEstimate === reading && this.config.entity === entity && this.routineDialog.open) {
@@ -5639,12 +5983,12 @@ class RoombaHomeMapCard extends HTMLElement {
     const draft = this.routineDraft;
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    summary.textContent = "Roomba's remembered settings";
+    summary.textContent = this.t("Roomba's remembered settings");
     details.append(summary);
     if (remembered.last_mode) {
       const last = document.createElement("p");
       last.className = "muted";
-      last.textContent = `Last mode · ${MODES[remembered.last_mode]}`;
+      last.textContent = this.t("Last mode · {0}", this.t(MODES[remembered.last_mode]));
       details.append(last);
     }
     const profiles = document.createElement("ul");
@@ -5655,19 +5999,19 @@ class RoombaHomeMapCard extends HTMLElement {
       const values = Object.entries(SETTINGS).flatMap(([key, label]) => {
         const value = settings[key];
         if (value == null) return [];
-        const display = typeof value === "boolean" ? (value ? "On" : "Off") : value;
-        return [`${label} ${display}`];
+        const display = typeof value === "boolean" ? (value ? this.t("On") : this.t("Off")) : value;
+        return [`${this.t(label)} ${display}`];
       });
-      const mode = MODES[settings.mode];
-      line.textContent = [mode, `Mode ${profile.mode_code}`,
-        PRESET_LABELS[profile.preset] ?? (profile.preset && historyLabel(profile.preset)),
-        profile.updated_at && historyTime(profile.updated_at), ...values].filter(Boolean).join(" · ");
+      const mode = this.t(MODES[settings.mode]);
+      line.textContent = [mode, this.t("Mode {0}", profile.mode_code),
+        this.t(PRESET_LABELS[profile.preset]) ?? (profile.preset && this.historyLabel(profile.preset)),
+        profile.updated_at && this.historyTime(profile.updated_at), ...values].filter(Boolean).join(" · ");
       if (profile.can_apply !== true) return line;
       const use = document.createElement("button");
       use.type = "button";
-      use.textContent = "Use these settings";
+      use.textContent = this.t("Use these settings");
       use.setAttribute("aria-label",
-        `Use ${mode} settings for ${this.routineAreas.get(region.id)}, mode ${profile.mode_code}`);
+        this.t("Use {0} settings for {1}, mode {2}", mode, this.routineAreas.get(region.id), profile.mode_code));
       use.disabled = locked;
       const reviewedSettings = JSON.stringify(settings);
       use.onclick = () => {
@@ -5685,8 +6029,8 @@ class RoombaHomeMapCard extends HTMLElement {
           disclosure.querySelector("summary").focus();
         }
         this.$("routine-status").textContent = matches
-          ? "Copied Roomba's settings to this area."
-          : "The remembered settings changed. Review them again.";
+          ? this.t("Copied Roomba's settings to this area.")
+          : this.t("The remembered settings changed. Review them again.");
       };
       line.append(use);
       return line;
@@ -5709,7 +6053,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const regions = JSON.stringify(draft.regions);
     const request = this.smartPresetRequest = {};
     const status = this.$("routine-status");
-    const reading = "Reading Roomba's room recommendations…";
+    const reading = this.t("Reading Roomba's room recommendations…");
     status.textContent = reading;
     const current = () => this.smartPresetRequest === request && this.routineDialog.open &&
       this.config.entity === entity && this.routineDraft === draft && !this.routineBusy &&
@@ -5721,7 +6065,7 @@ class RoombaHomeMapCard extends HTMLElement {
       });
       if (!current()) return;
       if (scores.map?.id !== id || scores.map?.version !== version) {
-        status.textContent = "The floor changed. Review the current map and try again.";
+        status.textContent = this.t("The floor changed. Review the current map and try again.");
         return;
       }
       let updated = 0;
@@ -5733,11 +6077,11 @@ class RoombaHomeMapCard extends HTMLElement {
         updated++;
       }
       this.renderRoutine();
-      if (!updated) status.textContent = "Roomba has no compatible recommendations for these areas.";
-      else if (areas.length === 1) status.textContent = "Applied Roomba's recommendations to this area.";
-      else status.textContent = `Applied Roomba's recommendations to ${updated} of ${areas.length} areas.`;
+      if (!updated) status.textContent = this.t("Roomba has no compatible recommendations for these areas.");
+      else if (areas.length === 1) status.textContent = this.t("Applied Roomba's recommendations to this area.");
+      else status.textContent = this.t("Applied Roomba's recommendations to {0} of {1} areas.", updated, areas.length);
     } catch (error) {
-      if (current()) status.textContent = error?.message || "Roomba's room recommendations are unavailable.";
+      if (current()) status.textContent = this.t(error?.message) || this.t("Roomba's room recommendations are unavailable.");
     } finally {
       if (this.smartPresetRequest === request) {
         this.smartPresetRequest = null;
@@ -5755,7 +6099,7 @@ class RoombaHomeMapCard extends HTMLElement {
       recipes.every((choices) => Object.hasOwn(choices, key)));
     if (regions?.some((region) => this.canApplySmartPreset(region))) keys.push("smart");
     this.$("routine-preset-all-label").hidden = recipes.length < 2 || !keys.length;
-    showPresetChoices(select, keys, locked);
+    showPresetChoices(select, keys, locked, this.t.bind(this));
     select.onchange = async () => {
       const key = select.value;
       if (locked || recipes.length < 2 || !keys.includes(key)) return;
@@ -5780,7 +6124,7 @@ class RoombaHomeMapCard extends HTMLElement {
     item.append(title);
     const actions = document.createElement("div");
     actions.className = "routine-region-controls";
-    for (const [text, offset] of [["Move up", -1], ["Move down", 1], ["Remove", 0]]) {
+    for (const [text, offset] of [[this.t("Move up"), -1], [this.t("Move down"), 1], [this.t("Remove"), 0]]) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = text;
@@ -5801,10 +6145,10 @@ class RoombaHomeMapCard extends HTMLElement {
     const remembered = this.rememberedSettings(region, locked);
     if (remembered) item.append(remembered);
     const capabilities = this.snapshot?.cleaning ?? {};
-    const modes = (capabilities.modes ?? []).map((mode) => option(mode, MODES[mode]));
+    const modes = (capabilities.modes ?? []).map((mode) => option(mode, this.t(MODES[mode])));
     const presetField = document.createElement("label");
     presetField.className = "routine-field";
-    presetField.textContent = "Cleaning preset";
+    presetField.textContent = this.t("Cleaning preset");
     const preset = document.createElement("select");
     preset.dataset.routinePreset = "";
     presetField.append(preset);
@@ -5825,7 +6169,7 @@ class RoombaHomeMapCard extends HTMLElement {
       const keys = Object.keys(this.routinePresetsFor(region));
       if (this.canApplySmartPreset(region)) keys.push("smart");
       presetField.hidden = !keys.length;
-      showPresetChoices(preset, keys, locked);
+      showPresetChoices(preset, keys, locked, this.t.bind(this));
       const mode = region.mode ?? capabilities.default_mode;
       for (const field of item.querySelectorAll("[data-setting]")) {
         const key = field.dataset.setting;
@@ -5833,7 +6177,7 @@ class RoombaHomeMapCard extends HTMLElement {
           (mode === "mop" && ["suction_level", "carpet_boost"].includes(key));
       }
     };
-    this.routineField(item, region, "mode", "Mode", modes, locked, String, () => {
+    this.routineField(item, region, "mode", this.t("Mode"), modes, locked, String, () => {
       updateFields();
       this.renderRoutineGlobalPreset();
       this.renderRoutineEstimate();
@@ -5844,8 +6188,8 @@ class RoombaHomeMapCard extends HTMLElement {
       if (!maximum) continue;
       const levels = typeof maximum === "number";
       const choices = levels ? Array.from({ length: maximum }, (_, i) => option(i + 1, i + 1))
-        : [option("true", "On"), option("false", "Off")];
-      this.routineField(item, region, key, text, choices, locked,
+        : [option("true", this.t("On")), option("false", this.t("Off"))];
+      this.routineField(item, region, key, this.t(text), choices, locked,
         levels ? Number : (value) => value === "true", () => this.renderRoutineEstimate()).dataset.setting = key;
     }
     updateFields();
@@ -5857,8 +6201,8 @@ class RoombaHomeMapCard extends HTMLElement {
     field.className = "routine-field";
     field.textContent = label;
     const input = document.createElement("select");
-    input.append(option("", "Robot default"));
-    if (key !== "mode") input.append(option("omit", "Use firmware default"));
+    input.append(option("", this.t("Robot default")));
+    if (key !== "mode") input.append(option("omit", this.t("Use firmware default")));
     input.append(...choices);
     input.value = region[key] === null ? "omit" : (region[key]?.toString() ?? "");
     input.disabled = locked;
@@ -5913,7 +6257,7 @@ class RoombaHomeMapCard extends HTMLElement {
     if (!saved || (regions && (JSON.stringify(regions) !== JSON.stringify(saved.region_settings) ||
         ordered !== (saved.ordered !== false)))) {
       if (!regions?.length || !this.routineFloorIsCurrent()) {
-        this.$("routine-status").textContent = "Review an area selection on the current floor plan.";
+        this.$("routine-status").textContent = this.t("Review an area selection on the current floor plan.");
         return;
       }
       data.regions = regions;
@@ -5934,7 +6278,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const data = {};
     if (!saved || name.trim() !== (saved.name ?? "")) {
       if (!name.trim()) {
-        status.textContent = "Enter a schedule name.";
+        status.textContent = this.t("Enter a schedule name.");
         return;
       }
       data.name = name.trim();
@@ -5943,7 +6287,7 @@ class RoombaHomeMapCard extends HTMLElement {
     if (!saved || saved.time !== time || (saved.frequency ?? "weekly") !== frequency ||
         frequency === "weekly" && JSON.stringify(saved.weekdays) !== JSON.stringify(days)) {
       if (!time || frequency === "weekly" && !days.length) {
-        status.textContent = "Choose a start time and, for a weekly schedule, at least one day.";
+        status.textContent = this.t("Choose a start time and, for a weekly schedule, at least one day.");
         return;
       }
       Object.assign(data, { frequency, time });
@@ -5951,7 +6295,7 @@ class RoombaHomeMapCard extends HTMLElement {
     }
     if (!saved || regions && JSON.stringify(regions) !== JSON.stringify(saved.region_settings)) {
       if (!regions?.length || !this.routineFloorIsCurrent()) {
-        status.textContent = "Review an area selection on the current floor plan.";
+        status.textContent = this.t("Review an area selection on the current floor plan.");
         return;
       }
       const { id, version, selectionId } = this.routineMap;
@@ -5959,7 +6303,7 @@ class RoombaHomeMapCard extends HTMLElement {
       data.regions = regions;
     }
     if (!Object.keys(data).length) {
-      status.textContent = "No changes to save.";
+      status.textContent = this.t("No changes to save.");
       return;
     }
     if (saved) data.schedule_id = saved.id;
@@ -5978,9 +6322,9 @@ class RoombaHomeMapCard extends HTMLElement {
     const saved = this.routineDraft.saved;
     if (!saved || saved.editable === false || this.routineBusy) return;
     const button = this.$("remove-routine");
-    if (button.textContent !== "Confirm delete") {
-      button.textContent = "Confirm delete";
-      this.$("routine-status").textContent = `Delete ${saved.name || "this schedule"}?`;
+    if (button.textContent !== this.t("Confirm delete")) {
+      button.textContent = this.t("Confirm delete");
+      this.$("routine-status").textContent = this.t("Delete {0}?", saved.name || this.t("this schedule"));
       return;
     }
     if (this.scheduleEditor) {
@@ -6006,7 +6350,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const status = this.$("routine-status");
     this.routineBusy = true;
     this.renderRoutine();
-    status.textContent = "Waiting for Roomba to confirm the order…";
+    status.textContent = this.t("Waiting for Roomba to confirm the order…");
     try {
       const { routines } = await this.callAction("reorder_cleaning_routine", {
         routine_id: routineId,
@@ -6018,9 +6362,9 @@ class RoombaHomeMapCard extends HTMLElement {
       this.routines = routines;
       draft.saved = routines.find((routine) => routine.id === routineId);
       this.invalidateFloorShortcuts();
-      status.textContent = "Routine order saved.";
+      status.textContent = this.t("Routine order saved.");
     } catch (error) {
-      if (this.routineDraft === draft) status.textContent = error?.message || "Roomba could not confirm the order.";
+      if (this.routineDraft === draft) status.textContent = this.t(error?.message) || this.t("Roomba could not confirm the order.");
     } finally {
       this.routineBusy = false;
       this.renderRoutine();
@@ -6036,8 +6380,8 @@ class RoombaHomeMapCard extends HTMLElement {
   }
 
   routineRunLabel(saved) {
-    if (this.cleaningEditor) return "Start cleaning";
-    return saved ? "Run saved routine" : "Run draft";
+    if (this.cleaningEditor) return this.t("Start cleaning");
+    return saved ? this.t("Run saved routine") : this.t("Run draft");
   }
 
   async runRoutine() {
@@ -6049,18 +6393,18 @@ class RoombaHomeMapCard extends HTMLElement {
     if (button.disabled || this.routineBusy || !regions?.length) return;
     if (!this.routineFloorIsCurrent()) {
       button.textContent = this.routineRunLabel(saved);
-      status.textContent = "Reopen the editor to review the current floor plan.";
+      status.textContent = this.t("Reopen the editor to review the current floor plan.");
       return;
     }
     const draftReview = saved ? null : JSON.stringify([regions, ordered]);
-    if (button.textContent !== "Confirm start" || (!saved && this.routineRunReview !== draftReview)) {
-      button.textContent = "Confirm start";
+    if (button.textContent !== this.t("Confirm start") || (!saved && this.routineRunReview !== draftReview)) {
+      button.textContent = this.t("Confirm start");
       this.routineRunReview = draftReview;
       const order = regions.map(({ id }) => this.routineAreas.get(id));
-      const label = saved?.name ?? (this.routineDraft.name || "draft");
-      const start = this.cleaningEditor ? "Start cleaning" : `Start ${label}`;
+      const label = saved?.name ?? (this.routineDraft.name || this.t("draft"));
+      const start = this.cleaningEditor ? this.t("Start cleaning") : this.t("Start {0}", label);
       status.textContent = ordered ? `${start}: ${order.join(" → ")}?` :
-        `${start} in ${order.join(", ")}? Roomba will choose the order.`;
+        this.t("{0} in {1}? Roomba will choose the order.", start, order.join(", "));
       return;
     }
     const { id, version, selectionId } = this.routineMap ?? {};
@@ -6072,10 +6416,10 @@ class RoombaHomeMapCard extends HTMLElement {
     this.routineRunReview = null;
     this.routineBusy = true;
     this.renderRoutine();
-    status.textContent = "Waiting for Roomba to start…";
+    status.textContent = this.t("Waiting for Roomba to start…");
     try {
       await this._hass.callService("roomba_home", service, data, { entity_id: entity });
-      const accepted = "Cleaning request accepted. Check the robot state.";
+      const accepted = this.t("Cleaning request accepted. Check the robot state.");
       status.textContent = accepted;
       if (this.cleaningEditor && this.config.entity === entity) {
         if (this.routineDialog.open) this.routineDialog.close();
@@ -6086,7 +6430,7 @@ class RoombaHomeMapCard extends HTMLElement {
         this.draw();
       }
     } catch (error) {
-      status.textContent = error?.message || "Roomba did not confirm the start.";
+      status.textContent = this.t(error?.message) || this.t("Roomba did not confirm the start.");
     } finally {
       this.routineBusy = false;
       this.renderRoutine();
@@ -6097,7 +6441,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const entity = this.config.entity;
     this.routineBusy = true;
     this.renderRoutine();
-    this.$("routine-status").textContent = "Waiting for Roomba to confirm…";
+    this.$("routine-status").textContent = this.t("Waiting for Roomba to confirm…");
     try {
       const result = await this.callAction(service, data, entity);
       if (this.config.entity !== entity) return;
@@ -6109,10 +6453,10 @@ class RoombaHomeMapCard extends HTMLElement {
         this.routines.sort((left, right) => (left.display_order ?? Infinity) - (right.display_order ?? Infinity));
       }
       this.editRoutine(removed ? "" : result.id);
-      const kind = this.scheduleEditor ? "Schedule" : "Routine";
+      const kind = this.scheduleEditor ? this.t("Schedule") : this.t("Routine");
       this.$("routine-status").textContent = `${kind} ${removed ? "deleted" : "saved"}.`;
     } catch (error) {
-      this.$("routine-status").textContent = error?.message || "Roomba could not confirm the change.";
+      this.$("routine-status").textContent = this.t(error?.message) || this.t("Roomba could not confirm the change.");
     } finally {
       this.routineBusy = false;
       this.renderRoutine();
@@ -6167,7 +6511,7 @@ class RoombaHomeMapCard extends HTMLElement {
     if (!this.pointMode || !this.pointAvailable || this.submitting) return;
     this.point = point;
     this.confirmation = null;
-    this.operationMessage = point ? null : "Choose an open point inside one room.";
+    this.operationMessage = point ? null : this.t("Choose an open point inside one room.");
     if (point) {
       this.$("point-room").value = point.id;
       this.$("point-x").value = Math.round(point.x * 10000) / 100;
@@ -6222,7 +6566,7 @@ class RoombaHomeMapCard extends HTMLElement {
         const point = this.mapPoint(x, y);
         this.setZoneBounds(slot === 0 ? point : [...this.zoneDraft.bounds.slice(0, 2), ...point]);
         this.zoneDraft.placing = slot === 0 ? 1 : null;
-        this.$("zone-edit-status").textContent = slot === 0 ? "Select the opposite corner." : "";
+        this.$("zone-edit-status").textContent = slot === 0 ? this.t("Select the opposite corner.") : "";
       }
       return;
     }
@@ -6233,7 +6577,7 @@ class RoombaHomeMapCard extends HTMLElement {
         const point = this.mapPoint(x, y);
         this.setDivider(slot === 0 ? point : [...this.roomDraft.points.slice(0, 2), ...point]);
         this.roomDraft.placing = slot === 0 ? 1 : null;
-        this.$("room-edit-status").textContent = slot === 0 ? "Select the other endpoint." : "";
+        this.$("room-edit-status").textContent = slot === 0 ? this.t("Select the other endpoint.") : "";
       } else {
         const prefix = `${mapId}:rid:`;
         const hit = this.targets.findLast(({ path, id }) =>
@@ -6296,7 +6640,7 @@ class RoombaHomeMapCard extends HTMLElement {
     const pointKey = this.$("point-key");
     const showPoint = Boolean(this.geometry && activePoint?.expires_at > Date.now() / 1000);
     pointKey.hidden = !showPoint;
-    if (showPoint) pointKey.textContent = `${MODES[activePoint.mode]} point`;
+    if (showPoint) pointKey.textContent = this.t("{0} point", this.t(MODES[activePoint.mode]));
     this.$("live-map-legend").hidden = true;
     this.$("live-path-controls").hidden = true;
     this.$("live-coverage-controls").hidden = true;
@@ -6512,14 +6856,15 @@ class RoombaHomeMapCard extends HTMLElement {
     const y = (top + bottom) / 2;
     const maxWidth = right - left - 16;
     if (maxWidth < 34 || !ctx.isPointInPath(path, x, y, "evenodd")) return;
-    ctx.font = "600 16px system-ui";
+    const textSize = this.mapLabelSize ?? 16;
+    ctx.font = `600 ${textSize}px system-ui`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#eef7fb";
     const fits = (label) => {
       const half = ctx.measureText(label).width / 2;
       return half * 2 <= maxWidth && [-half, half].every((offset) =>
-        [-8, 8].every((height) => ctx.isPointInPath(path, x + offset, y + height, "evenodd")));
+        [-textSize / 2, textSize / 2].every((height) => ctx.isPointInPath(path, x + offset, y + height, "evenodd")));
     };
     if (fits(name)) {
       ctx.fillText(name, x, y);
@@ -6569,7 +6914,7 @@ class RoombaHomeMapCard extends HTMLElement {
           ctx.beginPath();
           ctx.strokeStyle = nextColor;
           ctx.moveTo(...previous.point);
-          legend.set(nextColor, ROUTE_LABELS[activity] ?? "Route");
+          legend.set(nextColor, this.t(ROUTE_LABELS[activity]) ?? this.t("Route"));
         }
         color = nextColor;
       }
@@ -6638,9 +6983,19 @@ class RoombaHomeMapCard extends HTMLElement {
   getCardSize() { return 6; }
 }
 
-customElements.define("roomba-home-map-card", RoombaHomeMapCard);
-(window.customCards ??= []).push({
-  type: "roomba-home-map-card",
-  name: "Roomba Home floor plan",
-  description: "View live cleaning and select rooms or saved zones.",
-});
+for (const [tag, register] of [
+  ["vyp-ha-tabs", registerTabs], ["vyp-ha-button", registerButton], ["vyp-ha-card", registerCard],
+  ["vyp-ha-checkbox", registerCheckbox], ["vyp-ha-dialog", registerDialog], ["vyp-ha-feedback", registerFeedback],
+  ["vyp-ha-field", registerField], ["vyp-ha-select", registerSelect], ["vyp-ha-grid", registerGrid],
+]) {
+  if (!customElements.get(tag)) register();
+}
+registerRobotCard();
+if (!customElements.get("roomba-home-map-card")) {
+  customElements.define("roomba-home-map-card", RoombaHomeMapCard);
+  (window.customCards ??= []).push({
+    type: "roomba-home-map-card",
+    name: "Roomba Home floor plan",
+    description: "View live cleaning, routines, history, and device settings.",
+  });
+}

@@ -5,6 +5,87 @@ vacuuming and mopping. The examples use synthetic entity and region IDs.
 Use your own IDs from the entity registry and the region listing action.
 [Capability matrix](capabilities.md)
 
+## Compact Roomba dashboard
+
+The compact card reads the selected robot's latest status and opens its
+workspace when tapped. It works for robots without a saved floor plan.
+The workspace has four views:
+
+- **Map** shows live progress, faults, room selection, and map tools. Expand
+  **Map layers** to adjust the visible overlays and **Map tools** to edit
+  the floor, inspect its scores, or browse its backups.
+- **Routines** contains saved routines, schedules, and floor shortcuts.
+- **History** shows cleaning reports, saved routes, and the local recording options.
+- **Settings** groups robot settings and software, available dock controls,
+  and maintenance and help.
+
+Use the [resource setup in the README](../README.md#roomba-dashboard) for
+both cards. Create a Home Assistant dashboard with the URL path
+`roomba-home`. In that dashboard's raw configuration editor, paste the
+example below and substitute two of your vacuum entities. Copy a
+card and its matching detail view for each additional robot. If you use
+another dashboard path, adjust each `details_path` to match.
+
+```yaml
+title: Roomba Home
+views:
+  - title: Robots
+    path: robots
+    type: masonry
+    cards:
+      - type: custom:roomba-home-robot-card
+        entity: vacuum.upstairs
+        details_path: /roomba-home/upstairs
+      - type: custom:roomba-home-robot-card
+        entity: vacuum.downstairs
+        details_path: /roomba-home/downstairs
+  - title: Upstairs
+    path: upstairs
+    type: panel
+    subview: true
+    cards:
+      - type: custom:roomba-home-map-card
+        entity: vacuum.upstairs
+  - title: Downstairs
+    path: downstairs
+    type: panel
+    subview: true
+    cards:
+      - type: custom:roomba-home-map-card
+        entity: vacuum.downstairs
+```
+
+The card title uses the robot name reported by Roomba. To change the
+interface language, use the language control in your Home Assistant profile.
+Regional variants such as `es-ES` use the matching supported base language.
+The cards fall back to English for other languages. The map and routines use
+the floor, room, and program names you saved in Roomba.
+[Home Assistant views and subviews](https://www.home-assistant.io/dashboards/views/)
+
+
+### One-tap cleaning
+
+Add `quick_start: true` to a compact robot card to show **Start cleaning**.
+One tap starts an untargeted mission with that robot's next-cleaning
+preferences. The control is enabled when Roomba reports an idle or docked
+robot and the signed-in user has control permission.
+
+```yaml
+type: custom:roomba-home-robot-card
+entity: vacuum.upstairs
+details_path: /roomba-home/upstairs
+quick_start: true
+```
+
+### Change Wi-Fi
+
+Open **Settings → Wi-Fi connection** for the selected robot. The panel
+shows the latest Roomba cloud connection state and the steps to reconnect
+or change networks from the Roomba Home app near the robot. The phone
+handles Bluetooth and Wi-Fi credentials. Return to the dashboard and use
+**Check connection** to read the state again.
+[iRobot setup and Wi-Fi instructions](https://homesupport.irobot.com/articles/en_US/Knowledge/10503)
+
 ## Interactive floor plan
 
 Enable **Show saved floor plans and live room updates** in the integration
@@ -28,7 +109,7 @@ During a cleaning run, **Estimated coverage** shades the observed vacuum
 and mop passes. Uncheck **Mop** to isolate where Roomba vacuumed, or
 uncheck **Vacuum** to inspect mopping. With both selected, purple indicates
 where both activities were observed. The card clears the estimate when
-the mission ends. Open **Cleaning history** to see the coverage polygons
+the mission ends. Open **History** to see the coverage polygons
 Roomba published for the completed mission.
 Use **Cleaning path** and **Travel path** to show or hide each trace.
 These controls leave the coverage and position layers visible.
@@ -85,7 +166,7 @@ For example, a paused run can show **Paused**, **Vacuum**, **2:05**, and
 The destination timeline shows the cleaning time in each area when its
 events are available. The current readout clears when the mission ends
 or the robot disconnects. Completed measurements remain in
-**Cleaning history**.
+**History**.
 
 When Roomba reports charging with a cleaning cycle still open, the robot
 status and mission phase show **Charging during mission**. The
@@ -318,7 +399,7 @@ revision. [Cleaning score API](api.md#room-cleaning-score-reads)
 
 ## Cleaning history
 
-Open **Cleaning history** in the floor plan card. Select a report to see the
+Open **History** in the floor plan card. Select a report to see the
 recorded duration, area, outcome, available per-mode measurements, and
 timeline. The list can include signed cleaning reports with no map that
 Roomba Home omits. Its totals use the measurements on the reports it lists.
@@ -332,7 +413,7 @@ Select **Include short canceled runs** to load additional reports that
 Roomba's usual history filter omits in either period. The report picker and totals reflect
 the expanded list. Select a canceled report to inspect its outcome,
 cleaned area, and archived route and coverage when available. Opening
-**Cleaning history** starts with ten days and the usual filter.
+**History** starts with ten days and the usual filter.
 Expand **Timeline** to see the order and times of recorded actions, including
 the bin emptying stage and the end of the run. **Recorded bin emptyings**
 shows the count reported by Roomba, which can be zero even when the timeline
@@ -373,7 +454,7 @@ revision. The signed report supplies its own result and timeline.
 
 ### Local route recording
 
-In **Cleaning history**, expand **Local route recording** and choose
+In **History**, expand **Local route recording** and choose
 **Enable recording** before starting a run. This option is off initially
 and applies to the selected robot. A running mission that began before
 recording was enabled is skipped. Home Assistant saves checkpoints while
@@ -1193,7 +1274,7 @@ dock's wash action to start a wash cycle.
 
 ## Cleaning schedules
 
-Open **Manage schedules** on the floor plan to list this robot's schedules.
+Open **Routines → Manage schedules** to list this robot's schedules.
 Choose **New schedule** or select an existing entry. Set the start time,
 select **Weekly** with one or more days or **Once**, then choose the areas
 and their cleaning modes and preferences. The order buttons set the sequence
@@ -1313,7 +1394,7 @@ aggregate schedule information.
 
 ## Saved cleaning routines
 
-Choose **Manage routines** in the floor plan card. Selecting areas on the
+Choose **Routines → Manage routines** in the workspace. Selecting areas on the
 map first prepopulates a new routine. For supported routines on that floor,
 use the order buttons and per-area controls to edit destinations and cleaning
 preferences. **Add a cleaning area** includes the floor's supported
