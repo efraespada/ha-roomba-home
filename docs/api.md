@@ -1503,6 +1503,8 @@ between the verified mission start and observation time.
 An open room entry retained from before a completed `charge` can still
 contribute past work when the timeline includes the completed trip to the
 dock. The entry cannot define the active room stage after that charge.
+An active `travel` event with `travel.dest = dock` can close a single
+unambiguous open room visit at departure, before charging begins.
 [Physical resumption](validation.md#charging-during-the-same-cleaning-mission)
 Historical `timeline.finEvents` room records contain `p2mapId`, `p2mapvId`,
 `rid`, `area`, `totalArea`, `passCount`, and `status` where reported. The

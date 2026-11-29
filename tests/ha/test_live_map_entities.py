@@ -299,9 +299,13 @@ async def test_live_map_renews_and_keeps_verified_topic_during_temporary_failure
         ("stop", "run", "pause", "first", False),
         ("stop", "run", "pause", "start", False),
         ("stop", "run", "pause", "number", False),
+        ("run", "hmMidMsn", "room", "same", True),
+        ("run", "hmMidMsn", "travel", "same", True),
+        ("run", "hmMidMsn", "room", "number", False),
+        ("hmMidMsn", "hmMidMsn", "travel", "same", False),
     ],
 )
-async def test_pause_transition_advances_only_its_missing_timeline_read(
+async def test_mission_transition_advances_only_the_affected_timeline_read(
     hass, entry, robot_states, prior_phase, phase, stage, scope, expedite
 ):
     account = RoombaCoordinator(hass, entry)
