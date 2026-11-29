@@ -14,7 +14,7 @@ from .history import identify_zones, mission_timing, room_results, zone_results
 from .maps import PersistentMap, map_identifier
 from .mission_areas import AreaResult, confirmed_relocation_map
 from .mission_plan import MissionPlan, destination_key, mission_plan
-from .mission_time import MissionTiming, RoomTiming
+from .mission_time import MissionTiming, RoomTiming, reported_interruptions
 from .point_maps import PointTarget
 from .telemetry import integer
 
@@ -207,9 +207,7 @@ def _requested_floor(command) -> tuple[str, str] | None:
     return None
 
 
-def _localized_maps(events) -> frozenset[str]:
-    if not isinstance(events, list):
-        return frozenset()
+def _localized_maps(events: list) -> frozenset[str]:
     return frozenset(map_id for event in events if (map_id := confirmed_relocation_map(event)))
 
 
@@ -243,6 +241,15 @@ def mission_timeline(document, request_id, mission_number, now) -> MissionTimeli
         or not isinstance(events := document.get("event"), list)
     ):
         return None
+    finished = document.get("finEvents")
+    if not isinstance(finished, list):
+        finished = []
+    completed_charges = tuple(
+        (start, end)
+        for start, end in reported_interruptions(finished, stages=("charge",))
+        if start < end <= now
+    )
+    last_charge_end = max((end for _, end in completed_charges), default=0)
     current = max(
         (
             (stamp, index, kind)
@@ -251,19 +258,20 @@ def mission_timeline(document, request_id, mission_number, now) -> MissionTimeli
             and isinstance(kind := item.get("type"), str)
             and kind in TIMELINE_STAGES
             and (stamp := integer(item.get("ts"), 32_503_680_000)) is not None
+            # A retained pre-charge entry reports earlier work, not an active room.
+            and (kind != "room" or stamp >= last_charge_end)
         ),
         default=(0, 0, None),
     )
     command = document.get("cmd")
-    finished = document.get("finEvents")
     plan = mission_plan(command)
     active_zones = zone_results(events, command)
     stage_started_at = datetime.fromtimestamp(current[0], UTC) if 0 < current[0] <= now else None
-    charge_started = (
-        current[0]
-        if current[2] == "charge" and stage_started_at is not None and not active_zones
-        else None
-    )
+    charge_starts = ()
+    if not active_zones:
+        charge_starts = tuple(start for start, _ in completed_charges)
+        if current[2] == "charge" and stage_started_at is not None:
+            charge_starts += (current[0],)
     return MissionTimeline(
         mission_number,
         datetime.fromtimestamp(now, UTC),
@@ -284,7 +292,7 @@ def mission_timeline(document, request_id, mission_number, now) -> MissionTimeli
         _requested_floor(command),
         _localized_maps(events) | _localized_maps(finished),
         mission_timing(
-            finished, command, active_events=events, plan=plan, charge_started=charge_started
+            finished, command, active_events=events, plan=plan, charge_starts=charge_starts
         ),
     )
 

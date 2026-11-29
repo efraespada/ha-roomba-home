@@ -102,14 +102,25 @@ recovered the original mission and charging stage. The room row showed
 
 Intermittent connectivity left a gap between the active charging phase
 and the next recorded terminal state. A matching signed history report
-was unavailable at the verification check. Automatic resumption and the
-completed report's recharge statistics remain open.
+was unavailable for that trial at the verification check.
 
 In a separate low-battery run, 0.104.10 again showed the robot return to
 the dock under the same open cleaning mission. When Roomba Home showed
 **Limpieza en pausa. Cargando...**, Home Assistant turned on **Docked
 during cleaning** and kept the room's accumulated cleaning time. The
 remaining estimate was hidden on successive reads during the recharge.
+
+The robot then resumed vacuuming automatically. The signed state retained
+the same mission number and start time, and Roomba Home showed vacuuming
+again. In Home Assistant, **Docked during cleaning** turned off and fresh
+positions returned. During a short bin-emptying visit shortly after
+resumption, the room row briefly counted only the post-charge work. The
+full total returned when the next room entry arrived.
+
+The 0.104.11 regression test reproduces that sequence through the Home
+Assistant floor-plan API. It keeps the work before and after charging
+through the emptying and waits for a new room entry before showing an
+active room stage and its remaining estimate.
 
 ![The installed Docked during cleaning binary sensor turned on](screenshots/roomba-docked-during-cleaning.jpg)
 ![Charging during the same mission in the installed card](screenshots/roomba-charging-during-mission.jpg)
