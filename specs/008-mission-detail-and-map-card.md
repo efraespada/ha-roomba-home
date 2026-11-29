@@ -277,6 +277,10 @@ area at the pause timestamp and recover earlier passes when a viewer joins
 late. Keep earlier room work when a completed recharge and its preceding
 trip to the dock bound an unambiguous open room interval. A room entry
 from before that recharge cannot define the new active stage.
+Use the start of the current reported trip to the dock to close an
+unambiguous open room before charging begins. Request a fresh timeline
+on the next active poll when the same mission changes from running to a
+mid-mission return.
 In a vacuum-then-mop room, accept an earlier completed pass marker
 as the end of its open interval when a completed bin emptying separates
 that pass from the same room's next reported entry.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.12
+
+- Keep accumulated room time while Roomba reports traveling to the dock
+  in an open cleaning mission. Request the timeline on the next active
+  poll when the same mission transitions to a return for charging.
+
 ## 0.104.11
 
 - Keep the cleaning time accumulated before a recharge when Roomba
