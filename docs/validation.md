@@ -31,6 +31,31 @@ timer included all three intervals.
 
 ![Room cleaning time on the installed sequential mission card](screenshots/roomba-sequential-room-time.jpg)
 
+In a separate trial with 0.104.9 installed, the Max 700 Combo emptied its
+bin mid-vacuum and then resumed vacuuming under the same mission. The
+Android app displayed emptying while the **Emptying bin during mission**
+binary sensor turned on. Home Assistant kept showing the destination plan
+and live coverage during the visit to the dock. The sensor turned off when
+the visit ended, and Home Assistant's activity history retained both
+transitions. The robot continued cleaning without another command.
+
+## Restoring coverage during an active mission
+
+The installed 0.104.9 integration recorded a Max 700 Combo mission that
+vacuumed and then mopped. Recording was enabled for the test robot before
+the run. Its private checkpoint held both cleaning modes before a Core
+restart during mopping. The robot continued the same mission through the
+restart.
+
+After a fresh position arrived, the installed card showed the current
+marker, the requested plan, and the earlier vacuum and recent mop
+coverage. Each coverage layer was visible with the other layer and both
+route lines turned off. The four display controls were restored afterward.
+An isolated Home Assistant test exercises the matching local checkpoint
+and rejects one with a different mission or floor identity.
+
+![Separate coverage controls on the installed map card](screenshots/roomba-live-coverage-controls.jpg)
+
 ## Charging during the same cleaning mission
 
 A two-pass vacuum run reached 10% battery after almost two hours of
