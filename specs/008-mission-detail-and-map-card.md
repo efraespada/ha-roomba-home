@@ -564,6 +564,7 @@ features, physical results, and open scenarios.
     start, or floor and verify the recording is excluded. Disable or
     delete recording under control permission and verify other robots
     retain their own settings and captures.
+    [Installed checkpoint recovery](../docs/validation.md#restoring-coverage-during-an-active-mission)
 18. Save a verified copy of an exact floor revision and simulate an
     unavailable provider response. Read the cleaning report as an
     authorized viewer and verify the backup caption, matching floor and

@@ -222,7 +222,8 @@ earlier positions and coverage for the same still-active mission.
 The card can also show a locally recorded route and
 estimated coverage when Roomba's mission archive is unavailable and the
 matching floor revision is readable from Roomba or a **Map backup**.
-[Local route recording](docs/usage.md#local-route-recording)
+[Local route recording](docs/usage.md#local-route-recording) ·
+[Installed recovery trial](docs/validation.md#restoring-coverage-during-an-active-mission)
 
 ![Installed Home Assistant card showing recording off and one saved route](docs/screenshots/roomba-local-route-recording.jpg)
 
@@ -284,9 +285,11 @@ reload the dashboard. Use one card per robot.
 
 Home Assistant renews Roomba's live map during active missions. The card
 shows reported movement and estimates coverage for the observed cleaning
-mode. [Side-by-side mopping trial](docs/validation.md#side-by-side-live-mopping)
+mode. Toggle **Vacuum** or **Mop** to inspect each coverage layer.
+[Side-by-side mopping trial](docs/validation.md#side-by-side-live-mopping)
 
 ![Travel and mopping legend from a live household Home Assistant map](docs/screenshots/roomba-live-mopping.jpg)
+![Separate vacuum and mop coverage controls on the installed map card](docs/screenshots/roomba-live-coverage-controls.jpg)
 
 - **Review selection** shows the robot and destinations before cleaning with
   the next-cleaning preferences saved in Home Assistant.
