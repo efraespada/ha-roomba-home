@@ -122,6 +122,12 @@ Assistant floor-plan API. It keeps the work before and after charging
 through the emptying and waits for a new room entry before showing an
 active room stage and its remaining estimate.
 
+The household installation of 0.104.11 passed the Home Assistant
+configuration check. After Core restarted, the integration listed all
+three robots and their docks. The active vacuum mission recovered its
+destination, fresh positions, accumulated room time, and remaining
+estimate. The room time included work from before the charge.
+
 ![The installed Docked during cleaning binary sensor turned on](screenshots/roomba-docked-during-cleaning.jpg)
 ![Charging during the same mission in the installed card](screenshots/roomba-charging-during-mission.jpg)
 ![The installed card keeping the room's cleaning time during recharge](screenshots/roomba-room-time-during-recharge.jpg)
@@ -3930,18 +3936,17 @@ pixels wide.
 
 ## Unverified scenarios
 
-- Natural quateness of session and recovery after many hours.
-- Renewal with only one Gigya, MFAA or CAPTCHA token for other accounts.
-- Continuous reception, reconnection and management of all events MQTT.
-- Resumption after recharging the battery and other recovery contexts.
-- Cleansing of guarded areas, full range with several rooms and applying adjustments per
-  room.
-- Compatibility with other families, countries or apps.
-- Prolonged production and recovery use after natural expiry on the domestic server.
+- Recovery after natural authentication expiry on the household server.
+- Sign-in renewal on accounts that require additional Gigya tokens, MFA,
+  or a CAPTCHA.
+- MQTT reconnection across longer outages and coverage of all event types.
+- Recovery after firmware or navigation interruptions beyond the verified
+  [low-battery recharge and resumption](#charging-during-the-same-cleaning-mission).
+- Physical effects of every combination of room-specific cleaning options.
+- Compatibility beyond the models and account regions already tested.
 
-A reading cloud response doesn't prove a physical action. The monitoring range will be
-increased only if the message sent, an application response and a robot's final status can
-been related.
+Physical command trials correlate a sent command, the provider's response,
+and the resulting robot state.
 
 ## Local code quality
 
