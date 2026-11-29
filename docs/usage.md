@@ -322,6 +322,9 @@ Open **Cleaning history** in the floor plan card. Select a report to see the
 recorded duration, area, outcome, available per-mode measurements, and
 timeline. The list can include signed cleaning reports with no map that
 Roomba Home omits. Its totals use the measurements on the reports it lists.
+**Charging**, **Recharges**, and **Active** show the totals Roomba reports
+for the mission. The live room timer uses the matched room events.
+[Completed recharge trial](validation.md#charging-during-the-same-cleaning-mission)
 Use **Period** to choose **Last 10 days** or **Last 30 days**. The list and
 original reports use that period, and the card keeps the selected report
 when it is available in the new list.
