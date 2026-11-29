@@ -10,7 +10,13 @@ from .cleaning import CleaningMode
 from .errors import ProtocolError
 from .furniture_targets import furniture_links
 from .maps import PersistentMap, RegionKind, map_identifier
-from .mission_areas import REGION_TARGETS, ROOM_STATUSES, AreaResult, command_region_kind
+from .mission_areas import (
+    REGION_TARGETS,
+    ROOM_STATUSES,
+    AreaResult,
+    command_region_kind,
+    confirmed_relocation_map,
+)
 from .mission_plan import (
     MAX_DESTINATIONS,
     MissionPlan,
@@ -176,13 +182,13 @@ def _correlate_zones(results: tuple[AreaResult, ...], command: object) -> tuple[
     return tuple(identified)
 
 
-def _room_visit_intervals(
+def _open_room_timing(
     active_events: object,
     finished_events: list,
     plan: MissionPlan,
     charge_started: int | None,
     completed_rooms: tuple[AreaResult, ...],
-) -> Iterable[AreaResult]:
+) -> MissionTiming:
     declared = {
         ("room", item.identity): item.mode for item in plan.destinations if item.kind == "room"
     }
@@ -196,25 +202,48 @@ def _room_visit_intervals(
                 entries.setdefault(key, {})[area.timestamp] = area
     departures = sorted(reported_interruptions(finished_events, stages=("travel", "reloc")))
     emptyings = reported_interruptions(finished_events, stages=("evac",))
+    floor_id = plan.scope[0]
+    same_floor_relocations = sorted(
+        reported_interruptions(
+            [event for event in finished_events if confirmed_relocation_map(event) == floor_id],
+            stages=("reloc",),
+        )
+    )
+    closed_rooms = []
+    overlapping_relocations = []
     for target, visits in entries.items():
         stamps = sorted(visits)
         for entered, reentered in pairwise(stamps):
             ended = next(
                 (start for start, end in departures if entered < start <= end <= reentered), None
             )
+            if ended is None:
+                # A confirmed relocation can finish just after the next room entry.
+                relocation = next(
+                    (
+                        (start, end)
+                        for start, end in same_floor_relocations
+                        if entered < start < reentered < end
+                    ),
+                    None,
+                )
+                if relocation is not None:
+                    ended = relocation[0]
+                    overlapping_relocations.append(relocation)
             if ended is None and declared[target] is CleaningMode.VACUUM_THEN_MOP:
                 ended = _pass_end_before_emptying(
                     plan, visits[entered], visits[reentered], completed_rooms, emptyings
                 )
             if ended is not None:
                 # A later entrance alone cannot tell us when the earlier work stopped.
-                yield replace(visits[entered], ended_at=ended)
+                closed_rooms.append(replace(visits[entered], ended_at=ended))
         if charge_started is not None and len(open_targets) == 1:
             entered = stamps[-1]
             if (
                 departure := _room_departure_for_charge(finished_events, entered, charge_started)
             ) is not None:
-                yield replace(visits[entered], ended_at=departure)
+                closed_rooms.append(replace(visits[entered], ended_at=departure))
+    return MissionTiming(tuple(closed_rooms), tuple(overlapping_relocations))
 
 
 def _pass_end_before_emptying(
@@ -284,9 +313,15 @@ def mission_timing(
         return MissionTiming()
     rooms = tuple(_area_events(events, "room", "rid"))
     zones = _correlate_zones(tuple(_area_events(events, "zone", "zid")), command)
-    if plan is not None:
-        rooms += tuple(_room_visit_intervals(active_events, events, plan, charge_started, rooms))
-    return MissionTiming((*rooms, *zones), reported_interruptions(events))
+    open_rooms = (
+        _open_room_timing(active_events, events, plan, charge_started, rooms)
+        if plan is not None
+        else MissionTiming()
+    )
+    return MissionTiming(
+        (*rooms, *open_rooms.areas, *zones),
+        (*reported_interruptions(events), *open_rooms.interruptions),
+    )
 
 
 def _public_result(area: AreaResult) -> dict:

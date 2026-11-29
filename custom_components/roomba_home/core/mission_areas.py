@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from .maps import map_identifier
+
 REGION_TARGETS = {"rid": "rooms", "zid": "saved_zones", "tid": "temporary_zones"}
 ROOM_STATUSES = {
     0: "finished",
@@ -41,4 +43,18 @@ def command_region_kind(region: dict) -> str | None:
     kind = region.get("type", region.get("region_type"))
     if isinstance(kind, str) and kind in REGION_TARGETS and region.get("region_type", kind) == kind:
         return kind
+    return None
+
+
+def confirmed_relocation_map(event: object) -> str | None:
+    """Return the floor identified by a confirmed Roomba relocation."""
+    if (
+        isinstance(event, dict)
+        and event.get("type") == "reloc"
+        and isinstance(relocation := event.get("reloc"), dict)
+        and map_identifier(map_id := relocation.get("confp2mapId"))
+        and map_identifier(relocation.get("confp2mapvId"))
+        and relocation.get("p2mapId") == map_id
+    ):
+        return map_id
     return None

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.104.10
+
+- Preserve the previous room visit when Roomba reports a new entry just
+  before a confirmed relocation ends. Exclude the relocation from room
+  cleaning time and avoid increasing the remaining estimate at re-entry.
+
 ## 0.104.9
 
 - Restore the earlier live route and estimated coverage from the selected

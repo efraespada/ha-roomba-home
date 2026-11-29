@@ -58,6 +58,20 @@ and rejects one with a different mission or floor identity.
 
 ![Separate coverage controls on the installed map card](screenshots/roomba-live-coverage-controls.jpg)
 
+## Room timing through an overlapping relocation
+
+During a Max 700 Combo run, the room timer lost the previous visit when
+Roomba reported a new entry. The signed timeline kept both entries for
+the same room. Its completed relocation confirmed the same floor and
+ended shortly after the latest room entry. The room was still being
+mopped under the same mission.
+
+The replay retains the earlier visit up to the start of the relocation
+and excludes the reported overlap from the new visit. The Home Assistant
+floor-plan response keeps the accumulated room time and estimates the
+remaining work from it. A relocation linked to a different floor or an
+unconfirmed floor cannot close the earlier visit.
+
 ## Charging during the same cleaning mission
 
 A two-pass vacuum run reached 10% battery after almost two hours of
