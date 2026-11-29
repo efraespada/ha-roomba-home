@@ -51,6 +51,8 @@ After a fresh position arrived, the installed card showed the current
 marker, the requested plan, and the earlier vacuum and recent mop
 coverage. Each coverage layer was visible with the other layer and both
 route lines turned off. The four display controls were restored afterward.
+A new dashboard tab also showed both coverage layers in the 3D view
+during the same mission.
 An isolated Home Assistant test exercises the matching local checkpoint
 and rejects one with a different mission or floor identity.
 

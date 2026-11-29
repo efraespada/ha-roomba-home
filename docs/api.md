@@ -1039,7 +1039,33 @@ the dryer reports `702`. Starting a wash changes `pwState` to `602` and
 interrupts drying. `find` uses the same command envelope and receives an
 acknowledgement. The robot publishes no state change for the sound.
 
-`GET /v1/{id}/missionhistory` using its own profile and parameters `maxAge=10`, `filterType=omit_quickly_canceled_not_scheduled` and `supportedDoneCodes=dndEnd,returnHomeEnd`. They are designed to start, end and duration with area or result as well. The 6 observed records have been shown `runM`, `pauseM`, `chrgM`, `chrgs`, `evacs` and `dockedAtStart`. The breakdown `oModeStats` contains `nMin` and `sqft` by modality, observed for `vac` and `vacmop`. The duration and surface by mode are read directly, with total using the mission fields. The projection omits complete commands, mission identity and trajectories. Of `cmd` get the destination and, if all regional types are known their quantity. In addition to regular cadency, the robot's track record is checked at an end of a mission and once again if its result has not been published. `timeline.finEvents[]` may include `type=error`, `ts` and `error.value`. The integration takes code from the last valid final event. On a mission that ended with `done=stuck` and value 48 was preserved in that field even though the robot once again reported an error 0 as they get attached. [Evidence of historic diagnosis](evidence/2026-11-23-schedule-dispatch.json)
+### Mission history and recorded errors
+
+The signed `GET /v1/{id}/missionhistory` request uses `maxAge=10` by
+default and accepts `maxAge=30` for the extended view. Every request sends
+`supportedDoneCodes=dndEnd,returnHomeEnd`. The default view sends
+`filterType=omit_quickly_canceled_not_scheduled`. Enabling the expanded
+history view omits the filter.
+
+Each mission summary reads the reported start, finish, result, duration,
+and cleaned area. Roomba also supplies active, paused, and charging time
+in `runM`, `pauseM`, and `chrgM`, plus the recharge count `chrgs`, bin
+emptying count `evacs`, and `dockedAtStart`. The per-mode `oModeStats`
+records provide `nMin` and `sqft`. Keep those values and use the mission
+fields for the totals. A timeline `charge` event describes a reported
+stage. The recharge count comes from `chrgs`.
+
+The integration classifies the requested destination from `cmd` and
+counts targets when all region types are recognized. Summary entities
+expose typed metrics without returning the full command, native mission
+identifier, or trajectory. The coordinator checks history after a mission
+ends and follows up if the completed report is still pending.
+
+The archived value of `timeline.finEvents[]` can include a `type=error`
+event and its `error.value`. The integration uses the latest valid error
+in that timeline. A recorded `stuck` result retained error 48 after the
+robot returned to reporting current error 0.
+[Recorded navigation fault](evidence/2026-11-23-schedule-dispatch.json)
 
 ### Cloud schedule frequency and ownership
 
