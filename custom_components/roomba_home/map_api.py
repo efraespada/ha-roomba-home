@@ -31,7 +31,7 @@ from .core.live_maps import POSITION_ACTIVITIES
 from .core.maintenance import maintenance_parts, maintenance_reminders
 from .core.maps import RegionKind
 from .core.point_maps import with_archive_destinations
-from .core.problems import active_device_errors
+from .core.problems import active_device_errors, dock_supply_status
 from .core.restriction_edits import EDITABLE_RESTRICTIONS
 from .core.room_edits import MAX_ROOM_NAME_LENGTH, ROOM_TYPES
 from .core.routine_presets import routine_presets, supports_routine_presets
@@ -115,6 +115,7 @@ def _robot_overview(hass, vacuum, state, permissions, can_control, now):
         if updated
         else {},
         "active_errors": active_device_errors(state) if updated else [],
+        "dock_supplies": dock_supply_status(state, available=updated),
         "maintenance_reminders": maintenance_reminders(
             state.telemetry, dock_recognized=state.capabilities.dock.recognized is True
         )

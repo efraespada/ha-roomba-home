@@ -5,6 +5,25 @@ const ACTIVITIES = {
   returning: "Returning to dock", error: "Needs attention", mapping: "Mapping",
 };
 
+const DOCK_SUPPLIES = [
+  { key: "clean_water", label: "Clean water", icon: "mdi:water" },
+  { key: "dirty_water", label: "Dirty water", icon: "mdi:water-opacity" },
+  { key: "dust_bag", label: "Dust bag", icon: "mdi:sack" },
+];
+const SUPPLY_STATES = {
+  no_alert: "No alert",
+  unknown: "No reading",
+  low: "Water low",
+  full: "Tank full",
+  missing: "Missing",
+  empty_or_missing: "Empty or missing",
+  full_or_missing: "Full or missing",
+  sensor_issue: "Sensor issue",
+  refill_incomplete: "Refill incomplete",
+  check_bag: "Check bag",
+  possibly_full: "Possibly full",
+};
+
 const template = document.createElement("template");
 template.innerHTML = `
   <style>
@@ -13,6 +32,7 @@ template.innerHTML = `
     ha-card {
       position:relative; display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:4px 10px; align-items:center;
       padding:12px; color:var(--primary-text-color,#202124);
+      container-type:inline-size;
     }
     .robot-icon {
       display:grid; place-items:center; width:44px; height:44px; border-radius:14px;
@@ -30,6 +50,31 @@ template.innerHTML = `
     #alert {
       grid-column:2 / -1; font-size:13px; padding-inline-start:6px;
       border-inline-start:3px solid var(--warning-color,#93620a);
+    }
+    #dock-supplies {
+      grid-column:1 / -1; margin-block:6px 4px; --grid-card-gap:6px;
+    }
+    .supply-tile {
+      min-inline-size:0; display:grid; align-content:start; gap:2px; padding:7px;
+      border-radius:var(--ha-border-radius-l,10px);
+      background:color-mix(in srgb, var(--primary-text-color,#202124) 5%, transparent);
+      overflow-wrap:anywhere;
+    }
+    .supply-tile ha-icon {
+      margin-bottom:2px; color:var(--supply-color); --mdc-icon-size:18px;
+    }
+    #clean_water { --supply-color:var(--info-color,#1976a2); }
+    #dirty_water { --supply-color:var(--secondary-text-color,#566470); }
+    #dust_bag { --supply-color:var(--secondary-text-color,#566470); }
+    .supply-label { font-size:12px; font-weight:600; line-height:1.25; }
+    .supply-status { font-size:12px; line-height:1.25; color:var(--secondary-text-color,#62666a); }
+    .supply-tile[data-attention] {
+      box-shadow:inset 0 -2px 0 var(--warning-color,#b8730e);
+      background:color-mix(in srgb, var(--warning-color,#b8730e) 12%, transparent);
+    }
+    .supply-tile[data-attention] .supply-status { color:inherit; font-weight:650; }
+    @container (max-width:235px) {
+      #dock-supplies::part(grid) { grid-template-columns:repeat(auto-fit,minmax(86px,1fr)); }
     }
     a {
       display:grid; place-items:center; width:44px; height:44px; border-radius:14px;
@@ -56,6 +101,14 @@ template.innerHTML = `
       </div>
     </div>
     <a id="details" hidden><ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></a>
+    <vyp-ha-grid id="dock-supplies" hidden>
+      ${DOCK_SUPPLIES.map(({ key, icon }) => `
+        <div class="supply-tile" id="${key}" hidden>
+          <ha-icon icon="${icon}" aria-hidden="true"></ha-icon>
+          <span class="supply-label"></span>
+          <span class="supply-status"></span>
+        </div>`).join("")}
+    </vyp-ha-grid>
     <p id="alert" role="status" hidden></p>
     <vyp-ha-button id="quick-start" hidden></vyp-ha-button>
     <vyp-ha-feedback id="quick-feedback" hidden></vyp-ha-feedback>
@@ -164,6 +217,24 @@ class RoombaHomeRobotCard extends HTMLElement {
     }
   }
 
+  renderDockSupplies(supplies) {
+    const grid = this.$("dock-supplies");
+    let columns = 0;
+    for (const { key, label } of DOCK_SUPPLIES) {
+      const tile = this.$(key);
+      const state = supplies?.[key];
+      tile.hidden = state == null;
+      if (tile.hidden) continue;
+      columns++;
+      const tone = Object.hasOwn(SUPPLY_STATES, state) ? state : "unknown";
+      tile.querySelector(".supply-label").textContent = this.t(label);
+      tile.querySelector(".supply-status").textContent = this.t(SUPPLY_STATES[tone]);
+      tile.toggleAttribute("data-attention", tone !== "unknown" && tone !== "no_alert");
+    }
+    grid.hidden = columns === 0;
+    if (!grid.hidden) grid.state = { columns, label: this.t("Dock supplies") };
+  }
+
   render() {
     const overview = this.overview;
     const name = overview?.robot ?? this._hass?.states?.[this.entity]?.attributes?.friendly_name ?? "Roomba";
@@ -187,6 +258,7 @@ class RoombaHomeRobotCard extends HTMLElement {
       this.$("battery").setAttribute("aria-label", this.t("Battery {0}", percent));
       this.$("charge").textContent = percent;
     }
+    this.renderDockSupplies(overview?.dock_supplies);
     const warning = this.$("alert");
     if (warning.textContent !== alert) warning.textContent = alert;
     warning.hidden = !alert;

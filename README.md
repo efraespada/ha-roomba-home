@@ -253,6 +253,7 @@ target, 2.69 m² across the passes, and a separate mission total of 2.79 m².
 ## Roomba dashboard
 
 The compact robot card shows activity, battery, and the current warning.
+Compatible docks also show [clean-water, dirty-water, and dust-bag alerts](docs/usage.md#dock-supply-indicators).
 Tap the card to open **Map**, **Routines**, **History**, and **Settings**
 for that robot. The workspace brings together its floor plan, cleaning
 programs, reports, dock actions, maintenance, and device settings.
@@ -287,7 +288,7 @@ the map and last updated its revision. [Floor dates and automation example](docs
 
 1. Enable **Show saved floor plans and live room updates** in the integration
    options. This also creates the native floor plan image and live room sensors.
-2. Add `/roomba_home/roomba-home-map-card.js?v=0.105.1` as a **JavaScript module**
+2. Add `/roomba_home/roomba-home-map-card.js?v=0.105.2` as a **JavaScript module**
    in **Settings → Dashboards → Resources**. Update the version in the URL after each upgrade. Enable Advanced
    Mode in your user profile if Resources is hidden. [Home Assistant resource setup](https://contributors.home-assistant.io/frontend/custom-ui/resources/)
 3. Add a manual card with your robot's vacuum entity.

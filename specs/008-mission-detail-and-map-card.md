@@ -213,6 +213,11 @@ trajectory contains observed positions and retains sequence gaps.
 - MAP-34: Guide Wi-Fi changes via the app and display current cloud
   connectivity for the selected robot. The dashboard accepts no Wi-Fi
   credentials and issues no network-changing command.
+- MAP-35: Show clean-water, dirty-water, and dust-bag indicators in the
+  compact card when the dock reports their capabilities. Derive status
+  from current Roomba dock codes, distinguish missing readings from a
+  reported absence of alerts, and avoid interpreting unverified level
+  codes or disabled counters as fill percentages.
 - All device data MUST originate from Roomba. Home Assistant supplies permissions, presentation, and automation.
 - Fixtures use synthetic house data. Installed interface screenshots show only the relevant controls and values without private geometry or identifiers.
 
@@ -653,6 +658,7 @@ features, physical results, and open scenarios.
 | MAP-30 | [Floor activity contract](../docs/api.md#floor-activity) | [Signed response comparison](../docs/validation.md#floor-activity-and-map-timestamps), [history projection](../tests/test_history.py), [floor image](../tests/ha/test_live_map_entities.py), [authenticated snapshots](../tests/ha/test_roomba_map_api.py), and [card tests](../tests/frontend/map-card.test.cjs) |
 | MAP-31 | [Dashboard configuration](../docs/usage.md#compact-roomba-dashboard) | [Map card tests](../tests/frontend/map-card.test.cjs) and [responsive dashboard verification](../docs/validation.md#localized-responsive-dashboard) |
 | MAP-32 | [Home Assistant language property](https://contributors.home-assistant.io/frontend/reference/hass-object/) | [Catalog, fallback, and delayed response tests](../tests/frontend/localization.test.cjs) and [responsive dashboard verification](../docs/validation.md#localized-responsive-dashboard) |
+| MAP-35 | [Dock supply projection](../docs/api.md#robot-overview-without-a-floor-plan) | [Code interpretation tests](../tests/test_problems.py), [authenticated overview tests](../tests/ha/test_roomba_map_api.py), and [compact card tests](../tests/frontend/map-card.test.cjs) |
 
 ## 18. Implementation sequence
 

@@ -1945,8 +1945,17 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
         cycle="none",
         connected=True,
         battery=0,
+        capabilities=replace(
+            robot.capabilities,
+            dock=DockCapabilities(True, evacuation=True, wash=True, refill=True),
+        ),
         telemetry=robot.telemetry
         | {
+            "dock_known": True,
+            "dock_error": 0,
+            "refill_state": 451,
+            "pad_wash_state": 654,
+            "evacuation_state": 353,
             "parts_available": True,
             "part_148_usage": 100,
             "part_148_remaining": 0,
@@ -1967,6 +1976,11 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
     expected = {"connected": True, "battery_pct": 0, "activity": "docked"}
     assert floor["robot_status"] == expected
     assert floor["can_clean_everywhere"] is True
+    assert floor["dock_supplies"] == {
+        "clean_water": "low",
+        "dirty_water": "full",
+        "dust_bag": "possibly_full",
+    }
     assert floor["maintenance_reminders"] == [
         {
             "part": "mop_roller",
@@ -1983,6 +1997,7 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
         assert floor["robot"] == current["robot"]
         assert current["robot_status"] == expected
         assert current["can_clean_everywhere"] is True
+        assert current["dock_supplies"] == floor["dock_supplies"]
         assert current["maintenance_reminders"] == floor["maintenance_reminders"]
         assert "map" not in current
         configured.client.map_geometry.assert_not_called()
@@ -1992,7 +2007,12 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
             "check_entity",
             side_effect=lambda _, policy: policy == POLICY_READ,
         ):
-            assert (await request(4))["result"] == current | {"can_clean_everywhere": False}
+            read_only = (await request(4))["result"]
+            assert read_only["dock_supplies"] == current["dock_supplies"]
+            assert read_only["can_clean_everywhere"] is False
+            assert all(
+                control["entity_id"] is None for control in read_only["dock_controls"].values()
+            )
 
         with patch.object(type(hass_admin_user.permissions), "check_entity", return_value=False):
             assert (await request(5))["error"]["code"] == "unauthorized"
@@ -2039,6 +2059,7 @@ async def test_robot_overview_is_available_without_maps_and_reuses_the_current_a
         assert unavailable["current_mission"] is None
         assert not unavailable["dock_controls"] and not unavailable["active_errors"]
         assert unavailable["maintenance_reminders"] == []
+        assert unavailable["dock_supplies"] == dict.fromkeys(floor["dock_supplies"], "unknown")
 
         configured.async_set_updated_data(
             {

@@ -129,6 +129,57 @@ def active_device_errors(state):
     ]
 
 
+# Only codes that describe a dock supply belong here. The generic tank-level
+# field has no verified scale or tank assignment on the Max 700 Combo.
+DOCK_SUPPLY_CODES = {
+    "clean_water": (
+        ("refill", "pad_wash"),
+        {
+            450: "missing",
+            650: "missing",
+            671: "empty_or_missing",
+            451: "low",
+            651: "low",
+            452: "sensor_issue",
+            652: "sensor_issue",
+            405: "refill_incomplete",
+        },
+    ),
+    "dirty_water": (
+        ("pad_wash",),
+        {653: "missing", 672: "full_or_missing", 654: "full", 511: "sensor_issue"},
+    ),
+    "dust_bag": (("evacuation",), {350: "check_bag", 353: "possibly_full"}),
+}
+
+
+def dock_supply_status(state, *, available: bool) -> dict[str, str]:
+    """Read current dock supply alerts for capabilities reported by Roomba."""
+    caps = state.capabilities.dock
+    if caps.recognized is not True:
+        return {}
+
+    codes = observations(state) if available else {}
+    if codes.get("refill") == 0 and integer(state.telemetry.get("refill_state")) == 405:
+        codes["refill"] = 405
+
+    result = {}
+    for supply, (components, alerts) in DOCK_SUPPLY_CODES.items():
+        supported = tuple(
+            component
+            for component in components
+            if getattr(caps, DOCK_COMPONENT_CAPABILITIES[component]) is True
+        )
+        if not supported:
+            continue
+        current = {codes.get(source) for source in ("dock", *supported)}
+        fallback = "no_alert" if current == {0} else "unknown"
+        result[supply] = next(
+            (label for code, label in alerts.items() if code in current), fallback
+        )
+    return result
+
+
 def _dock_health(capabilities, codes):
     if capabilities.recognized is False:
         return None

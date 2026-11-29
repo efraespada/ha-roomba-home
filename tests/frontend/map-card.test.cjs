@@ -4550,3 +4550,38 @@ test("opt-in quick start sends only the scoped whole-floor action and ignores a 
   await running;
   assert.equal(card.overview.can_clean_everywhere, false);
 });
+
+test("compact card presents dock supply alerts without inventing a level", () => {
+  const ids = new Map();
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    t: (text) => text,
+    $(id) {
+      if (!ids.has(id)) ids.set(id, {
+        label: {},
+        status: {},
+        querySelector(selector) { return selector === ".supply-label" ? this.label : this.status; },
+        toggleAttribute(key, enabled) { this[key] = enabled; },
+      });
+      return ids.get(id);
+    },
+  });
+  card.renderDockSupplies({
+    clean_water: "low", dirty_water: "unknown", dust_bag: "possibly_full",
+  });
+  assert.equal(card.$("dock-supplies").state.columns, 3);
+  assert.equal(card.$("clean_water").label.textContent, "Clean water");
+  assert.equal(card.$("clean_water").status.textContent, "Water low");
+  assert.equal(card.$("dirty_water").status.textContent, "No reading");
+  assert.equal(card.$("dirty_water")["data-attention"], false);
+  assert.equal(card.$("dust_bag").status.textContent, "Possibly full");
+  assert.equal(card.$("dust_bag")["data-attention"], true);
+
+  card.renderDockSupplies({ dust_bag: "no_alert" });
+  assert.equal(card.$("dock-supplies").state.columns, 1);
+  assert.equal(card.$("clean_water").hidden, true);
+  assert.equal(card.$("dust_bag").status.textContent, "No alert");
+  assert.equal(card.$("dust_bag")["data-attention"], false);
+
+  card.renderDockSupplies(undefined);
+  assert.equal(card.$("dock-supplies").hidden, true);
+});

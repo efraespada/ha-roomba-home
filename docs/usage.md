@@ -63,6 +63,18 @@ the floor, room, and program names you saved in Roomba.
 [Home Assistant views and subviews](https://www.home-assistant.io/dashboards/views/)
 
 
+### Dock supply indicators
+
+A compatible dock adds compact **Clean water**, **Dirty water**, and
+**Dust bag** tiles under the battery. They show Roomba's current alerts,
+such as low clean water, a full dirty-water tank, or a possibly full bag.
+**No alert** indicates that the relevant dock components reported states
+without a current supply warning. **No reading** indicates incomplete
+or unavailable telemetry. The Max 700 exposes a tank code with an
+unverified scale and a disabled bag counter. The tiles represent
+reported conditions as text and icons.
+[iRobot dock indications](https://homesupport.irobot.com/articles/en_US/Knowledge/40360)
+
 ### One-tap cleaning
 
 Add `quick_start: true` to a compact robot card to show **Start cleaning**.

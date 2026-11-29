@@ -6,6 +6,7 @@ from custom_components.roomba_home.core.capabilities import DockCapabilities
 from custom_components.roomba_home.core.problems import (
     ProblemTracker,
     dock_has_problem,
+    dock_supply_status,
     has_problem,
     observations,
     reason,
@@ -139,6 +140,73 @@ def test_updating_dock_is_not_classified_as_equipment_failure(robot):
 def test_missing_consumable_source_cannot_claim_all_problems_cleared(robot):
     robot.telemetry["parts_available"] = False
     assert has_problem(robot) is None
+
+
+@pytest.fixture
+def autowash(robot):
+    return replace(
+        robot,
+        capabilities=replace(
+            robot.capabilities,
+            dock=DockCapabilities(recognized=True, evacuation=True, refill=True, wash=True),
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("telemetry", "supply", "expected"),
+    [
+        ({"refill_state": 451}, "clean_water", "low"),
+        ({"refill_state": 405}, "clean_water", "refill_incomplete"),
+        ({"pad_wash_state": 671}, "clean_water", "empty_or_missing"),
+        ({"dock_error": 654}, "dirty_water", "full"),
+        ({"pad_wash_state": 672}, "dirty_water", "full_or_missing"),
+        ({"dock_error": 653}, "dirty_water", "missing"),
+        ({"dock_error": 511}, "dirty_water", "sensor_issue"),
+        ({"evacuation_state": 350}, "dust_bag", "check_bag"),
+        ({"evacuation_state": 353}, "dust_bag", "possibly_full"),
+        ({"evacuation_state": 350, "dock_error": 353}, "dust_bag", "check_bag"),
+        ({"pad_wash_state": None}, "dirty_water", "unknown"),
+        ({"dock_error": 360}, "dust_bag", "unknown"),
+    ],
+)
+def test_dock_supply_alerts_use_their_relevant_dock_codes(autowash, telemetry, supply, expected):
+    state = replace(autowash, telemetry=autowash.telemetry | telemetry)
+    assert dock_supply_status(state, available=True)[supply] == expected
+
+
+def test_dock_supply_alerts_respect_capabilities_and_freshness(autowash):
+    all_unknown = dict.fromkeys(("clean_water", "dirty_water", "dust_bag"), "unknown")
+    assert dock_supply_status(autowash, available=True) == dict.fromkeys(all_unknown, "no_alert")
+    assert dock_supply_status(autowash, available=False) == all_unknown
+    assert dock_supply_status(replace(autowash, connected=False), available=True) == all_unknown
+    stale_dock = replace(autowash, telemetry=autowash.telemetry | {"dock_known": False})
+    assert dock_supply_status(stale_dock, available=True) == all_unknown
+    autoempty = replace(
+        autowash,
+        capabilities=replace(
+            autowash.capabilities, dock=DockCapabilities(recognized=True, evacuation=True)
+        ),
+    )
+    assert dock_supply_status(autoempty, available=True) == {"dust_bag": "no_alert"}
+    unknown = replace(
+        autowash, capabilities=replace(autowash.capabilities, dock=DockCapabilities())
+    )
+    assert dock_supply_status(unknown, available=True) == {}
+
+
+def test_dock_supply_status_does_not_treat_counters_or_retained_mission_codes_as_levels(autowash):
+    state = replace(
+        autowash,
+        error=654,
+        telemetry=autowash.telemetry
+        | {"dock_tank_level": 48, "part_147_usage": 82, "bin_full": True},
+    )
+    assert dock_supply_status(state, available=True) == {
+        "clean_water": "no_alert",
+        "dirty_water": "no_alert",
+        "dust_bag": "no_alert",
+    }
 
 
 def test_firmware_errors_are_independent_of_mission_and_recover_on_a_known_state(robot):

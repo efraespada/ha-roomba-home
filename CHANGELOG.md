@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.105.2
+
+- Show clean-water, dirty-water, and dust-bag alerts in the compact card.
+
 ## 0.105.1
 
 - Improve button and warning contrast in Home Assistant themes.

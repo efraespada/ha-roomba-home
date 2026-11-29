@@ -398,6 +398,16 @@ require a connected robot. The response includes `current_mission`,
 The device overview uses the latest Roomba account state already held by
 the Home Assistant coordinator. It makes no separate Roomba request.
 
+`dock_supplies` has `clean_water`, `dirty_water`, and `dust_bag` status
+keys where the linked dock reports the corresponding capability. The
+values come from current refill, mop-wash, evacuation, and dock error
+codes. `no_alert` requires recognized current readings for the relevant
+components and the dock. `unknown` represents a disconnected robot,
+an unavailable read, or incomplete evidence. The response omits
+unsupported supplies. The indicators use status codes because the
+Max 700's separate fill percentages and dust-bag usage are unverified.
+[Dock supply indicators](usage.md#dock-supply-indicators)
+
 ### Reviewed mission controls
 
 For a user with control permission, `roomba_home/floor_plan` returns
