@@ -36,6 +36,12 @@ omit credentials, names, maps, and account identifiers. Emulator, capture,
 and token files belong to the research workflow. The icon loads from the
 local `brand/` directory. [Branding](branding.md)
 
+## Dashboard language
+
+Entities, setup, and action labels include English, Spanish, French, German,
+and Italian. The dashboard cards follow the language of the signed-in
+Home Assistant user. [Roomba dashboard setup](usage.md#compact-roomba-dashboard)
+
 ## Entities and behavior
 
 Each selected robot retains its device and existing entity IDs. A recognized
@@ -51,7 +57,7 @@ Open the integration's options to change which robots Home Assistant manages.
 Keep at least one selected. Deselecting a robot stops its reads and controls.
 Reselecting it restores its existing entities and saved cleaning preferences.
 **Show saved floor plans and live room updates** is off by default.
-[Set up the interactive floor plan](../README.md#floor-plan-dashboard) ·
+[Set up the interactive floor plan](../README.md#roomba-dashboard) ·
 [Map and progress details](telemetry.md#how-to-interpret-progress)
 
 ## Removal and upgrades

@@ -14,7 +14,11 @@ class Path {
 
 const sandbox = {
   document: { createElement: (tag) => mockElement(tag) },
-  customElements: { define() {} },
+  customElements: { define() {}, get() {} },
+  registerTabs() {}, registerButton() {}, registerRobotCard() {}, registerCard() {},
+  registerCheckbox() {}, registerDialog() {}, registerFeedback() {}, registerField() {},
+  registerSelect() {}, registerGrid() {},
+  translate: require("../../custom_components/roomba_home/frontend/roomba-home-localization.js").translate,
   Option: class { constructor(text, value) { this.text = text; this.value = value; } },
   window: { setInterval: () => 1 },
   HTMLElement: class {},
@@ -22,11 +26,18 @@ const sandbox = {
 };
 const source = readFileSync(resolve(__dirname,
   "../../custom_components/roomba_home/frontend/roomba-home-map-card.js"), "utf8");
-runInNewContext(`${source}
+runInNewContext(`${source.replace(/^import [\s\S]*?;\n/gm, "")}
 globalThis.card = RoombaHomeMapCard.prototype;
 globalThis.drawMissionMap = drawMissionMap;
 globalThis.mapNavigation = { bindMapNavigation, WIDTH, HEIGHT };
 `, sandbox);
+
+const compactSource = readFileSync(resolve(__dirname,
+  "../../custom_components/roomba_home/frontend/roomba-home-robot-card.js"), "utf8");
+const compactSandbox = { document: sandbox.document, HTMLElement: sandbox.HTMLElement };
+runInNewContext(`${compactSource.replace(/^import [\s\S]*?;\n/gm, "").replace(/^export /gm, "")}
+globalThis.robotCard = RoombaHomeRobotCard.prototype;
+`, compactSandbox);
 
 const boundary = [[0, 0], [10, 0], [10, 4], [0, 4], [0, 0]];
 const region = { id: "example:rid:room-a", kind: "room", polygons: [[boundary]] };
@@ -38,7 +49,9 @@ function mockElement(tag) {
     dataset: {},
     style: { setProperty() {} },
     setAttribute(key, value) { this[key] = String(value); },
+    show() { this.open = true; },
     append(...children) { this.children.push(...children); },
+    addEventListener(type, handler) { this[type] = handler; },
     replaceChildren(...children) { this.children = children; },
     focus() { this.focused = true; },
     querySelectorAll(selector) {
@@ -58,6 +71,7 @@ function mockCard(orientation) {
   const elements = new Map();
   let lastPoint;
   const card = Object.assign(Object.create(sandbox.card), {
+    locale: { update() {} },
     ctx: {
       clearRect() {},
       fillRect(...bounds) { fills.push([this.fillStyle, bounds]); },
@@ -456,26 +470,27 @@ test("device settings use the typed services, keep other drafts and read back sa
   const fields = () => card.$("device-settings-entries").querySelectorAll("form");
   const submit = (index, value) => {
     const form = fields()[index];
-    const input = form.querySelector("input") ?? form.querySelector("select");
-    input.value = value;
-    input.oninput();
-    assert.equal(form.querySelector("button").disabled, false);
+    const input = form.querySelector("input") ?? form.querySelector("vyp-ha-select") ?? form.querySelector("vyp-ha-field");
+    if (input.oninput) {
+      input.value = value;
+      input.oninput();
+    } else (input["ha-select-request"] ?? input["ha-value-request"])({ detail: { value } });
+    assert.equal(form.querySelector("vyp-ha-button").disabled, false);
     return form.onsubmit({ preventDefault() {} });
   };
   assert.equal(card.$("device-settings-title").textContent, "Roomba settings");
   assert.deepEqual(card.$("device-settings-entries").querySelectorAll("h4").map(({ textContent }) => textContent), ["Robot", "Dock"]);
-  assert.equal(fields()[0].querySelector("input").maxLength, 63);
-  assert.equal(fields()[0].querySelector("button").disabled, true);
-  assert.equal(fields()[1].querySelector("select").children[1].text, "Spanish (Latin America)");
+  assert.equal(fields()[0].querySelector("vyp-ha-field").state.maxLength, 63);
+  assert.equal(fields()[0].querySelector("vyp-ha-button").disabled, true);
+  assert.equal(fields()[1].querySelector("vyp-ha-select").state.options[1].label, "Spanish (Latin America)");
   assert.equal(fields()[2].querySelector("span").textContent, "Voice volume (%)");
-  assert.equal(fields()[4].querySelector("button"), undefined);
-  assert.equal(fields()[4].querySelector("select").children[1].disabled, true);
+  assert.equal(fields()[4].querySelector("vyp-ha-button"), undefined);
+  assert.equal(fields()[4].querySelector("vyp-ha-select").state.options[1].disabled, true);
   assert.equal(fields()[5].querySelector("input").placeholder, "Set area");
-  const rename = fields()[0].querySelector("input");
-  rename.value = "custom_area";
-  rename.oninput();
+  const rename = fields()[0].querySelector("vyp-ha-field");
+  rename["ha-value-request"]({ detail: { value: "custom_area" } });
   await submit(2, "0");
-  assert.equal(fields()[0].querySelector("input").value, "custom_area");
+  assert.equal(fields()[0].querySelector("vyp-ha-field").value, "custom_area");
   assert.equal(fields()[2].querySelector("input").value, "0");
   assert.equal(card.$("device-settings-status").textContent, "Voice volume saved.");
   await submit(0, "custom_area");
@@ -552,9 +567,8 @@ test("device settings guard pending edits and isolate a failed or late response"
   };
   await card.openDeviceSettings();
   const form = card.$("device-settings-entries").querySelector("form");
-  const input = form.querySelector("select");
-  input.value = "on";
-  input.oninput();
+  const input = form.querySelector("vyp-ha-select");
+  input["ha-select-request"]({ detail: { value: "on" } });
   const evt = { preventDefault() {} };
   const pending = form.onsubmit(evt);
   assert.equal(card.$("close-device-settings").disabled, true);
@@ -713,7 +727,7 @@ test("voice downloads review the replacement, send one request and reread instal
   await pending;
   assert.match(card.$("voice-download-status").textContent, /Danish.*installed and selected/);
   assert.match(card.$("voice-current").textContent, /Current voice · Danish/);
-  assert.equal(card.$("device-settings-entries").querySelector("select").value, "da-dk");
+  assert.equal(card.$("device-settings-entries").querySelector("vyp-ha-select").value, "da-dk");
   assert.equal(card.deviceSettings.drafts.size, 0);
   assert.deepEqual(queries.map(({ type }) => type), [
     "roomba_home/voice_downloads", "roomba_home/device_settings", "roomba_home/voice_downloads",
@@ -1182,7 +1196,7 @@ test("the map review opens cleaning preferences and starts only the reviewed one
   assert.equal(card.routineDialog.open, true);
   assert.equal(card.$("routine-title").textContent, "Cleaning preferences");
   assert.equal(card.$("routine-picker").hidden, true);
-  assert.equal(card.$("routine-name").required, false);
+  assert.equal(card.$("routine-name").state.required, false);
   assert.equal(card.$("save-routine").hidden, true);
   assert.equal(card.$("save-cleaning-as-routine").disabled, false);
   assert.deepEqual(Array.from(card.routineDraft.regions, ({ id }) => id), ["room-b", "room-a"]);
@@ -1224,7 +1238,7 @@ test("one-off preferences can become a named routine with their order choice int
   await card.saveCleaningAsRoutine();
   assert.equal(card.$("routine-title").textContent, "Cleaning routines");
   assert.equal(card.$("routine-name").focused, true);
-  assert.equal(card.$("routine-name").required, true);
+  assert.equal(card.$("routine-name").state.required, true);
   assert.equal(card.$("routine-appearance").hidden, false);
   assert.equal(card.routineDraft.ordered, false);
   assert.notEqual(card.routineDraft.regions[1], previous[1]);
@@ -3503,7 +3517,7 @@ test("a marked point on the rotated 3D map requires confirmation and sends only 
 
   card.review();
   assert.ok(card.dialog.open);
-  assert.match(card.$("confirm-text").textContent, /vacuum around the marked point in Studio/);
+  assert.match(card.$("confirm-text").textContent, /marked point in Studio\. Mode: Vacuum\./);
   card.snapshot.map.version = "new-revision";
   await card.submit();
   assert.equal(submitted.length, 0);
@@ -3585,7 +3599,7 @@ test("point modes follow robot capabilities and a wet mission cannot target a no
   inNoMopZone = false;
   card.pick({ clientX, clientY });
   card.review();
-  assert.match(card.$("confirm-text").textContent, /will mop around the marked point/);
+  assert.match(card.$("confirm-text").textContent, /marked point in Studio\. Mode: Mop\./);
   card.snapshot.point_modes = ["vacuum"];
   await card.submit();
   assert.equal(submitted.length, 0);
@@ -3606,13 +3620,13 @@ test("point modes follow robot capabilities and a wet mission cannot target a no
   card.updateSelection();
   assert.deepEqual(selector.children.map(({ text }) => text), ["Vacuum and mop", "Vacuum then mop"]);
   for (const [mode, label] of [
-    ["vacuum_mop", "vacuum and mop"],
-    ["vacuum_then_mop", "vacuum then mop"],
+    ["vacuum_mop", "Vacuum and mop"],
+    ["vacuum_then_mop", "Vacuum then mop"],
   ]) {
     card.setPointCleaningMode(mode);
     card.pick({ clientX, clientY });
     card.review();
-    assert.equal(card.$("confirm-text").textContent, `Robot will ${label} around the marked point in Studio.`);
+    assert.equal(card.$("confirm-text").textContent, `Robot will clean around the marked point in Studio. Mode: ${label}.`);
     await card.submit();
     assert.equal(submitted.at(-1)[2].mode, mode);
   }
@@ -4502,4 +4516,37 @@ test("live coverage keeps unmodified rows, separates modes and clears with the m
   assert.equal(stream.reading.coverage.rows[0][1].length, 1);
   card.receiveLivePositions(stream, { reset: true, position: null, trail: [] });
   assert.equal(stream.reading.coverage, undefined);
+});
+
+test("opt-in quick start sends only the scoped whole-floor action and ignores a second tap", async () => {
+  const calls = [];
+  let finish;
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    entity: "vacuum.example",
+    isConnected: true,
+    quickStart: false,
+    overview: { can_clean_everywhere: true },
+    _hass: { callService(...args) {
+      calls.push(args);
+      return new Promise((resolve) => { finish = resolve; });
+    } },
+    render() {},
+    refresh() {},
+  });
+  await card.startOnce();
+  assert.equal(calls.length, 0);
+  card.quickStart = true;
+  card.overview.can_clean_everywhere = false;
+  await card.startOnce();
+  assert.equal(calls.length, 0);
+  card.overview.can_clean_everywhere = true;
+  const running = card.startOnce();
+  await card.startOnce();
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].slice(0, 2), ["roomba_home", "clean_everywhere"]);
+  assert.deepEqual({ ...calls[0][2] }, { confirmed: true });
+  assert.deepEqual({ ...calls[0][3] }, { entity_id: "vacuum.example" });
+  finish();
+  await running;
+  assert.equal(card.overview.can_clean_everywhere, false);
 });

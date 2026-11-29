@@ -122,7 +122,7 @@ the existing config entry and entity IDs across upgrades. [Installation and trou
   them across an ordered draft. Inspect and reuse individual variants of
   Roomba's remembered settings for each area. Preview the duration before
   saving. Edit supported routines created in Roomba Home. Load recent and
-  suggested routines and run a reviewed draft. Use **Manage schedules** on the floor
+  suggested routines and run a reviewed draft. Use **Manage schedules** in **Routines** on the floor
   card to manage weekly and one-time cleanings, including the order, mode,
   and settings for each room, saved zone, or supported furniture target.
   Review map dependencies before
@@ -209,7 +209,7 @@ instructions. [Maintenance and parts](docs/usage.md#maintenance-and-replacement-
 
 ![Installed Home Assistant report excerpt showing a bin emptying stage with zero recorded emptyings](docs/screenshots/roomba-history-emptying.png)
 
-Open **Cleaning history** on the floor plan card to inspect the reported
+Open the **History** view to inspect the reported
 outcome, measurements, and timeline. Choose **Last 30 days** for older
 reports. Turn on **Include short canceled runs** in either period for
 reports Roomba leaves out of its usual history list.
@@ -250,7 +250,25 @@ target, 2.69 m² across the passes, and a separate mission total of 2.79 m².
 
 ![First-clean preparation checklist isolated from the installed Max 700 Combo help panel](docs/screenshots/roomba-first-clean.png)
 
-## Floor plan dashboard
+## Roomba dashboard
+
+The compact robot card shows activity, battery, and the current warning.
+Tap the card to open **Map**, **Routines**, **History**, and **Settings**
+for that robot. The workspace brings together its floor plan, cleaning
+programs, reports, dock actions, maintenance, and device settings.
+Both cards follow each user's Home Assistant language automatically.
+English, Spanish, French, German, and Italian are included.
+
+See the [complete dashboard example](docs/usage.md#compact-roomba-dashboard)
+to add multiple robots and use Home Assistant's back navigation between the
+overview and the robot's workspace.
+
+<p>
+  <img src="docs/screenshots/roomba-mobile-map.png" width="320" alt="Spanish robot summary, map view, and touch controls at 320 pixels">
+  <img src="docs/screenshots/roomba-mobile-settings.png" width="320" alt="Spanish Settings view with robot, dock, and maintenance controls at 320 pixels">
+</p>
+
+The mobile previews use a synthetic robot and floor plan.
 
 ![Roomba Home card with an interactive floor plan, live path, region selection, and per-room outcomes](docs/screenshots/roomba-map-live.png)
 
@@ -269,9 +287,8 @@ the map and last updated its revision. [Floor dates and automation example](docs
 
 1. Enable **Show saved floor plans and live room updates** in the integration
    options. This also creates the native floor plan image and live room sensors.
-2. Add `/roomba_home/roomba-home-map-card.js?v=0.104.10` as a **JavaScript module**
-   in **Settings → Dashboards → Resources**. Set `v` to your installed version
-   whenever you upgrade so the browser loads the updated card. Enable Advanced
+2. Add `/roomba_home/roomba-home-map-card.js?v=0.105.0` as a **JavaScript module**
+   in **Settings → Dashboards → Resources**. Update the version in the URL after each upgrade. Enable Advanced
    Mode in your user profile if Resources is hidden. [Home Assistant resource setup](https://contributors.home-assistant.io/frontend/custom-ui/resources/)
 3. Add a manual card with your robot's vacuum entity.
 
@@ -280,12 +297,13 @@ type: custom:roomba-home-map-card
 entity: vacuum.example_robot
 ```
 
-On upgrade, update the existing module URL to the version shown above and
-reload the dashboard. Use one card per robot.
+An existing `custom:roomba-home-map-card` opens the **Map** view by default.
+Set `view` to `routines`, `history`, or `settings` to open another view first.
+One resource supplies both card types.
 
 Home Assistant renews Roomba's live map during active missions. The card
 shows reported movement and estimates coverage for the observed cleaning
-mode. Toggle **Vacuum** or **Mop** to inspect each coverage layer.
+mode. Open **Map layers** and toggle **Vacuum** or **Mop** to inspect coverage.
 [Side-by-side mopping trial](docs/validation.md#side-by-side-live-mopping)
 
 ![Travel and mopping legend from a live household Home Assistant map](docs/screenshots/roomba-live-mopping.jpg)
@@ -399,7 +417,7 @@ mode. Toggle **Vacuum** or **Mop** to inspect each coverage layer.
   room row keeps the verified cleaning time up to the trip to the dock.
   The remaining estimate returns when Roomba reports another active
   room stage and uses the accumulated cleaning time. After completion,
-  **Cleaning history** shows the recharge count and duration from Roomba.
+  **History** shows the recharge count and duration from Roomba.
   [Current mission readout](docs/usage.md#current-mission-readout) ·
   [Low-battery trial](docs/validation.md#charging-during-the-same-cleaning-mission)
 - **Emptying bin during mission** keeps the current route and destination

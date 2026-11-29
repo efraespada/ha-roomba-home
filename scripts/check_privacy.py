@@ -20,6 +20,12 @@ REVIEWED_BINARY_ASSETS = {
     "custom_components/roomba_home/fonts/NotoSans-Regular.ttf": (
         "478c558ea716033cd60c03438f628dfa75694dcf6b5f6d505a2f05fd2b4f3823"
     ),
+    "docs/screenshots/roomba-mobile-map.png": (
+        "d8ce6c73d26ec0d46043fc98accd5d28684936195d6da25098d2219a9ae7d3b7"
+    ),
+    "docs/screenshots/roomba-mobile-settings.png": (
+        "f715c1e3f3e2f5733f43e41cae4f72538902582b7219bb38cf17cadbb67993e4"
+    ),
     "docs/screenshots/roomba-map-live.png": (
         "a7e82c1574a9947e275224bdee59466b39e3210267124f79f5c893f49f45ec97"
     ),

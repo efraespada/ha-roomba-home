@@ -136,6 +136,12 @@ a configured threshold before promising specific physical timing.
 [Short routine and map comparison](validation.md#physical-emptying-after-a-short-routine) ·
 [Saved-routine comparison](validation.md#saved-routine-dock-frequency-comparison)
 
+## One-touch quick start
+
+The compact card offers opt-in whole-floor quick start using the selected
+robot’s next-cleaning preferences and existing device control checks.
+[Configure quick start](usage.md#one-tap-cleaning)
+
 ## Android setup walkthrough
 
 **First-clean preparation available in 0.70.0.** The Max 700 Combo's
