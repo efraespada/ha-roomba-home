@@ -81,17 +81,19 @@ in square metres. The same summary appears for a mapped plan, a point
 clean, or a whole-floor run. Missing readings stay hidden.
 
 For example, a paused run can show **Paused**, **Vacuum**, **2:05**, and
-**1.39 m²**. Time since start includes travel and pauses. The separate
-destination timeline shows cleaning time in each area when its events
-are available. The current readout clears when the mission ends or the
-robot disconnects. Completed measurements remain in **Cleaning history**.
+**1.39 m²**. Time since start includes travel, pauses, and recharging.
+The destination timeline shows the cleaning time in each area when its
+events are available. The current readout clears when the mission ends
+or the robot disconnects. Completed measurements remain in
+**Cleaning history**.
 
 When Roomba reports charging with a cleaning cycle still open, the robot
-status and mission phase show **Charging during mission**. The separate
+status and mission phase show **Charging during mission**. The
 **Docked during cleaning** binary sensor exposes the open mission at the
-dock for automations. If the live timeline identifies one open room and the
-completed trip to the dock, that room keeps its verified cleaning time.
-The cleaning estimate is hidden during this charging phase.
+dock for automations. When the live timeline identifies the open room
+and the reported trip to the dock, the room keeps its verified cleaning
+time up to departure. The estimate is hidden during charging and returns
+once Roomba reports a new active room stage with a matching estimate.
 
 In a **Vacuum then mop** run, the card can show **Emptying bin during
 mission** between the two stages. When the reported mission number and

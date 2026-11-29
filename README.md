@@ -415,6 +415,7 @@ mode. Toggle **Vacuum** or **Mop** to inspect each coverage layer.
 ![The room countdown after resuming in Home Assistant](docs/screenshots/roomba-resumed-cleaning-estimate.jpg)
 ![Accumulated room time during two-pass vacuuming in Home Assistant](docs/screenshots/roomba-two-pass-cleaning-estimate.jpg)
 ![Home Assistant reporting a recharge during the active mission](docs/screenshots/roomba-charging-during-mission.jpg)
+![Home Assistant binary sensor for an open mission at the dock](docs/screenshots/roomba-docked-during-cleaning.jpg)
 ![Accumulated room time during a sequential vacuum and mop run in Home Assistant](docs/screenshots/roomba-sequential-room-time.jpg)
 
 [Physical pause and resume trial](docs/validation.md#timeline-updates-on-pause-and-resume) ·
