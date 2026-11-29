@@ -196,9 +196,11 @@ trajectory contains observed positions and retains sequence gaps.
   the exact report when present and show an unavailable state if it has
   expired. Publish the three timestamps on the opt-in floor image and
   keep map revision and edit identity independent of these timestamps.
-- MAP-31: Provide a compact read-only card per robot with current activity,
-  battery, the highest-priority displayed warning, and a local link to its
-  workspace. Divide the workspace into Map, Routines, History, and Settings.
+- MAP-31: Provide a compact card per robot with current activity, battery,
+  and a floor preview that opens its workspace. Show the active error and
+  maintenance banners independently, with a localized error description
+  and a link to the affected part's care instructions. Divide the
+  workspace into Map, Routines, History, and Settings.
   Keep existing card configurations valid, preserve selected destinations
   while switching views, and verify navigation and forms in a 320px viewport.
 - MAP-32: Ship English, Spanish, French, German, and Italian for Home
@@ -206,13 +208,20 @@ trajectory contains observed positions and retains sequence gaps.
   dashboard locale from the signed-in user's Home Assistant profile.
   Fall back to English for unsupported locales. Preserve API identifiers,
   user-supplied names, and the placeholders in translated messages.
-- MAP-33: Offer an opt-in one-tap whole-floor start the user configures per
-  compact card. Enter the existing whole-floor action with current robot
-  preferences and permissions, and isolate repeated button presses while
-  its confirmation is pending.
+- MAP-33: Offer an opt-in one-tap shortcut for the last saved routine the
+  user selected for each robot. Store the choice per Home Assistant user
+  and vacuum in the browser, and show its name on the button. Use the
+  existing saved-routine action with current permissions and readiness.
+  Open the picker when there is no valid choice, and suppress duplicate
+  requests while a start is pending.
 - MAP-34: Guide Wi-Fi changes via the app and display current cloud
   connectivity for the selected robot. The dashboard accepts no Wi-Fi
   credentials and issues no network-changing command.
+- MAP-35: Show clean-water, dirty-water, and dust-bag indicators in the
+  compact card when the dock reports their capabilities. Derive status
+  from current Roomba dock codes, distinguish missing readings from a
+  reported absence of alerts, and avoid interpreting unverified level
+  codes or disabled counters as fill percentages.
 - All device data MUST originate from Roomba. Home Assistant supplies permissions, presentation, and automation.
 - Fixtures use synthetic house data. Installed interface screenshots show only the relevant controls and values without private geometry or identifiers.
 
@@ -653,6 +662,8 @@ features, physical results, and open scenarios.
 | MAP-30 | [Floor activity contract](../docs/api.md#floor-activity) | [Signed response comparison](../docs/validation.md#floor-activity-and-map-timestamps), [history projection](../tests/test_history.py), [floor image](../tests/ha/test_live_map_entities.py), [authenticated snapshots](../tests/ha/test_roomba_map_api.py), and [card tests](../tests/frontend/map-card.test.cjs) |
 | MAP-31 | [Dashboard configuration](../docs/usage.md#compact-roomba-dashboard) | [Map card tests](../tests/frontend/map-card.test.cjs) and [responsive dashboard verification](../docs/validation.md#localized-responsive-dashboard) |
 | MAP-32 | [Home Assistant language property](https://contributors.home-assistant.io/frontend/reference/hass-object/) | [Catalog, fallback, and delayed response tests](../tests/frontend/localization.test.cjs) and [responsive dashboard verification](../docs/validation.md#localized-responsive-dashboard) |
+| MAP-33 | [Compact routine shortcut](../docs/usage.md#one-tap-cleaning) | [Selection, scope, and command tests](../tests/frontend/map-card.test.cjs) |
+| MAP-35 | [Dock supply projection](../docs/api.md#robot-overview-without-a-floor-plan) | [Code interpretation tests](../tests/test_problems.py), [authenticated overview tests](../tests/ha/test_roomba_map_api.py), and [compact card tests](../tests/frontend/map-card.test.cjs) |
 
 ## 18. Implementation sequence
 

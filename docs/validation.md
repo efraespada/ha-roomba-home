@@ -365,6 +365,17 @@ captured before the test and retained in Home Assistant. The two existing
 routines associated with the robot matched their complete saved records and
 display order in Proxyman before and after the trial.
 
+## Compact card with concurrent alerts
+
+Chrome rendered the built card with a synthetic floor, two robots, and
+simultaneous error and maintenance notices. Spanish, German, French, and
+Italian were checked at 320 pixels and English at 390 pixels, across light
+and dark themes. Selecting a routine updated one robot's button and
+survived a reload. The test start called the saved-routine action with that
+robot and routine ID. The maintenance link opened the matching part and
+its localized guidance. The browser fixture used simulated device data and
+commands. [Spanish mobile preview](screenshots/roomba-mobile-summary.png)
+
 ## Maintenance reminders
 
 Roomba Home Android 3.4.1 showed a roller mop reminder on the Max 700
