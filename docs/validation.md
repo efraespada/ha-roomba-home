@@ -142,6 +142,18 @@ their docks returned. The card recovered the original mission and the
 same accumulated room time, with **Docked during cleaning** on and the
 remaining estimate hidden.
 
+Roomba resumed a second time without a command. Version 0.104.12
+displayed fresh positions, kept the work recorded before both charges,
+and showed the room complete on the final return to the dock.
+The signed history matched the mission number and the start event in
+the archived timeline. The report recorded a completed outcome and two
+charging intervals. The recharge count and charging duration matched
+in the signed report, **Cleaning history**, and the robot's
+**Last mission recharges** and **Last mission charging time** sensors.
+The signed report's **Active** duration differed from the live
+destination time calculated from the room intervals. Each view
+preserves the measurement appropriate to its source.
+
 ![The installed Docked during cleaning binary sensor turned on](screenshots/roomba-docked-during-cleaning.jpg)
 ![Charging during the same mission in the installed card](screenshots/roomba-charging-during-mission.jpg)
 ![The installed card keeping the room's cleaning time during recharge](screenshots/roomba-room-time-during-recharge.jpg)

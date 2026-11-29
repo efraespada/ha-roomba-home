@@ -398,7 +398,8 @@ mode. Toggle **Vacuum** or **Mop** to inspect each coverage layer.
   **Docked during cleaning** binary sensor can trigger automations, and the
   room row keeps the verified cleaning time up to the trip to the dock.
   The remaining estimate returns when Roomba reports another active
-  room stage and uses the accumulated cleaning time.
+  room stage and uses the accumulated cleaning time. After completion,
+  **Cleaning history** shows the recharge count and duration from Roomba.
   [Current mission readout](docs/usage.md#current-mission-readout) ·
   [Low-battery trial](docs/validation.md#charging-during-the-same-cleaning-mission)
 - **Emptying bin during mission** keeps the current route and destination

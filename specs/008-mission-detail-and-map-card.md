@@ -8,7 +8,7 @@
 - Scope: Per-destination results, live progress, physical scenario verification, and map-based cleaning selection.
 - Related issues/PRs: Local development and authorized household validation.
 - Required review gates: product, UX, architecture, testing, documentation, and security/operations
-- Open decisions blocking readiness: Independently published live coverage and completed recharge statistics.
+- Open decisions blocking readiness: Independently published live coverage.
 
 ## 1. Executive summary
 
@@ -46,9 +46,10 @@ archive, including zones removed after a mission.
 [Installed validation](../docs/validation.md#directed-vacuum-then-mop)
 
 MAP-03 has physical evidence for a completed directed sequence and a
-saved-zone run. A two-pass vacuum trial confirmed the low-battery return,
-charging, and automatic resumption under the original mission identity.
-Verification of the recharge statistics in the completed report remains open.
+saved-zone run. A two-pass vacuum trial confirmed two low-battery
+returns and automatic resumptions under the original mission identity.
+Home Assistant displayed the signed report's completed outcome,
+recharge count, and charging duration.
 [Low-battery trial](../docs/validation.md#charging-during-the-same-cleaning-mission)
 
 The floor plan offers a reviewed skip when the current mission identifies
