@@ -1,6 +1,7 @@
 """Authenticated floor plans and device views for the optional dashboard card."""
 
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 
 import probatio as vol
@@ -46,6 +47,7 @@ FRONTEND_ASSETS = (
     "roomba-home-map-card.js",
     "roomba-home-localization.js",
     "roomba-home-robot-card.js",
+    "roomba-home-geometry.js",
     "vendor/ha-ui.js",
     *(f"locales/{language}.json" for language in ("es", "fr", "de", "it")),
 )
@@ -589,8 +591,50 @@ async def websocket_software_status(hass, connection, message):
     connection.send_result(message["id"], report)
 
 
+async def _map_preview(vacuum, state, now, known):
+    account, robot_id = vacuum.account, vacuum.robot_id
+    if (
+        not account.show_maps
+        or not account.last_update_success
+        or state.telemetry.get("maps_available") is not True
+        or not (floors := account.maps_for_robot(robot_id))
+    ):
+        return None
+    active = account.live_floor(state)
+    floor = active or floors[0]
+    scope = (floor.map_id, floor.version_id)
+    key = sha256(repr((*scope, floor.inventory_id)).encode()).hexdigest()
+    path = account.live_path(robot_id) if active is not None else None
+    live = path if path is not None and path.map_version == scope else None
+    result = {
+        "key": key,
+        "name": floor.name,
+        "orientation": floor.orientation,
+        "position": _live_position(live, now) if live is not None else None,
+    }
+    if key != known:
+        plan = await account.async_floor_plan(robot_id, floor)
+        if (
+            plan is None
+            or not account.show_maps
+            or not account.last_update_success
+            or floor not in account.maps_for_robot(robot_id)
+        ):
+            return None
+        result["geometry"] = {
+            "rooms": [{"name": room.name, "polygons": room.polygons} for room in plan.rooms],
+            "docks": plan.docks,
+        }
+    return result
+
+
 @websocket_api.websocket_command(
-    {vol.Required("type"): "roomba_home/robot_overview", vol.Required("entity_id"): cv.entity_id}
+    {
+        vol.Required("type"): "roomba_home/robot_overview",
+        vol.Required("entity_id"): cv.entity_id,
+        vol.Optional("include_preview", default=False): bool,
+        vol.Optional("known_preview"): IDENTIFIER,
+    }
 )
 @websocket_api.async_response
 async def websocket_robot_overview(hass, connection, message):
@@ -607,10 +651,12 @@ async def websocket_robot_overview(hass, connection, message):
         )
         return
     can_control = permissions.check_entity(entity_id, POLICY_CONTROL)
-    connection.send_result(
-        message["id"],
-        _robot_overview(hass, vacuum, state, permissions, can_control, datetime.now(UTC)),
-    )
+    now = datetime.now(UTC)
+    result = _robot_overview(hass, vacuum, state, permissions, can_control, now)
+    result["can_select_routine"] = can_control
+    if message["include_preview"]:
+        result["map_preview"] = await _map_preview(vacuum, state, now, message.get("known_preview"))
+    connection.send_result(message["id"], result)
 
 
 @websocket_api.websocket_command(

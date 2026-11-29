@@ -1934,6 +1934,109 @@ async def test_dock_controls_use_the_linked_buttons_and_signed_component_status(
     assert await controls(6) == {key: {"active": False, "entity_id": None} for key in expected}
 
 
+async def test_compact_preview_projects_the_current_floor_and_omits_known_geometry(
+    configured, hass_ws_client
+):
+    robot_id = "fixture-0"
+    client = await hass_ws_client()
+    stamp = datetime.now(UTC)
+    batch = PositionBatch(1, stamp.timestamp(), stamp.timestamp() + 30, (Position(2, 3, 0, 5),))
+    path = MissionPath((MAP.map_id, MAP.version_id), stamp, batch, ())
+    query = {
+        "type": "roomba_home/robot_overview",
+        "entity_id": ENTITY,
+        "include_preview": True,
+    }
+    with (
+        patch.object(configured, "live_floor", return_value=MAP),
+        patch.object(configured, "live_path", return_value=path) as live_path,
+    ):
+        await client.send_json(query | {"id": 1})
+        preview = (await client.receive_json())["result"]["map_preview"]
+        assert preview["name"] == MAP.name
+        assert preview["position"]["x"] == 2
+        assert preview["geometry"]["rooms"][0]["polygons"]
+        assert preview["geometry"]["docks"] == [[8, 1]]
+
+        live_path.return_value = replace(path, map_version=("other-floor", MAP.version_id))
+        await client.send_json(query | {"id": 2, "known_preview": preview["key"]})
+        snapshot = (await client.receive_json())["result"]["map_preview"]
+        assert snapshot["key"] == preview["key"]
+        assert snapshot["position"] is None
+        assert "geometry" not in snapshot
+
+        live_path.return_value = None
+        await client.send_json(query | {"id": 3, "known_preview": preview["key"]})
+        assert (await client.receive_json())["result"]["map_preview"]["position"] is None
+
+    next_floor = replace(MAP, version_id="next-version")
+    configured._floor_plans[robot_id, next_floor.geometry_key] = configured._floor_plans[
+        robot_id, MAP.geometry_key
+    ]
+    configured._maps[robot_id] = (next_floor, MAP)
+    await client.send_json(query | {"id": 4, "known_preview": preview["key"]})
+    next_preview = (await client.receive_json())["result"]["map_preview"]
+    assert next_preview["key"] != preview["key"]
+    assert next_preview["geometry"]["rooms"]
+    assert next_preview["position"] is None
+
+
+@pytest.mark.parametrize(
+    "invalidated",
+    (
+        "maps_disabled",
+        "disconnected",
+        "missing_inventory",
+        "no_floors",
+        "no_geometry",
+        "disabled_while_loading",
+        "failed_while_loading",
+        "changed_while_loading",
+    ),
+)
+async def test_compact_preview_availability_never_hides_robot_status(
+    configured, hass_ws_client, invalidated
+):
+    robot_id = "fixture-0"
+    robot = configured.data[robot_id]
+    if invalidated == "maps_disabled":
+        configured.show_maps = False
+    elif invalidated == "disconnected":
+        configured.last_update_success = False
+    elif invalidated == "missing_inventory":
+        configured.data[robot_id] = replace(robot, telemetry={})
+    elif invalidated == "no_floors":
+        configured._maps[robot_id] = ()
+
+    read_plan = configured.async_floor_plan
+
+    async def load_plan(*args):
+        if invalidated == "no_geometry":
+            return None
+        plan = await read_plan(*args)
+        if invalidated == "disabled_while_loading":
+            configured.show_maps = False
+        elif invalidated == "failed_while_loading":
+            configured.last_update_success = False
+        elif invalidated == "changed_while_loading":
+            configured._maps[robot_id] = ()
+        return plan
+
+    client = await hass_ws_client()
+    with patch.object(configured, "async_floor_plan", side_effect=load_plan):
+        await client.send_json(
+            {
+                "id": 1,
+                "type": "roomba_home/robot_overview",
+                "entity_id": ENTITY,
+                "include_preview": True,
+            }
+        )
+        result = (await client.receive_json())["result"]
+    assert result["robot"] == robot.name
+    assert result["map_preview"] is None
+
+
 async def test_robot_overview_is_available_without_maps_and_reuses_the_current_account_state(
     hass, configured, hass_ws_client, hass_admin_user
 ):

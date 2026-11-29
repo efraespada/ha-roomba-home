@@ -395,8 +395,11 @@ in `roomba_home/floor_plan` without a map lookup. `robot_status` includes
 require a connected robot. The response includes `current_mission`,
 `mission_controls`, `dock_controls`, `active_errors`, and
 `can_clean_everywhere` under their existing capability and permission checks.
-The device overview uses the latest Roomba account state already held by
-the Home Assistant coordinator. It makes no separate Roomba request.
+`can_select_routine` reflects control permission for the vacuum. The card
+uses the existing `list_cleaning_routines` and `run_cleaning_routine`
+actions for the chosen robot.
+The default overview uses the latest Roomba account state already held by
+the Home Assistant coordinator and makes no separate Roomba request.
 
 `dock_supplies` has `clean_water`, `dirty_water`, and `dust_bag` status
 keys where the linked dock reports the corresponding capability. The
@@ -407,6 +410,15 @@ an unavailable read, or incomplete evidence. The response omits
 unsupported supplies. The indicators use status codes because the
 Max 700's separate fill percentages and dust-bag usage are unverified.
 [Dock supply indicators](usage.md#dock-supply-indicators)
+
+Set `include_preview` to request a `map_preview` for the current mission's
+floor or the first saved floor. It contains an opaque geometry key, floor
+name and orientation, the unexpired position on that floor, and the rooms
+and dock locations. Send back the key as `known_preview` to omit unchanged
+geometry. When maps or geometry are unavailable, the preview is `null`
+and the robot overview is still returned. Geometry reads use the
+coordinator's existing map cache and require the account's map option and
+read permission for the robot.
 
 ### Reviewed mission controls
 

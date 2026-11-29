@@ -1,4 +1,5 @@
-import { CardLocale, translate } from "./roomba-home-localization.js";
+import { CardLocale, historyLabel, maintenanceRemaining, translate } from "./roomba-home-localization.js";
+import { floorProjection, mapBounds } from "./roomba-home-geometry.js";
 
 const ACTIVITIES = {
   idle: "Idle", docked: "At dock", cleaning: "Cleaning", paused: "Paused",
@@ -24,40 +25,81 @@ const SUPPLY_STATES = {
   possibly_full: "Possibly full",
 };
 
+const ERROR_GUIDANCE = {
+  dock_tank_level_too_low: ["Clean water is low", "Refill the dock’s clean water tank before mopping."],
+  clear_fluid_dock_tank_level_too_low: ["Clean water is low", "Refill the dock’s clean water tank before mopping."],
+  grey_water_dock_tank_level_too_full: ["Dirty water tank is full", "Empty the dock’s dirty water tank."],
+  bag_full: ["Dust bag is full", "Replace the dust bag in the dock."],
+  path_blocked: ["Path blocked", "Check the robot’s path and clear any obstacles."],
+  robot_stuck: ["Robot stuck", "Free the robot and clear the area around it."],
+};
+const PART_ICONS = {
+  side_brush: "mdi:brush", main_brushes: "mdi:brush", filter: "mdi:air-filter", dust_bag: "mdi:sack",
+  mop_roller: "mdi:format-paint", mop_washing_system: "mdi:water-sync", dock_washing_system: "mdi:water-sync",
+};
+const PREVIEW_WIDTH = 320;
+const PREVIEW_HEIGHT = 132;
+const ROUTINE_REFRESH_MS = 60_000;
+const SVG = "http://www.w3.org/2000/svg";
+
 const template = document.createElement("template");
 template.innerHTML = `
   <style>
     :host { display:block; min-width:0; }
     :host(:not([data-ready])) { visibility:hidden; }
     ha-card {
-      position:relative; display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:4px 10px; align-items:center;
+      display:grid; gap:10px;
       padding:12px; color:var(--primary-text-color,#202124);
       container-type:inline-size;
     }
+    .header { display:grid; grid-template-columns:40px minmax(0,1fr) auto; gap:8px; align-items:center; }
     .robot-icon {
-      display:grid; place-items:center; width:44px; height:44px; border-radius:14px;
+      display:grid; place-items:center; width:40px; height:40px; border-radius:12px;
       color:var(--primary-color,#147863);
       background:color-mix(in srgb, currentColor 11%, transparent);
     }
     h2, p { margin:0; overflow-wrap:anywhere; }
     h2 { font-size:var(--ha-font-size-m,16px); font-weight:650; line-height:1.25; }
-    .metrics {
-      display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; font-size:13px;
-      color:var(--secondary-text-color,#62666a); line-height:1.4; margin-top:2px;
+    .secondary { font-size:12px; color:var(--secondary-text-color,#62666a); line-height:1.4; }
+    #status { margin-top:2px; }
+    #battery { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums; }
+    #battery ha-icon { --mdc-icon-size:16px; color:var(--primary-color,#147863); }
+    #alerts { display:grid; gap:6px; }
+    #alerts vyp-ha-feedback { font-size:13px; --ha-border-radius-sm:10px; --ha-alert-padding:9px; }
+    a { color:inherit; text-decoration:none; }
+    a:focus-visible { outline:2px solid var(--primary-color,#147863); outline-offset:2px; }
+    #maintenance-alert { display:block; position:relative; border-radius:10px; }
+    #maintenance-alert vyp-ha-feedback { --warning-color:var(--error-color,#c03e4b); }
+    #maintenance-alert ha-icon[slot=action] { --mdc-icon-size:18px; }
+    #details {
+      display:grid; gap:3px; padding:7px 9px; min-height:44px; border-radius:10px;
+      background:color-mix(in srgb, var(--info-color,#2695c1) 9%, transparent);
     }
-    #battery { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; font-variant-numeric:tabular-nums; }
-    #battery ha-icon { --mdc-icon-size:16px; vertical-align:middle; }
-    #alert {
-      grid-column:2 / -1; font-size:13px; padding-inline-start:6px;
-      border-inline-start:3px solid var(--warning-color,#93620a);
+    #details:hover, #maintenance-alert:hover { box-shadow:inset 0 0 0 1px var(--divider-color,#ccd4da); }
+    .map-title { display:flex; justify-content:space-between; gap:4px; align-items:center; }
+    .map-title strong { min-width:0; overflow-wrap:anywhere; font-size:12px; }
+    .map-title ha-icon { --mdc-icon-size:16px; color:var(--secondary-text-color,#62666a); }
+    #floor-preview { display:block; width:100%; height:clamp(108px,39vw,140px); }
+    .rooms path {
+      fill:color-mix(in srgb,var(--info-color,#2695c1) 19%,transparent);
+      stroke:color-mix(in srgb,var(--primary-text-color,#202124) 55%,transparent);
+      stroke-width:1; stroke-linejoin:round; fill-rule:evenodd;
     }
+    .rooms path:nth-child(even) { fill:color-mix(in srgb,var(--info-color,#2695c1) 29%,transparent); }
+    .room-labels text {
+      fill:var(--primary-text-color,#202124); font-size:13px; text-anchor:middle;
+      dominant-baseline:central; font-weight:600;
+    }
+    .docks rect, #map-position {
+      stroke:var(--info-color,#2695c1); fill:var(--card-background-color,#fff); stroke-width:1.7;
+    }
+    #map-position { fill:var(--info-color,#2695c1); stroke:var(--card-background-color,#fff); }
     #dock-supplies {
-      grid-column:1 / -1; margin-block:6px 4px; --grid-card-gap:6px;
+      --grid-card-gap:4px;
     }
     .supply-tile {
-      min-inline-size:0; display:grid; align-content:start; gap:2px; padding:7px;
-      border-radius:var(--ha-border-radius-l,10px);
-      background:color-mix(in srgb, var(--primary-text-color,#202124) 5%, transparent);
+      min-inline-size:0; display:grid; justify-items:center; align-content:start; gap:2px; padding:5px 3px;
+      border-radius:6px; text-align:center;
       overflow-wrap:anywhere;
     }
     .supply-tile ha-icon {
@@ -76,31 +118,59 @@ template.innerHTML = `
     @container (max-width:235px) {
       #dock-supplies::part(grid) { grid-template-columns:repeat(auto-fit,minmax(86px,1fr)); }
     }
-    a {
-      display:grid; place-items:center; width:44px; height:44px; border-radius:14px;
-      color:var(--primary-text-color,#202124); text-decoration:none;
-    }
-    a::after { content:""; position:absolute; inset:0; }
-    #quick-start, #quick-feedback { position:relative; grid-column:2 / -1; }
+    #quick-actions { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:6px; }
+    #quick-actions vyp-ha-button { min-width:0; --vyp-ha-button-height:46px; }
+    #quick-actions vyp-ha-button::part(button), #quick-actions vyp-ha-button::part(surface) { width:100%; }
     #quick-start {
-      justify-self:start;
-      --vyp-ha-primary:color-mix(in srgb,var(--primary-color,#147863) 56%,#101820);
-      --vyp-ha-on-accent:#fff;
+      display:flex; min-width:0; min-height:46px; align-items:center; justify-content:center; gap:5px; padding:5px 7px;
+      border:0; border-radius:var(--ha-button-border-radius,10px);
+      background:color-mix(in srgb,var(--primary-color,#147863) 56%,#101820);
+      color:#fff; font:inherit; font-size:13px; font-weight:600; line-height:1.25; cursor:pointer;
     }
-    ha-card:hover a { background:color-mix(in srgb, currentColor 10%, transparent); }
-    a:focus-visible { outline:2px solid var(--primary-color,#147863); outline-offset:-2px; }
+    #quick-start ha-icon { flex:none; --mdc-icon-size:17px; }
+    #quick-start span { min-width:0; overflow-wrap:anywhere; }
+    #quick-start small { display:block; font-size:12px; font-weight:400; }
+    #quick-start:focus-visible { outline:2px solid var(--primary-color,#147863); outline-offset:2px; }
+    #quick-start:disabled { opacity:.55; cursor:default; }
+    #routine-panel { display:grid; gap:6px; min-width:0; }
+    #routine-picker { min-width:0; }
+    #routine-native {
+      max-width:100%; width:100%; min-height:44px; padding-inline:6px; font:inherit;
+      color:inherit; background:var(--card-background-color,#fff);
+    }
+    .footer {
+      display:flex; align-items:center; justify-content:space-between; gap:6px; border-top:1px solid var(--divider-color,#ddd);
+    }
+    #maintenance-link { display:inline-flex; gap:5px; align-items:center; min-height:44px; padding-inline:4px; font-size:13px; font-weight:600; }
+    #maintenance-link:hover { text-decoration:underline; }
+    #maintenance-link ha-icon { --mdc-icon-size:16px; color:var(--primary-color,#147863); }
+    @container (max-width:222px) {
+      #quick-actions { grid-template-columns:minmax(0,1fr); }
+    }
     [hidden] { display:none !important; }
   </style>
   <ha-card>
-    <span class="robot-icon" aria-hidden="true"><ha-icon icon="mdi:robot-vacuum"></ha-icon></span>
-    <div>
-      <h2 id="name">Roomba</h2>
-      <div class="metrics">
-        <span id="status"></span>
-        <span id="battery" role="img" hidden><ha-icon icon="mdi:battery" aria-hidden="true"></ha-icon> <span id="charge"></span></span>
-      </div>
+    <div class="header">
+      <span class="robot-icon" aria-hidden="true"><ha-icon icon="mdi:robot-vacuum"></ha-icon></span>
+      <div><h2 id="name">Roomba</h2><p class="secondary" id="status"></p></div>
+      <span id="battery" role="img" hidden><ha-icon icon="mdi:battery" aria-hidden="true"></ha-icon> <span id="charge"></span></span>
     </div>
-    <a id="details" hidden><ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></a>
+    <div id="alerts" hidden>
+      <vyp-ha-feedback id="error-alert" hidden></vyp-ha-feedback>
+      <a id="maintenance-alert" hidden>
+        <vyp-ha-feedback id="maintenance-notice">
+          <ha-icon id="maintenance-icon" slot="icon" aria-hidden="true"></ha-icon>
+          <ha-icon slot="action" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
+        </vyp-ha-feedback>
+      </a>
+    </div>
+    <a id="details" hidden>
+      <span class="map-title"><strong id="floor-name"></strong><ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></span>
+      <svg id="floor-preview" viewBox="0 0 ${PREVIEW_WIDTH} ${PREVIEW_HEIGHT}" aria-hidden="true" hidden>
+        <g class="rooms" id="floor-rooms"></g><g class="room-labels" id="floor-labels"></g><g class="docks" id="floor-docks"></g>
+        <circle id="map-position" r="4" hidden></circle>
+      </svg>
+    </a>
     <vyp-ha-grid id="dock-supplies" hidden>
       ${DOCK_SUPPLIES.map(({ key, icon }) => `
         <div class="supply-tile" id="${key}" hidden>
@@ -109,9 +179,23 @@ template.innerHTML = `
           <span class="supply-status"></span>
         </div>`).join("")}
     </vyp-ha-grid>
-    <p id="alert" role="status" hidden></p>
-    <vyp-ha-button id="quick-start" hidden></vyp-ha-button>
+    <div id="quick-actions" hidden>
+      <button type="button" id="quick-start">
+        <ha-icon icon="mdi:play" aria-hidden="true"></ha-icon>
+        <span><span id="quick-label"></span><small id="quick-routine" hidden></small></span>
+      </button>
+      <vyp-ha-button id="choose-routine"></vyp-ha-button>
+    </div>
+    <div id="routine-panel" hidden>
+      <vyp-ha-select id="routine-picker" hidden></vyp-ha-select>
+      <select id="routine-native" hidden></select>
+      <p id="routine-status" class="secondary" role="status" hidden></p>
+    </div>
     <vyp-ha-feedback id="quick-feedback" hidden></vyp-ha-feedback>
+    <div class="footer">
+      <a id="maintenance-link"><ha-icon icon="mdi:wrench" aria-hidden="true"></ha-icon><span id="maintenance-label"></span></a>
+      <span class="secondary" id="maintenance-count" hidden></span>
+    </div>
   </ha-card>
 `;
 
@@ -122,12 +206,22 @@ function detailsUrl(path) {
   return path;
 }
 
+function svgElement(tag, values) {
+  const element = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(values)) element.setAttribute(key, value);
+  return element;
+}
+
 class RoombaHomeRobotCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" }).append(template.content.cloneNode(true));
     this.locale = new CardLocale(this.shadowRoot);
-    this.$("quick-start").addEventListener("ha-press-request", () => this.startOnce());
+    this.$("quick-start").addEventListener("click", () => this.startOnce());
+    this.$("choose-routine").addEventListener("ha-press-request", () =>
+      this.showRoutines(!this.routines?.open));
+    this.$("routine-picker").addEventListener("ha-select-request", ({ detail }) => this.selectRoutine(detail.value));
+    this.$("routine-native").addEventListener("change", ({ target }) => this.selectRoutine(target.value));
   }
 
   setConfig(config) {
@@ -139,24 +233,34 @@ class RoombaHomeRobotCard extends HTMLElement {
     this.quickStart = config.quick_start === true;
     details.href = url;
     details.hidden = false;
+    this.$("maintenance-link").href = this.maintenanceUrl("all");
+    this.resetRoutineSelection();
     if (changed) {
       this.overview = null;
       this.request = null;
       this.failed = false;
-      this.quickError = null;
-      this.render();
       void this.refresh();
-    } else this.render();
+    }
+    this.render();
   }
 
   set hass(hass) {
-    const first = !this._hass;
+    const changed = !this._hass || this._hass.user?.id !== hass.user?.id;
     this._hass = hass;
+    if (changed) {
+      this.overview = null;
+      this.request = null;
+      this.failed = false;
+      this.resetRoutineSelection();
+    }
     this.locale.update(hass, () => {
       this.render();
       this.setAttribute("data-ready", "");
     });
-    if (first) void this.refresh();
+    if (changed) {
+      this.render();
+      void this.refresh();
+    }
   }
 
   connectedCallback() {
@@ -167,19 +271,34 @@ class RoombaHomeRobotCard extends HTMLElement {
   disconnectedCallback() {
     window.clearInterval(this.timer);
     this.request = null;
+    if (this.routines) this.routines.read = null;
   }
 
   $(id) { return this.shadowRoot.getElementById(id); }
 
   t(message, ...args) { return translate(this.locale.messages, message, ...args); }
 
+  maintenanceUrl(part) {
+    const url = new URL(this.$("details").getAttribute("href"), window.location.href);
+    url.searchParams.set("roomba_entity", this.entity);
+    url.searchParams.set("roomba_maintenance", part);
+    return url.pathname + url.search + url.hash;
+  }
+
   async refresh() {
     if (!this.isConnected || !this._hass || !this.entity || this.request) return;
     const request = {};
     this.request = request;
+    const previous = this.overview?.map_preview;
     try {
-      const overview = await this._hass.callWS({ type: "roomba_home/robot_overview", entity_id: this.entity });
+      const query = { type: "roomba_home/robot_overview", entity_id: this.entity, include_preview: true };
+      if (previous?.geometry) query.known_preview = previous.key;
+      const overview = await this._hass.callWS(query);
       if (this.request !== request) return;
+      const preview = overview.map_preview;
+      if (preview && !preview.geometry && preview.key === previous?.key) {
+        overview.map_preview = { ...preview, geometry: previous.geometry };
+      }
       this.overview = overview;
       this.failed = false;
     } catch {
@@ -190,31 +309,276 @@ class RoombaHomeRobotCard extends HTMLElement {
       if (this.request === request) {
         this.request = null;
         this.render();
+        if (this.routines?.selection || this.routines?.open) void this.loadRoutines();
+      }
+    }
+  }
+
+  resetRoutineSelection() {
+    const user = this._hass?.user?.id;
+    const key = user && this.entity ? `roomba_home.routine:${user}:${this.entity}` : null;
+    if (this.routines?.key === key && this.routines.entity === this.entity) return;
+    let selection = null;
+    try {
+      if (key) selection = window.localStorage.getItem(key);
+    } catch {
+      // Private browsing can deny storage. The choice still works during this visit.
+    }
+    this.routines = { key, entity: this.entity, selection, choices: [], lastRead: 0 };
+  }
+
+  rememberRoutine(routines, value) {
+    routines.selection = value;
+    try {
+      if (routines.key) {
+        if (value) window.localStorage.setItem(routines.key, value);
+        else window.localStorage.removeItem(routines.key);
+      }
+    } catch {
+      // The in-memory choice remains available.
+    }
+  }
+
+  showRoutines(open) {
+    if (!this.quickStart || !this.routines || this.overview?.can_select_routine === false) return;
+    this.routines.open = open;
+    this.render();
+    if (open) void this.loadRoutines(true);
+  }
+
+  selectRoutine(value) {
+    const routines = this.routines;
+    if (!routines || routines.starting || routines.read || !routines.choices.some(({ id }) => id === value)) return;
+    this.rememberRoutine(routines, value);
+    routines.feedback = null;
+    this.render();
+  }
+
+  get selectedRoutine() {
+    return this.routines?.choices.find(({ id }) => id === this.routines.selection);
+  }
+
+  async loadRoutines(force = false) {
+    const routines = this.routines;
+    if (!this.quickStart || !this.overview?.can_select_routine || !routines || routines.read ||
+        routines.starting || (!force && Date.now() - routines.lastRead < ROUTINE_REFRESH_MS)) return;
+    const entity = this.entity;
+    const read = routines.read = {};
+    this.render();
+    try {
+      const result = await this._hass.callWS({
+        type: "call_service", domain: "roomba_home", service: "list_cleaning_routines",
+        service_data: {}, target: { entity_id: entity }, return_response: true,
+      });
+      if (this.routines !== routines || routines.read !== read) return;
+      const rows = result.response?.[entity]?.routines;
+      if (!Array.isArray(rows)) throw new Error("Invalid routine response");
+      routines.choices = rows.filter(({ region_settings }) => region_settings?.length)
+        .map(({ id, name }) => ({ id, name }));
+      if (routines.selection && !this.selectedRoutine) {
+        this.rememberRoutine(routines, null);
+        routines.open = true;
+      }
+      routines.readError = false;
+    } catch {
+      if (this.routines !== routines || routines.read !== read) return;
+      routines.choices = [];
+      routines.readError = true;
+    } finally {
+      if (this.routines === routines && routines.read === read) {
+        routines.read = null;
+        routines.lastRead = Date.now();
+        this.render();
       }
     }
   }
 
   async startOnce() {
-    if (!this.quickStart || !this.overview?.can_clean_everywhere || this.quickRequest) return;
+    const routines = this.routines;
+    if (!this.quickStart || !this.overview?.can_select_routine || !routines || routines.starting || routines.read) return;
+    const selected = this.selectedRoutine;
+    if (!selected) {
+      this.showRoutines(true);
+      return;
+    }
+    if (!this.overview.can_clean_everywhere) return;
     const entity = this.entity;
-    const request = this.quickRequest = {};
-    this.quickError = null;
+    routines.starting = true;
+    routines.feedback = null;
+    routines.open = false;
     this.render();
+    let failed = false;
     try {
-      await this._hass.callService("roomba_home", "clean_everywhere", { confirmed: true }, { entity_id: entity });
-      if (this.entity === entity && this.overview) {
+      await this._hass.callService("roomba_home", "run_cleaning_routine", { routine_id: selected.id }, { entity_id: entity });
+      if (this.routines === routines && this.overview) {
         this.overview = { ...this.overview, can_clean_everywhere: false };
+        routines.feedback = "Cleaning request accepted. Check the robot state.";
       }
     } catch {
-      if (this.entity === entity) this.quickError = "Roomba did not confirm that cleaning started.";
+      failed = true;
+      if (this.routines === routines) routines.feedback = "Roomba did not confirm that cleaning started.";
     } finally {
-      if (this.quickRequest === request) this.quickRequest = null;
-      if (this.isConnected) {
+      routines.starting = false;
+      if (this.routines === routines && this.isConnected) {
         this.request = null;
         this.render();
+        if (failed) void this.loadRoutines(true);
         void this.refresh();
       }
     }
+  }
+
+  renderAlerts(errors = [], reminders = []) {
+    const error = errors[0];
+    const reminder = reminders.find(({ category }) => category === "replacement") ?? reminders[0];
+    const fault = this.$("error-alert");
+    const maintenance = this.$("maintenance-alert");
+    this.$("alerts").hidden = !error && !reminder;
+    fault.hidden = !error;
+    maintenance.hidden = !reminder;
+    if (error) {
+      const code = error.code == null ? this.t("Needs attention") : this.t("Error {0}", error.code);
+      const guidance = Object.hasOwn(ERROR_GUIDANCE, error.reason) ? ERROR_GUIDANCE[error.reason] : null;
+      const known = error.reason && !["provider_code", "unknown_code"].includes(error.reason);
+      fault.state = {
+        kind: "notice", tone: "warning",
+        title: guidance ? this.t("{0} · {1}", this.t(guidance[0]), code) : code,
+        message: guidance ? this.t(guidance[1])
+          : known ? this.t(historyLabel(error.reason)) : this.t("Roomba did not provide an error description."),
+      };
+    }
+    if (reminder) {
+      const title = this.t(historyLabel(reminder.part));
+      const instruction = reminder.category === "replacement" ? this.t("Replace part")
+        : reminder.category === "maintenance" ? this.t("Clean part") : this.t("Maintenance due");
+      const remaining = maintenanceRemaining(reminder, this.t.bind(this));
+      maintenance.href = this.maintenanceUrl(reminder.part);
+      maintenance.setAttribute("aria-label", this.t("Open maintenance for {0}", title));
+      this.$("maintenance-icon").setAttribute("icon", PART_ICONS[reminder.part] ?? "mdi:wrench");
+      this.$("maintenance-notice").state = {
+        kind: "notice", tone: "warning", title,
+        message: remaining ? this.t("{0} · {1}", instruction, this.t("{0} remaining", remaining)) : instruction,
+      };
+    }
+    const count = this.$("maintenance-count");
+    count.hidden = reminders.length === 0;
+    count.textContent = reminders.length === 1
+      ? this.t("1 maintenance reminder") : this.t("{0} maintenance reminders", reminders.length);
+  }
+
+  renderFloorPreview(name, preview) {
+    const image = this.$("floor-preview");
+    const label = this.$("floor-name");
+    const geometry = preview?.geometry;
+    const title = preview?.name || this.t("Floor plan");
+    const marker = this.$("map-position");
+    const previous = this.previewDrawing;
+    if (!geometry && previous) {
+      this.previewDrawing = null;
+      for (const layer of ["floor-rooms", "floor-labels", "floor-docks"]) this.$(layer).replaceChildren();
+    }
+    if (geometry && (geometry !== previous?.geometry || preview.orientation !== previous.orientation)) {
+      const points = geometry.rooms.flatMap(({ polygons }) => polygons.flat(2));
+      const project = points.length
+        ? floorProjection(points, preview.orientation ?? 0, 1, [0, 0], false, PREVIEW_WIDTH, PREVIEW_HEIGHT, 16).project
+        : null;
+      const shapes = [];
+      const labels = [];
+      if (project) {
+        for (const room of geometry.rooms) {
+          for (const polygon of room.polygons) {
+            const rings = polygon.map((ring) => ring.map(project));
+            const d = rings.map((ring) =>
+              "M" + ring.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join("L") + "Z").join("");
+            shapes.push(svgElement("path", { d }));
+          }
+          const outer = room.polygons[0]?.[0];
+          if (!room.name || !outer?.length) continue;
+          const [left, top, right, bottom] = mapBounds(outer.map(project));
+          if (bottom - top >= 18 && right - left >= [...room.name].length * 7) {
+            const text = svgElement("text", { x: (left + right) / 2, y: (top + bottom) / 2 });
+            text.textContent = room.name;
+            labels.push(text);
+          }
+        }
+      }
+      this.$("floor-rooms").replaceChildren(...shapes);
+      this.$("floor-labels").replaceChildren(...labels);
+      this.$("floor-docks").replaceChildren(...(project ? geometry.docks.map((point) => {
+        const [x, y] = project(point);
+        return svgElement("rect", { x: x - 4, y: y - 3, width: 8, height: 6, rx: 1 });
+      }) : []));
+      this.previewDrawing = { geometry, orientation: preview.orientation, project };
+    }
+    const project = geometry ? this.previewDrawing?.project : null;
+    image.toggleAttribute("hidden", !project);
+    label.textContent = project ? title : this.t("Open {0}", name);
+    this.$("details").setAttribute("aria-label", project ? this.t("Open floor plan for {0}", name) : label.textContent);
+    const position = preview?.position;
+    marker.toggleAttribute("hidden", !project || !(position?.expires_at > Date.now() / 1000));
+    if (!marker.hasAttribute("hidden")) {
+      const [x, y] = project([position.x, position.y]);
+      marker.setAttribute("cx", x);
+      marker.setAttribute("cy", y);
+    }
+  }
+
+  renderQuickControls() {
+    const routines = this.routines;
+    const available = this.overview?.can_select_routine === true;
+    const selected = this.selectedRoutine;
+    const actions = this.$("quick-actions");
+    const picker = this.$("routine-picker");
+    const native = this.$("routine-native");
+    const choose = this.$("choose-routine");
+    const panel = this.$("routine-panel");
+    const quick = this.$("quick-start");
+    actions.hidden = !this.quickStart || !available;
+    panel.hidden = actions.hidden || !routines?.open;
+    const starting = Boolean(routines?.starting);
+    quick.setAttribute("aria-busy", String(starting));
+    quick.disabled = Boolean(starting || routines?.read || (selected && !this.overview?.can_clean_everywhere));
+    this.$("quick-label").textContent = starting ? this.t("Waiting for Roomba to start…")
+      : selected ? this.t("Start cleaning") : this.t("Choose a routine");
+    const routineName = this.$("quick-routine");
+    routineName.hidden = !selected;
+    routineName.textContent = selected?.name ?? "";
+    choose.disabled = starting;
+    choose.state = { label: this.t("Routines"), variant: "outlined", pressed: !panel.hidden };
+
+    if (!panel.hidden) {
+      const options = routines.choices.map(({ id, name }) => ({ value: id, label: name }));
+      const label = this.t("Choose a routine");
+      const signature = JSON.stringify([this.locale.language, options]);
+      picker.hidden = !options.length || options.length > 256;
+      native.hidden = options.length <= 256;
+      if (this.routineOptionsSignature !== signature) {
+        this.routineOptionsSignature = signature;
+        if (!picker.hidden) picker.state = { label, options, mode: "dropdown", clearable: false, placeholder: label };
+        if (!native.hidden) {
+          const placeholder = new Option(label, "");
+          placeholder.disabled = true;
+          native.replaceChildren(placeholder, ...options.map(({ label, value }) => new Option(label, value)));
+          native.setAttribute("aria-label", label);
+        }
+      }
+      if (!picker.hidden && picker.value !== (selected?.id ?? null)) picker.value = selected?.id ?? null;
+      if (!native.hidden) native.value = selected?.id ?? "";
+      picker.disabled = native.disabled = Boolean(routines.read);
+      const status = this.$("routine-status");
+      status.textContent = routines.read ? this.t("Reading Roomba's routines…")
+        : routines.readError ? this.t("Roomba's routines are unavailable.")
+          : !options.length ? this.t("No saved routines are available to start.") : "";
+      status.hidden = !status.textContent;
+    }
+
+    const feedback = this.$("quick-feedback");
+    feedback.hidden = actions.hidden || !routines?.feedback;
+    if (!feedback.hidden) feedback.state = {
+      kind: "notice",
+      tone: routines.feedback === "Cleaning request accepted. Check the robot state." ? "success" : "error",
+      message: this.t(routines.feedback),
+    };
   }
 
   renderDockSupplies(supplies) {
@@ -245,39 +609,22 @@ class RoombaHomeRobotCard extends HTMLElement {
     const statusText = this.failed ? "Robot status is unavailable." : overview ? activity : "Loading robot status…";
     const charge = status?.battery_pct;
     const battery = Number.isInteger(charge) ? charge : null;
-    const activeError = overview?.active_errors?.[0];
-    const alert = activeError
-      ? (activeError.code == null ? this.t("Needs attention") : this.t("Error {0}", activeError.code))
-      : overview?.maintenance_reminders?.length ? this.t("Maintenance due") : "";
     this.$("name").textContent = name;
     this.$("status").textContent = this.t(statusText);
-    this.$("details").setAttribute("aria-label", this.t("Open {0}", name));
     this.$("battery").hidden = battery == null;
     if (battery != null) {
       const percent = new Intl.NumberFormat(this.locale.language ?? "en", { style: "percent" }).format(battery / 100);
       this.$("battery").setAttribute("aria-label", this.t("Battery {0}", percent));
       this.$("charge").textContent = percent;
     }
+    this.$("maintenance-label").textContent = this.t("Maintenance");
+    this.renderAlerts(overview?.active_errors, overview?.maintenance_reminders);
+    this.renderFloorPreview(name, overview?.map_preview);
     this.renderDockSupplies(overview?.dock_supplies);
-    const warning = this.$("alert");
-    if (warning.textContent !== alert) warning.textContent = alert;
-    warning.hidden = !alert;
-
-    const quick = this.$("quick-start");
-    quick.hidden = !this.quickStart;
-    quick.disabled = !overview?.can_clean_everywhere;
-    quick.state = {
-      label: this.t("Start cleaning"),
-      variant: "primary",
-      loading: Boolean(this.quickRequest),
-      loadingLabel: this.t("Waiting for Roomba to start…"),
-    };
-    const feedback = this.$("quick-feedback");
-    feedback.hidden = !this.quickStart || !this.quickError;
-    if (this.quickError) feedback.state = { kind: "notice", tone: "error", message: this.t(this.quickError) };
+    this.renderQuickControls();
   }
 
-  getCardSize() { return 2; }
+  getCardSize() { return 6; }
   getGridOptions() { return { columns: 12, min_columns: 8 }; }
 }
 
@@ -287,6 +634,6 @@ export function registerRobotCard() {
   (window.customCards ??= []).push({
     type: "roomba-home-robot-card",
     name: "Roomba Home robot",
-    description: "Show one robot's status, battery and current warning.",
+    description: "Show one robot's map, alerts, dock supplies, and saved routine shortcut.",
   });
 }

@@ -3,6 +3,9 @@ const { readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
+const { historyLabel, maintenanceRemaining, translate } =
+  require("../../custom_components/roomba_home/frontend/roomba-home-localization.js");
+const geometry = require("../../custom_components/roomba_home/frontend/roomba-home-geometry.js");
 
 class Path {
   constructor() { this.points = []; }
@@ -18,7 +21,7 @@ const sandbox = {
   registerTabs() {}, registerButton() {}, registerRobotCard() {}, registerCard() {},
   registerCheckbox() {}, registerDialog() {}, registerFeedback() {}, registerField() {},
   registerSelect() {}, registerGrid() {},
-  translate: require("../../custom_components/roomba_home/frontend/roomba-home-localization.js").translate,
+  historyLabel, maintenanceRemaining, translate, ...geometry,
   Option: class { constructor(text, value) { this.text = text; this.value = value; } },
   window: { setInterval: () => 1 },
   HTMLElement: class {},
@@ -34,7 +37,10 @@ globalThis.mapNavigation = { bindMapNavigation, WIDTH, HEIGHT };
 
 const compactSource = readFileSync(resolve(__dirname,
   "../../custom_components/roomba_home/frontend/roomba-home-robot-card.js"), "utf8");
-const compactSandbox = { document: sandbox.document, HTMLElement: sandbox.HTMLElement };
+const compactSandbox = {
+  document: sandbox.document, HTMLElement: sandbox.HTMLElement, historyLabel, maintenanceRemaining, ...geometry,
+  window: { localStorage: new Map() },
+};
 runInNewContext(`${compactSource.replace(/^import [\s\S]*?;\n/gm, "").replace(/^export /gm, "")}
 globalThis.robotCard = RoombaHomeRobotCard.prototype;
 `, compactSandbox);
@@ -4518,24 +4524,31 @@ test("live coverage keeps unmodified rows, separates modes and clears with the m
   assert.equal(stream.reading.coverage, undefined);
 });
 
-test("opt-in quick start sends only the scoped whole-floor action and ignores a second tap", async () => {
+test("quick start requires an explicit saved routine and ignores a second tap", async () => {
   const calls = [];
+  const picker = [];
   let finish;
   const card = Object.assign(Object.create(compactSandbox.robotCard), {
     entity: "vacuum.example",
     isConnected: true,
     quickStart: false,
-    overview: { can_clean_everywhere: true },
+    overview: { can_select_routine: true, can_clean_everywhere: true },
+    routines: { choices: [{ id: "kitchen", name: "Kitchen" }], selection: null },
     _hass: { callService(...args) {
       calls.push(args);
       return new Promise((resolve) => { finish = resolve; });
     } },
     render() {},
     refresh() {},
+    showRoutines: value => picker.push(value),
   });
   await card.startOnce();
   assert.equal(calls.length, 0);
   card.quickStart = true;
+  await card.startOnce();
+  assert.deepEqual(picker, [true]);
+  assert.equal(calls.length, 0);
+  card.routines.selection = "kitchen";
   card.overview.can_clean_everywhere = false;
   await card.startOnce();
   assert.equal(calls.length, 0);
@@ -4543,12 +4556,86 @@ test("opt-in quick start sends only the scoped whole-floor action and ignores a 
   const running = card.startOnce();
   await card.startOnce();
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].slice(0, 2), ["roomba_home", "clean_everywhere"]);
-  assert.deepEqual({ ...calls[0][2] }, { confirmed: true });
+  assert.deepEqual(calls[0].slice(0, 2), ["roomba_home", "run_cleaning_routine"]);
+  assert.deepEqual({ ...calls[0][2] }, { routine_id: "kitchen" });
   assert.deepEqual({ ...calls[0][3] }, { entity_id: "vacuum.example" });
   finish();
   await running;
   assert.equal(card.overview.can_clean_everywhere, false);
+});
+
+test("the compact card resolves a remembered routine for the current robot and clears a deleted routine", async () => {
+  const storage = new Map();
+  compactSandbox.window.localStorage = {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key),
+  };
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    entity: "vacuum.first",
+    quickStart: true,
+    overview: { can_select_routine: true },
+    _hass: { user: { id: "operator" } },
+    render() {},
+  });
+  card.resetRoutineSelection();
+  card.rememberRoutine(card.routines, "saved");
+  card.entity = "vacuum.second";
+  card.resetRoutineSelection();
+  assert.equal(card.routines.selection, null);
+  card.entity = "vacuum.first";
+  card.resetRoutineSelection();
+  assert.equal(card.routines.selection, "saved");
+  let resolve;
+  card._hass.callWS = () => new Promise(finish => { resolve = finish; });
+  const stale = card.loadRoutines(true);
+  card._hass.user.id = "another-user";
+  card.resetRoutineSelection();
+  resolve({ response: { "vacuum.first": { routines: [{ id: "saved", name: "Old choice", region_settings: [{}] }] } } });
+  await stale;
+  assert.equal(card.selectedRoutine, undefined);
+  assert.equal(card.routines.choices.length, 0);
+
+  card._hass.user.id = "operator";
+  card.resetRoutineSelection();
+  card._hass.callWS = async () => ({ response: { "vacuum.first": { routines: [
+    { id: "unavailable", name: "Unavailable", region_settings: null },
+    { id: "replacement", name: "Kitchen", region_settings: [{}] },
+  ] } } });
+  await card.loadRoutines(true);
+  assert.equal(card.routines.selection, null);
+  assert.equal(card.routines.open, true);
+  assert.equal(card.routines.choices.length, 1);
+  assert.equal(card.routines.choices[0].id, "replacement");
+  assert.equal(storage.size, 0);
+});
+
+test("compact card renders both fault and maintenance notices and clears each independently", () => {
+  const elements = new Map();
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    t: (message, ...args) => translate({}, message, ...args),
+    $(id) {
+      if (!elements.has(id)) elements.set(id, mockElement("div"));
+      return elements.get(id);
+    },
+    maintenanceUrl: part => "/details?roomba_maintenance=" + part,
+  });
+  const errors = [{ source: "refill", code: 451, reason: "dock_tank_level_too_low" }];
+  const reminders = [{ part: "mop_roller", category: "replacement", remaining: 0, count_type: "combo_missions" }];
+  card.renderAlerts(errors, reminders);
+  assert.equal(card.$("error-alert").state.title, "Clean water is low · Error 451");
+  assert.match(card.$("error-alert").state.message, /Refill/);
+  assert.equal(card.$("maintenance-notice").state.message, "Replace part · 0 combo missions remaining");
+  assert.equal(card.$("maintenance-alert").href, "/details?roomba_maintenance=mop_roller");
+  card.renderAlerts([], reminders);
+  assert.equal(card.$("error-alert").hidden, true);
+  assert.equal(card.$("maintenance-alert").hidden, false);
+  card.renderAlerts([{ code: 999, reason: "unknown_code" }], []);
+  assert.equal(card.$("error-alert").hidden, false);
+  assert.equal(card.$("error-alert").state.message, "Roomba did not provide an error description.");
+  assert.equal(card.$("maintenance-alert").hidden, true);
+  card.renderAlerts();
+  assert.equal(card.$("alerts").hidden, true);
 });
 
 test("compact card presents dock supply alerts without inventing a level", () => {

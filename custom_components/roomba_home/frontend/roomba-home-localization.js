@@ -1,5 +1,19 @@
 const SUPPORTED = new Set(["en", "es", "fr", "de", "it"]);
 const catalogs = new Map();
+const MAINTENANCE_UNITS = {
+  minutes: "min", missions: "missions", combo_missions: "combo missions",
+  evacs: "emptying cycles", pad_washes_used: "wash cycles", sqft: "m²",
+};
+
+export function historyLabel(value) {
+  return value ? value.replaceAll("_", " ").replace(/^./, (first) => first.toUpperCase()) : "Unknown";
+}
+
+export function maintenanceRemaining(part, t) {
+  const unit = MAINTENANCE_UNITS[part.count_type];
+  if (part.remaining == null || !unit) return null;
+  return `${part.remaining} ${t(unit)}`;
+}
 
 export function profileLanguage(hass) {
   const language = hass?.language ?? hass?.locale?.language ?? "en";

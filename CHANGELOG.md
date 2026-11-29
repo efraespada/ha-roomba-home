@@ -3,6 +3,9 @@
 ## 0.105.2
 
 - Show clean-water, dirty-water, and dust-bag alerts in the compact card.
+- Show the saved floor preview and independent error and maintenance notices on each compact robot card.
+- Start the last saved routine selected for that robot from the optional one-tap shortcut.
+- Open maintenance reminders at the affected part and translate the Max 700 Combo care instructions.
 
 ## 0.105.1
 
