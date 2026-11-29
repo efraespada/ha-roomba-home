@@ -136,6 +136,12 @@ The 0.104.12 Home Assistant replay uses a matching active dock trip to
 preserve that work before the charge starts. A verified mid-mission
 return also requests a fresh timeline on the next active poll.
 
+The household installation of 0.104.12 passed the configuration check
+and restarted Core during that second recharge. All three robots and
+their docks returned. The card recovered the original mission and the
+same accumulated room time, with **Docked during cleaning** on and the
+remaining estimate hidden.
+
 ![The installed Docked during cleaning binary sensor turned on](screenshots/roomba-docked-during-cleaning.jpg)
 ![Charging during the same mission in the installed card](screenshots/roomba-charging-during-mission.jpg)
 ![The installed card keeping the room's cleaning time during recharge](screenshots/roomba-room-time-during-recharge.jpg)
