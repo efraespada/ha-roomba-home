@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.105.1
+
+- Improve button and warning contrast in Home Assistant themes.
+- Refine Spanish cleaning, history, and maintenance labels.
+
 ## 0.105.0
 
 - Localize integration and dashboard labels in English, Spanish, French, German, and Italian.

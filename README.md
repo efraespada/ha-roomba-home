@@ -287,7 +287,7 @@ the map and last updated its revision. [Floor dates and automation example](docs
 
 1. Enable **Show saved floor plans and live room updates** in the integration
    options. This also creates the native floor plan image and live room sensors.
-2. Add `/roomba_home/roomba-home-map-card.js?v=0.105.0` as a **JavaScript module**
+2. Add `/roomba_home/roomba-home-map-card.js?v=0.105.1` as a **JavaScript module**
    in **Settings → Dashboards → Resources**. Update the version in the URL after each upgrade. Enable Advanced
    Mode in your user profile if Resources is hidden. [Home Assistant resource setup](https://contributors.home-assistant.io/frontend/custom-ui/resources/)
 3. Add a manual card with your robot's vacuum entity.
