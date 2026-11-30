@@ -53,6 +53,29 @@ to run `-m script.hassfest --action validate --integration-path
 <absolute_path>/custom_components/roomba_home`. GitHub Actions runs the same
 validation without account credentials. [CI configuration](../.github/workflows/validate.yml)
 
+## Browser UI regression fixture
+
+Run `python3 tools/frontend/serve-ui-fixture.py` and open
+`http://127.0.0.1:8766/`. This allowlisted local server serves the real cards,
+bundled ha-ui components, translations, and synthetic responses. Its small
+`ha-card` and `ha-icon` placeholders do not reproduce all Home Assistant chrome.
+It never authenticates, contacts iRobot, opens a WebSocket, or moves a robot.
+
+Check the fleet, routine selection/start, Max mission controls, Classic cleaning
+and pause, read-only/offline/loading/read failures, routine failure, and command
+failure from the scenario selector. The command log makes dispatch observable.
+For a transient failure after a successful reading, set `fixture.scenario` to
+`failure` in the browser developer console and call `fixture.card.refresh()`;
+then restore `fleet` and retry. `fixture.checkLayout()` reports interactive
+elements outside the viewport. Use the same approach for a changed mission
+review and confirm that the previous review cannot dispatch.
+
+Verify 320px, 360px, and desktop widths; tab and arrow navigation; focus on modal
+open/close and browser return; wrapped long names; and both light/dark HA themes.
+The [audit correction matrix](ui-ux-audit.md) links the intended behavior to
+verification. Validate the installed dashboard separately for actual HA theme,
+layout, and assistive-technology behavior.
+
 ## Private inputs for live validation
 
 Create a local JSON file outside the checkout with `username` and

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.108.0
+
+- Keep the compact card's floor preview, independent error and maintenance banners, and dock indicators visible alongside the improved controls.
+- Separate routine selection and plan review from starting and current-mission controls on compact cards.
+- List saved routines directly in their workspace view, preserve robot/view navigation, and keep History inline.
+- Improve 320px layouts, dialog actions, focus, touch targets, contrast, spacing, Spanish labels, and maintenance urgency.
+- Explain read-only access, stale readings, and country-validation failures while retaining the previous country.
+
 ## 0.107.0
 
 - Suggest the Home Assistant country during setup and allow safe country changes from the existing entry.

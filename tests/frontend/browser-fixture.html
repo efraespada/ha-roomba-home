@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roomba Home · Simulated UI validation</title>
+<style>
+  :root { font:14px/1.5 Roboto,Arial,sans-serif; color:#202124; background:#fafafa;
+    --primary-color:#18bcf2; --primary-text-color:#202124; --secondary-text-color:#62666a;
+    --card-background-color:#fff; --primary-background-color:#fafafa; --divider-color:#d4d7db;
+    --secondary-background-color:#e4f4fb; --info-color:#2695c1; --warning-color:#b8730e; --error-color:#b3261e;
+    --ha-card-border-radius:12px; --ha-input-padding-bottom:0px; }
+  body { margin:0; }
+  .test-toolbar { padding:12px; border-bottom:1px solid var(--divider-color); }
+  .test-toolbar p { margin:0 0 8px; }
+  .test-toolbar label { display:inline-flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  .test-toolbar select { min-height:44px; max-width:100%; font:inherit; }
+  #stage { padding:12px; }
+  #stage.fleet { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); align-items:start; }
+  #commands { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; font-size:12px; }
+</style>
+<div class="test-toolbar"><p><strong>Datos simulados · Ninguna orden llega a un robot</strong></p>
+  <label>Escenario <select id="scenario">
+    <option value="fleet">Cuatro tarjetas</option><option value="workspace">Mapa y secciones</option>
+    <option value="classic-cleaning">Classic limpiando</option><option value="classic-paused">Classic en pausa</option>
+    <option value="mission">Max con misión</option><option value="readonly">Solo lectura</option>
+    <option value="offline">Sin conexión</option><option value="failure">Fallo de lectura</option>
+    <option value="routine-failure">Fallo al leer rutinas</option><option value="command-failure">Orden sin confirmar</option>
+    <option value="loading">Lectura pendiente</option><option value="alerts">Varios avisos</option>
+  </select></label>
+</div>
+<main id="stage"></main><pre id="commands" aria-label="Simulated service calls"></pre>
+<script type="module" src="/fixture.js"></script>
+</html>

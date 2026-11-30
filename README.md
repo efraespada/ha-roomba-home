@@ -270,13 +270,16 @@ These 320px viewport previews use synthetic Classic robot state.
 
 For a modern robot, the card shows a floor preview and
 [clean-water, dirty-water, and dust-bag indicators](docs/usage.md#dock-supply-indicators)
-for compatible docks. Error and maintenance banners can appear together.
-The maintenance shortcut opens the affected part and its care instructions.
-Enable [one-tap cleaning](docs/usage.md#one-tap-cleaning) to start the last
-saved routine you selected for each robot.
+for compatible docks. Error and maintenance banners can appear together;
+additional errors and care tasks
+remain available under **Other alerts**. The maintenance shortcut opens the
+affected part and its care instructions. Enable
+[one-tap cleaning](docs/usage.md#one-tap-cleaning) to review the selected routine's
+destinations, modes, order, and estimate before starting it. Current missions
+replace routine selection with mission controls.
 
-Tap the floor preview to open **Map**, **Routines**, **History**, and
-**Settings**. The workspace brings together the interactive floor plan,
+Use the direct **Map**, **Routines**, **History**, and **Settings** links.
+The workspace brings together the interactive floor plan,
 cleaning programs, reports, dock actions, maintenance, and device settings.
 Both cards follow each user's Home Assistant language automatically.
 English, Spanish, French, German, and Italian are included.
@@ -291,7 +294,8 @@ overview and the robot's workspace.
   <img src="docs/screenshots/roomba-mobile-settings.png" width="320" alt="Spanish Settings view with robot, dock, and maintenance controls at 320 pixels">
 </p>
 
-The mobile previews use a synthetic robot and floor plan.
+The mobile previews above show the 0.107.0 layout with synthetic data.
+The subsequent [UI audit corrections](docs/ui-ux-audit.md) simplify this layout.
 
 ![Roomba Home card with an interactive floor plan, live path, region selection, and per-room outcomes](docs/screenshots/roomba-map-live.png)
 
@@ -310,7 +314,7 @@ the map and last updated its revision. [Floor dates and automation example](docs
 
 1. Enable **Show saved floor plans and live room updates** in the integration
    options. This also creates the native floor plan image and live room sensors.
-2. Add `/roomba_home/roomba-home-map-card.js?v=0.107.0` as a **JavaScript module**
+2. Add `/roomba_home/roomba-home-map-card.js?v=0.108.0` as a **JavaScript module**
    in **Settings → Dashboards → Resources**. Update the version in the URL after each upgrade. Enable Advanced
    Mode in your user profile if Resources is hidden. [Home Assistant resource setup](https://contributors.home-assistant.io/frontend/custom-ui/resources/)
 3. Add a manual card with your robot's vacuum entity.

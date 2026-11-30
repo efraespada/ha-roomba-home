@@ -322,7 +322,8 @@
         "custom_components/roomba_home/core/mqtt.py",
         "custom_components/roomba_home/map_api.py",
         "custom_components/roomba_home/frontend/roomba-home-map-card.js",
-        "custom_components/roomba_home/frontend/roomba-home-robot-card.js"
+        "custom_components/roomba_home/frontend/roomba-home-robot-card.js",
+        "custom_components/roomba_home/frontend/roomba-home-presentation.js"
       ],
       "tests": [
         "tests/test_history.py",
@@ -334,7 +335,11 @@
         "tests/ha/test_roomba_map_api.py",
         "tests/frontend/map-card.test.cjs",
         "tests/test_application.py",
-        "tests/test_problems.py"
+        "tests/test_problems.py",
+        "tests/frontend/presentation.test.cjs",
+        "tests/frontend/localization.test.cjs",
+        "tests/frontend/browser-fixture.js",
+        "tests/frontend/browser-fixture.html"
       ],
       "documentation": [
         "README.md",
@@ -349,7 +354,9 @@
         "docs/evidence/2026-11-25-live-route-backfill.json",
         "docs/evidence/2026-11-25-wet-route-activity.json",
         "docs/evidence/2026-11-25-room-cleaning-scores.json",
-        "docs/evidence/2026-11-26-live-countdown.json"
+        "docs/evidence/2026-11-26-live-countdown.json",
+        "docs/ui-ux-audit.md",
+        "docs/development.md"
       ]
     },
     {

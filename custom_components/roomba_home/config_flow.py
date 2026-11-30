@@ -210,6 +210,8 @@ class RoombaOptionsFlow(config_entries.OptionsFlowWithReload):
     async def async_step_country(self, user_input=None):
         entry = self.config_entry
         country = account_country(entry)
+        active_country = country
+        missing_names = []
         errors = {}
         if user_input is not None:
             selected_country = user_input[CONF_COUNTRY]
@@ -222,12 +224,18 @@ class RoombaOptionsFlow(config_entries.OptionsFlowWithReload):
                     entry.data[CONF_PROFILE],
                 )
             except Exception as error:
-                errors["base"] = error_key(error)
+                errors["base"] = "country_" + error_key(error)
             else:
                 if identity != entry.unique_id:
-                    errors["base"] = "reauth_different_account"
+                    errors["base"] = "country_different_account"
                 elif not set(selected_robots(entry)).issubset(inventory):
                     errors["base"] = "country_missing_robots"
+                    states = getattr(getattr(entry, "runtime_data", None), "data", None) or {}
+                    missing_names = [
+                        getattr(states.get(robot), "name", None) or f"Roomba {index + 1}"
+                        for index, robot in enumerate(selected_robots(entry))
+                        if robot not in inventory
+                    ]
                 else:
                     options = dict(entry.options)
                     if selected_country == entry.data[CONF_COUNTRY]:
@@ -242,6 +250,12 @@ class RoombaOptionsFlow(config_entries.OptionsFlowWithReload):
                 {vol.Required(CONF_COUNTRY, default=country): country_selector()}
             ),
             errors=errors,
+            description_placeholders={
+                "current_country": active_country,
+                "robot_count": str(len(selected_robots(entry))),
+                "missing_robots": ", ".join(missing_names) or "—",
+            },
+            last_step=True,
         )
 
     async def async_step_robots(self, user_input=None):

@@ -458,7 +458,9 @@ async def test_routine_actions_use_the_same_associated_robot_and_never_start_it(
             return_response=True,
         )
 
-    assert (await action("list_cleaning_routines"))["vacuum.robot_0"] == {"routines": [routine]}
+    assert (await action("list_cleaning_routines"))["vacuum.robot_0"] == {
+        "routines": [{**routine, "area_names": []}]
+    }
     assert (
         await action("create_cleaning_routine", name=routine["name"], regions=CREATE["regions"])
     )["vacuum.robot_0"] == routine
