@@ -5,8 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
+from ..compatibility import CLASSIC_STATE
 from .capabilities import DeviceCapabilities
 from .capability_protocol import project_capabilities
+from .cleaning import CleaningCapabilities, CleaningMode
 from .telemetry import (
     CLEANING_CYCLES,
     CYCLES,
@@ -162,6 +164,29 @@ class RobotState:
         if started is None or self.cycle in {None, "none"}:
             return None
         return max(0, int((now - started).total_seconds()))
+
+
+def project_classic_state(robot_id: str, details: dict, shadows: dict) -> RobotState:
+    state = project_state(
+        robot_id,
+        details,
+        {
+            "ro-currentstate": shadows.get(CLASSIC_STATE),
+            "rw-constatus": shadows.get("rw-constatus"),
+        },
+    )
+    # The 981 is a vacuum-only model. Classic missions omit operatingMode.
+    return replace(
+        state,
+        mode=2 if state.cleaning_mission_open else None,
+        capabilities=DeviceCapabilities(
+            cleaning=CleaningCapabilities(modes=frozenset({CleaningMode.VACUUM})),
+            docking=True,
+            persistent_maps=False,
+            history=False,
+            schedules=False,
+        ),
+    )
 
 
 def project_state(robot_id: str, details: dict, shadows: dict) -> RobotState:

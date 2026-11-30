@@ -15,6 +15,7 @@ from typing import Any
 
 import paho.mqtt.client as paho
 
+from ..compatibility import CLASSIC_MODEL, CLASSIC_STATE
 from .errors import ProtocolError
 from .live_maps import (
     MAX_PATH_POINTS,
@@ -26,6 +27,7 @@ from .live_maps import (
 from .live_route import RawRouteReference, raw_route_reference
 from .models import CloudSession
 
+CLASSIC_SHADOWS = (CLASSIC_STATE, "rw-constatus")
 SHADOWS = (
     "ro-currentstate",
     "rw-settings",
@@ -51,10 +53,18 @@ class MqttProfile:
         return "MqttProfile(<redacted>)"
 
     @classmethod
-    def from_session(cls, session: CloudSession, index: int):
+    def from_session(cls, session: CloudSession, index: int, *, classic_robot: str | None = None):
         try:
             token = session.raw["connection_tokens"][index]
-            host = session.deployment["mqttAts"]
+            if classic_robot is None:
+                host = session.deployment["mqttAts"]
+                robot_ids = token["devices"]
+            else:
+                if classic_robot not in token["devices"]:
+                    raise ValueError
+                robot = session.raw["robots"][classic_robot]
+                host = session.discovery["deployments"][robot["svcDeplId"]]["mqttAts"]
+                robot_ids = (classic_robot,)
             if not isinstance(host, str) or not re.fullmatch(
                 r"[a-z0-9-]+\.iot\.[a-z0-9-]+\.amazonaws\.com", host
             ):
@@ -71,12 +81,15 @@ class MqttProfile:
             ):
                 raise ValueError
             devices = {}
-            for robot_id in token["devices"]:
+            for robot_id in robot_ids:
                 if not re.fullmatch(r"[A-Za-z0-9_-]+", robot_id):
                     raise ValueError
                 robot = session.raw["robots"][robot_id]
-                deployment = session.discovery["deployments"][robot["svcDeplId"]]
-                prefix = deployment["iotTopics"]
+                if classic_robot is not None or robot.get("sku") == CLASSIC_MODEL:
+                    prefix = "$aws"
+                else:
+                    deployment = session.discovery["deployments"][robot["svcDeplId"]]
+                    prefix = deployment["iotTopics"]
                 if not isinstance(prefix, str) or not re.fullmatch(r"[A-Za-z0-9_$-]+", prefix):
                     raise ValueError
                 devices[robot_id] = prefix
@@ -131,8 +144,8 @@ class MqttShadowReader:
     ) -> list[ShadowReply]:
         """Keep accepted replies at the deadline when partial reads are enabled."""
         shadows = tuple(dict.fromkeys(shadows))
-        if not shadows or any(s not in SHADOWS for s in shadows):
-            raise ValueError("Use an observed named shadow.")
+        if not shadows or any(s not in SHADOWS and s != CLASSIC_STATE for s in shadows):
+            raise ValueError("Use an observed shadow.")
         connected, subscribed = threading.Event(), threading.Event()
         received = threading.Condition()
         failed = []
@@ -157,7 +170,11 @@ class MqttShadowReader:
         expected = {}
         for robot_id, prefix in self.profile.devices.items():
             for shadow in shadows:
-                base = f"{prefix}/things/{robot_id}/shadow/name/{shadow}/get"
+                base = (
+                    f"{prefix}/things/{robot_id}/shadow/get"
+                    if shadow == CLASSIC_STATE
+                    else f"{prefix}/things/{robot_id}/shadow/name/{shadow}/get"
+                )
                 expected[base + "/accepted"] = (robot_id, shadow, True)
                 expected[base + "/rejected"] = (robot_id, shadow, False)
 

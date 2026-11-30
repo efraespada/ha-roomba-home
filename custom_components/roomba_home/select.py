@@ -3,6 +3,7 @@
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 
+from .compatibility import CLASSIC_MODEL
 from .coordinator import action_error
 from .core.cleaning import CleaningMode
 from .core.settings_protocol import DOCK_SETTING_OPTIONS, RobotSetting
@@ -19,7 +20,7 @@ CUSTOM_EMPTY_AREA = "custom_area"
 
 async def async_setup_entry(hass, entry, async_add_entities):
     def candidates(state):
-        if state.capabilities.cleaning.modes:
+        if state.sku != CLASSIC_MODEL and state.capabilities.cleaning.modes:
             yield "next_cleaning_mode", RoombaCleaningMode
         if state.telemetry.get("voice_language") in state.telemetry.get(
             "installed_voice_languages", ()

@@ -104,7 +104,34 @@ async def test_reauth_preserves_profile_selection_and_entity_identity(hass, entr
     assert entry.data["robots"] == ["fixture-0", "fixture-1", "fixture-2"]
 
 
-async def test_validate_account_filters_old_models_and_hashes_account_identity(hass, cloud_session):
+async def test_validate_account_lists_both_families_from_one_account(hass, cloud_session):
+    from copy import deepcopy
+    from dataclasses import asdict
+
+    from custom_components.roomba_home.config_flow import validate_account
+    from custom_components.roomba_home.core.models import AppProfile
+
+    classic_session = deepcopy(cloud_session)
+    classic_session.raw["robots"]["fixture-3"].update(sku="R981040", name="Classic")
+    cloud_session.raw["robots"]["unsupported"] = {"sku": "OLDMODEL"}
+    with patch("custom_components.roomba_home.config_flow.RoombaClient") as client:
+        client.return_value.ensure_session = AsyncMock(return_value=cloud_session)
+        secondary = client.return_value.classic_client.return_value
+        secondary.ensure_same_account_session = AsyncMock(return_value=classic_session)
+        identity, robots = await validate_account(hass, INPUT, asdict(AppProfile.native()))
+        client.assert_called_once()
+        client.return_value.ensure_session.assert_awaited_once()
+        secondary.ensure_same_account_session.assert_awaited_once_with(cloud_session)
+    assert len(identity) == 64 and "fixture-account-id" not in identity
+    assert robots == {
+        "fixture-0": "Robot 0",
+        "fixture-1": "Robot 1",
+        "fixture-2": "Robot 2",
+        "fixture-3": "Classic",
+    }
+
+
+async def test_validate_account_keeps_modern_inventory_when_classic_fails(hass, cloud_session):
     from dataclasses import asdict
 
     from custom_components.roomba_home.config_flow import validate_account
@@ -112,9 +139,11 @@ async def test_validate_account_filters_old_models_and_hashes_account_identity(h
 
     with patch("custom_components.roomba_home.config_flow.RoombaClient") as client:
         client.return_value.ensure_session = AsyncMock(return_value=cloud_session)
-        identity, robots = await validate_account(hass, INPUT, asdict(AppProfile.native()))
-    assert len(identity) == 64 and "fixture-account-id" not in identity
-    assert len(robots) == 3 and "fixture-3" not in robots
+        client.return_value.classic_client.return_value.ensure_same_account_session = AsyncMock(
+            side_effect=ApiError(503)
+        )
+        _, robots = await validate_account(hass, INPUT, asdict(AppProfile.native()))
+    assert list(robots.values()) == ["Robot 0", "Robot 1", "Robot 2"]
 
 
 async def test_validate_account_requires_a_stable_identity(hass, cloud_session):

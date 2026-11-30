@@ -11,7 +11,7 @@ robots. [Architecture](architecture.md) · [API contract](api.md)
 | Model | Observed inventory | Recorded evidence |
 | --- | --- | --- |
 | X185240, Max 700 Combo | Three robots with recognized docks | Vacuuming, mopping, simultaneous cleaning, and a directed vacuum-then-mop sequence. Associated maps, history, schedules, consumables, and live mission state. |
-| R981040 | One account association | The modern transport remains unverified. Setup excludes this model. |
+| R981040, Roomba 981 | One association on the same iRobot account | The Classic app verified start, pause, return and charging. The integration adds basic vacuum controls, state, battery and connectivity. [Validation](validation.md#classic-roomba-981) |
 
 The model matrix separates each observed capability, integration surface,
 and physical trial. Features that depend on a compatible dock, map, or

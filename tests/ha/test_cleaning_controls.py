@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, patch
 import probatio as vol
 import pytest
 from homeassistant.components.button import ButtonDeviceClass
+from homeassistant.components.vacuum import VacuumEntityFeature
 from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -29,6 +30,7 @@ from custom_components.roomba_home.core.cleaning import (
 from custom_components.roomba_home.core.commands import Command
 from custom_components.roomba_home.core.errors import ProtocolError
 from custom_components.roomba_home.core.settings_protocol import RobotSetting
+from custom_components.roomba_home.core.state import project_classic_state
 from custom_components.roomba_home.number import RoombaCleaningLevel
 from custom_components.roomba_home.select import (
     RoombaCleaningMode,
@@ -43,6 +45,61 @@ def entity_id(hass, entry, domain, suffix, robot="fixture-0"):
     return er.async_get(hass).async_get_entity_id(
         domain, DOMAIN, f"{entry.unique_id}_{robot}_{suffix}"
     )
+
+
+async def test_mixed_setup_exposes_classic_vacuum_and_preserves_modern_controls(
+    hass, entry, robot_states
+):
+    robot_id = "fixture-2"
+    robot_states[robot_id] = project_classic_state(
+        robot_id,
+        {"sku": "R981040", "name": "Classic"},
+        {
+            "classic-state": {
+                "state": {
+                    "reported": {
+                        "batPct": 80,
+                        "cleanMissionStatus": {"phase": "charge", "cycle": "none"},
+                    }
+                }
+            },
+            "rw-constatus": {"state": {"reported": {"connected": True}}},
+        },
+    )
+    with patch.object(
+        RoombaCoordinator, "_async_update_data", AsyncMock(return_value=robot_states)
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    vacuum = entity_id(hass, entry, "vacuum", "vacuum", robot_id)
+    state = hass.states.get(vacuum)
+    assert state.state == "docked"
+    assert state.attributes["supported_features"] == (
+        VacuumEntityFeature.STATE
+        | VacuumEntityFeature.START
+        | VacuumEntityFeature.PAUSE
+        | VacuumEntityFeature.STOP
+        | VacuumEntityFeature.RETURN_HOME
+    )
+    assert hass.states.get(entity_id(hass, entry, "sensor", "battery", robot_id)).state == "80"
+    assert (
+        hass.states.get(entity_id(hass, entry, "binary_sensor", "connection", robot_id)).state
+        == "on"
+    )
+    for platform, key in (("button", "reboot_robot"), ("select", "next_cleaning_mode")):
+        assert entity_id(hass, entry, platform, key, robot_id) is None
+        assert entity_id(hass, entry, platform, key) is not None
+
+    entry.runtime_data.async_command = AsyncMock()
+    for service, command in (
+        ("start", Command.VACUUM),
+        ("pause", Command.PAUSE),
+        ("stop", Command.CANCEL),
+        ("return_to_base", Command.DOCK),
+    ):
+        await hass.services.async_call("vacuum", service, {"entity_id": vacuum}, blocking=True)
+        entry.runtime_data.async_command.assert_awaited_with(robot_id, command)
 
 
 async def test_native_reboot_button_dispatches_only_for_the_selected_robot(hass, entry, loaded):

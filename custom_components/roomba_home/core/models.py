@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from urllib.parse import unquote, urlsplit
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from .errors import ProtocolError
 
@@ -121,6 +121,30 @@ class AppProfile:
         }
 
 
+class ClassicAppProfile(AppProfile):
+    """Classic client identity and non-push session fields observed on Android."""
+
+    @classmethod
+    def for_account(cls, profile: AppProfile) -> ClassicAppProfile:
+        identity = uuid5(NAMESPACE_URL, f"irobot-classic:{profile.app_id}")
+        return cls(
+            f"ANDROID-{identity}",
+            {
+                "device_id": identity.hex[:16],
+                "device_name": "Home Assistant API client",
+                "language": profile.app_info.get("language", "es-es"),
+                "version": "7.18.0",
+            },
+            {"devices_per_token": 5},
+        )
+
+    def login_payload(self, assertion: dict[str, Any]) -> dict[str, Any]:
+        return super().login_payload(assertion) | {
+            "assume_robot_ownership": "0",
+            "skip_ownership_check": "0",
+        }
+
+
 @dataclass(frozen=True, repr=False)
 class CloudSession:
     raw: dict[str, Any]
@@ -151,6 +175,13 @@ class CloudSession:
 
     def expiring(self, now: datetime, skew: int = 300) -> bool:
         return now + timedelta(seconds=skew) >= self.expires_at
+
+    @property
+    def account_id(self) -> str:
+        identity = self.raw["credentials"].get("CognitoId")
+        if not isinstance(identity, str) or not identity:
+            raise ProtocolError("Stable account identity is missing")
+        return identity
 
     @property
     def deployment(self) -> dict[str, Any]:

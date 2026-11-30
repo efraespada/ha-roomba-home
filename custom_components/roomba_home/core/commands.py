@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 import paho.mqtt.client as paho
 
-from ..compatibility import VALIDATED_MODEL
+from ..compatibility import CLASSIC_MODEL, VALIDATED_MODEL
 from .actions import Command
 from .capabilities import supports_point_clean
 from .capability_protocol import project_capabilities
@@ -23,6 +23,10 @@ from .mqtt import MqttProfile
 from .point_maps import PointTarget
 from .settings_protocol import RobotSetting
 from .voice_catalog import VOICE_DEPLOYMENT_ID, VoicePack
+
+CLASSIC_COMMANDS = frozenset(
+    {Command.VACUUM, Command.RESUME, Command.PAUSE, Command.CANCEL, Command.DOCK}
+)
 
 
 def command_body(
@@ -120,8 +124,9 @@ class MqttCommandSender:
             if not isinstance(robot_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", robot_id):
                 raise ValueError
             robot = session.raw["robots"][robot_id]
-            if robot["sku"] != VALIDATED_MODEL:
+            if robot["sku"] not in (VALIDATED_MODEL, CLASSIC_MODEL):
                 raise ValueError
+            self.classic = robot["sku"] == CLASSIC_MODEL
             device = project_capabilities(robot, {})
             self.capabilities = device.cleaning
             self.point_clean = supports_point_clean(device.digital_spot)
@@ -131,12 +136,14 @@ class MqttCommandSender:
                 for i, t in enumerate(session.raw["connection_tokens"])
                 if robot_id in t["devices"]
             )
-            self.profile = MqttProfile.from_session(session, index)
+            self.profile = MqttProfile.from_session(
+                session, index, classic_robot=robot_id if self.classic else None
+            )
             prefix = session.discovery["deployments"][robot["svcDeplId"]]["irbtTopics"]
             if not isinstance(prefix, str) or not re.fullmatch(r"[A-Za-z0-9_$-]+", prefix):
                 raise ValueError
         except (KeyError, TypeError, ValueError, StopIteration) as error:
-            raise ProtocolError("An authorized, validated modern robot is required.") from error
+            raise ProtocolError("An authorized, validated robot is required.") from error
         self.topic = f"{prefix}/things/{robot_id}/cmd"
         shadow_prefix = f"{self.profile.devices[robot_id]}/things/{robot_id}/shadow/name"
         self._settings_topic = f"{shadow_prefix}/rw-settings/update"
@@ -152,6 +159,17 @@ class MqttCommandSender:
         profile: CleaningProfile | None = None,
         target: AreaTarget | PointTarget | None = None,
     ) -> CommandReceipt:
+        if self.classic:
+            if (
+                not isinstance(command, Command)
+                or command not in CLASSIC_COMMANDS
+                or target is not None
+                or (profile is not None and profile != CleaningProfile())
+            ):
+                raise ValueError("Use a basic cleaning command for this Classic robot.")
+            body = {"command": command.value, "time": int(time.time()), "initiator": "rmtApp"}
+            self._publish(self.topic, json.dumps(body, separators=(",", ":")).encode())
+            return CommandReceipt(command, True)
         body = command_body(command, int(time.time()), profile, target)
         if command is Command.START_MAPPING and not self.mapping:
             raise ValueError("Mapping is not supported by the robot.")
@@ -169,7 +187,11 @@ class MqttCommandSender:
 
     def write_robot_setting(self, setting: RobotSetting, value: int | bool | str) -> None:
         """Write one supported preference. The caller must verify reported state."""
-        if not isinstance(setting, RobotSetting) or not setting.accepts(value, self.capabilities):
+        if (
+            self.classic
+            or not isinstance(setting, RobotSetting)
+            or not setting.accepts(value, self.capabilities)
+        ):
             raise ValueError("This setting is not supported by the robot.")
         body = json.dumps(
             {"state": {"desired": setting.desired(value)}}, separators=(",", ":")
@@ -178,7 +200,8 @@ class MqttCommandSender:
 
     def install_voice_pack(self, deployment_id: str, pack: VoicePack) -> None:
         if (
-            not isinstance(deployment_id, str)
+            self.classic
+            or not isinstance(deployment_id, str)
             or not VOICE_DEPLOYMENT_ID.fullmatch(deployment_id)
             or not isinstance(pack, VoicePack)
         ):

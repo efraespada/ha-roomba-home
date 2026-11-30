@@ -825,6 +825,31 @@ The integration reads fast state and connectivity separately from
 five-minute settings, software, statistics, and schedule observations.
 Accepted MQTT replies are scoped by robot. [Fields, units, and faults](telemetry.md)
 
+## Classic Roomba 981 transport
+
+Proxyman captured iRobot Home Classic for Android 7.18.0 using regional
+discovery, Gigya `POST /accounts.login`, and iRobot `POST /v2/login`. The app
+also calls `accounts.getAccountInfo`, including when it resumes with a saved
+mobile session. The password sign-in already returns the identity assertion
+needed for the iRobot exchange. The exchange uses an `ANDROID-{uuid}` identity,
+up to five devices per token, and the two ownership flags set to `"0"`.
+
+The integration uses a distinct stable Classic profile with the same account
+credentials and verifies that the two iRobot sessions belong to the same
+account. Its confirmed flow uses the assertion directly from password sign-in.
+Both observed inventories listed Max 700 Combo and Roomba 981 associations
+together.
+
+For the 981, use the broker from its `svcDeplId` and an
+authorization token that grants access to that robot. The classic app reads
+mission state and battery from `$aws/things/{robot_id}/shadow/get` and cloud
+connectivity from `$aws/things/{robot_id}/shadow/name/rw-constatus/get`.
+
+Start, pause, and dock in the Classic app used the command route below with
+`command`, `time`, and `initiator=rmtApp`. The start payload had no `params`.
+The integration also allows resume and stop through the same envelope.
+[Physical observation and fixture checks](validation.md#classic-roomba-981)
+
 ## Verified commands
 
 The command sender publishes with QoS 1 and `retain=False` to the robot's

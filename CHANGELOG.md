@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.106.0
+
+- Discover the Roomba 981 (R981040) alongside Max 700 Combo robots in one iRobot account.
+- Use the observed Classic and Roomba Home client profiles with a single account configuration.
+- Show Classic activity, battery and cloud connectivity, with standard start, resume, pause, stop and return controls.
+
 ## 0.105.2
 
 - Show clean-water, dirty-water, and dust-bag alerts in the compact card.
