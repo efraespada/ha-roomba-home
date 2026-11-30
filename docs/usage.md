@@ -17,11 +17,16 @@ entity: vacuum.classic_roomba
 ```
 
 The main button starts cleaning, pauses, or resumes according to the latest
-state. The secondary buttons stop cleaning and send the robot to its dock.
+state. The secondary buttons cancel cleaning and send the robot to its dock.
 Actions require control permission and confirmed availability. The card shows
 battery, connection, and the reported error code with its localized description
 and guidance where known. Battery and connectivity also remain available to
 automations as separate entities. [Classic errors](telemetry.md#classic-roomba-981-errors)
+
+The explanation below the controls distinguishes pause from cancel and explains
+why controls are unavailable at the dock, while returning, offline, or with
+read-only access. A failed refresh retains the last reading, labels its age,
+and requires a successful **Refresh robot status** before sending commands.
 
 Home Assistant's built-in Tile card can also expose the standard actions.
 
@@ -40,17 +45,20 @@ features:
 
 ## Compact Roomba dashboard
 
-The compact card shows the robot's status, battery, and a preview of its
-active floor or first saved floor. When Roomba reports a current position
-on that floor, the preview marks it. Tap the preview to open the robot's
-workspace. The card also works with maps disabled or before the first
-map is saved.
+The compact card shows status, battery, the current mission or selected routine,
+and direct **Map**, **Routines**, **History**, and **Settings** links for that robot.
+An active mission replaces routine controls with pause/resume, cancel, and dock
+actions. Cancel and dock first review the current mission before dispatch.
 
-The error and maintenance banners appear above the map whenever their
-conditions apply. The error banner shows an active code and its available
-description. The maintenance banner names the relevant part, shows its
-remaining life when reported, and opens the part's care instructions.
-The **Maintenance** link opens the complete parts list.
+Error and maintenance banners remain visible independently above the floor
+preview. Tap the error banner to review its help, or the maintenance banner to
+open the affected part's care instructions. Additional errors and tasks remain
+accessible under **Other alerts** without repeating the visible notices.
+
+The active floor or first saved floor and a current position appear by default
+when available. Add `show_preview: false` to hide the preview explicitly. The
+card also works with maps disabled or before the first map is saved. Dock supply
+indicators remain visible below the map, and **Maintenance** stays in the footer.
 
 The workspace has four views:
 
@@ -75,16 +83,23 @@ title: Roomba Home
 views:
   - title: Robots
     path: robots
-    type: masonry
-    cards:
-      - type: custom:roomba-home-robot-card
-        entity: vacuum.upstairs
-        details_path: /roomba-home/upstairs
-      - type: custom:roomba-home-robot-card
-        entity: vacuum.downstairs
-        details_path: /roomba-home/downstairs
-      - type: custom:roomba-home-robot-card
-        entity: vacuum.classic_roomba
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: custom:roomba-home-robot-card
+            entity: vacuum.upstairs
+            details_path: /roomba-home/upstairs
+      - type: grid
+        cards:
+          - type: custom:roomba-home-robot-card
+            entity: vacuum.downstairs
+            details_path: /roomba-home/downstairs
+      - type: grid
+        cards:
+          - type: custom:roomba-home-robot-card
+            entity: vacuum.classic_roomba
   - title: Upstairs
     path: upstairs
     type: panel
@@ -108,11 +123,28 @@ The cards fall back to English for other languages. The map and routines use
 the floor, room, and program names you saved in Roomba.
 [Home Assistant views and subviews](https://www.home-assistant.io/dashboards/views/)
 
+Use one grid section per robot to preserve the same reading order as the
+viewport changes. A masonry layout can redistribute cards between columns.
+Workspace links include `roomba_entity` and `roomba_view`; refresh and browser
+back/forward retain that context. Returning to the overview restores the source
+card's position and link focus when browser session storage is available.
+
+### Change country
+
+Open the integration entry's **Options → Change country**. This selects the
+iRobot account service region for every selected robot in that entry; it does
+not change the interface language. The form identifies the active country and
+number of robots. Submitting validates the same account and all selected robots
+before applying the change. If sign-in, connectivity, response validation, or
+inventory validation fails, the error states that the previous country is still
+active. Missing robots are named where available; the attempted country remains
+in the form so it can be corrected or retried.
+
 
 ### Dock supply indicators
 
-A compatible dock adds compact **Clean water**, **Dirty water**, and
-**Dust bag** tiles under the battery. They show Roomba's current alerts,
+A compatible dock adds **Clean water**, **Dirty water**, and
+**Dust bag** indicators in the expandable dock group. They show current alerts,
 such as low clean water, a full dirty-water tank, or a possibly full bag.
 **No alert** indicates that the relevant dock components reported states
 without a current supply warning. **No reading** indicates incomplete
@@ -123,17 +155,18 @@ reported conditions as text and icons.
 
 ### One-tap cleaning
 
-Add `quick_start: true` to a compact robot card to show **Routines** and
-the one-tap shortcut. Choose a saved routine to make its name appear on
-**Start cleaning**. The selection is remembered in that browser for each
-Home Assistant user and robot. Selecting a routine leaves the robot idle.
+Add `quick_start: true` to show the routine selector. Choosing a routine displays
+its named destinations, modes, order, and saved time estimate when available.
+**Routines** opens the robot's saved plans for review or editing. Selecting leaves
+the robot idle; the separate **Start cleaning** button runs the selected plan.
+The browser remembers the last selection per Home Assistant user and robot. This
+is the last selected routine, which can differ from the last routine executed.
 
-**Start cleaning** runs the selected routine with its saved destinations,
-order, and settings. With an empty or deleted selection, **Choose a
-routine** opens the saved list. The list includes routines whose
-destinations and settings can be run by the integration, and starts
-require an idle or docked robot and control permission. Use the
-workspace's cleaning controls for a whole-floor start.
+The list includes routines whose destinations and settings the integration can
+run. Starts require an idle or docked robot and control permission. An empty or
+deleted selection requires a new choice. Failed reads offer **Retry routines**.
+The compact card also asks you to review active errors before starting a routine.
+Use the workspace's cleaning controls for a whole-floor start.
 
 ```yaml
 type: custom:roomba-home-robot-card

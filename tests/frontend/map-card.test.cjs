@@ -5,6 +5,7 @@ const { test } = require("node:test");
 const { runInNewContext } = require("node:vm");
 const { historyLabel, maintenanceRemaining, translate } =
   require("../../custom_components/roomba_home/frontend/roomba-home-localization.js");
+const presentation = require("../../custom_components/roomba_home/frontend/roomba-home-presentation.js");
 const geometry = require("../../custom_components/roomba_home/frontend/roomba-home-geometry.js");
 
 class Path {
@@ -21,9 +22,9 @@ const sandbox = {
   registerTabs() {}, registerButton() {}, registerRobotCard() {}, registerCard() {},
   registerCheckbox() {}, registerDialog() {}, registerFeedback() {}, registerField() {},
   registerSelect() {}, registerGrid() {},
-  historyLabel, maintenanceRemaining, translate, ...geometry,
+  historyLabel, maintenanceRemaining, translate, ...geometry, ...presentation,
   Option: class { constructor(text, value) { this.text = text; this.value = value; } },
-  window: { setInterval: () => 1 },
+  window: { setInterval: () => 1, addEventListener() {}, removeEventListener() {} },
   HTMLElement: class {},
   Path2D: Path,
 };
@@ -38,7 +39,7 @@ globalThis.mapNavigation = { bindMapNavigation, WIDTH, HEIGHT };
 const compactSource = readFileSync(resolve(__dirname,
   "../../custom_components/roomba_home/frontend/roomba-home-robot-card.js"), "utf8");
 const compactSandbox = {
-  document: sandbox.document, HTMLElement: sandbox.HTMLElement, historyLabel, maintenanceRemaining, ...geometry,
+  document: sandbox.document, HTMLElement: sandbox.HTMLElement, historyLabel, maintenanceRemaining, ...geometry, ...presentation,
   window: { localStorage: new Map() },
 };
 runInNewContext(`${compactSource.replace(/^import [\s\S]*?;\n/gm, "").replace(/^export /gm, "")}
@@ -55,6 +56,7 @@ function mockElement(tag) {
     dataset: {},
     style: { setProperty() {} },
     setAttribute(key, value) { this[key] = String(value); },
+    removeAttribute(key) { delete this[key]; },
     show() { this.open = true; },
     append(...children) { this.children.push(...children); },
     addEventListener(type, handler) { this[type] = handler; },
@@ -63,7 +65,7 @@ function mockElement(tag) {
     querySelectorAll(selector) {
       const key = { "[data-setting]": "setting", "[data-routine-preset]": "routinePreset" }[selector];
       return this.children.flatMap((child) => [
-        ...(child.tag === selector || (key && Object.hasOwn(child.dataset ?? {}, key)) ? [child] : []),
+        ...(child.tag === selector || (key && Object.hasOwn(child.dataset ?? {}, key)) || (selector === "[data-remembered]" && Object.hasOwn(child, "data-remembered")) ? [child] : []),
         ...(child.querySelectorAll?.(selector) ?? []),
       ]);
     },
@@ -1200,7 +1202,7 @@ test("the map review opens cleaning preferences and starts only the reviewed one
   await card.customizeCleaning();
   assert.equal(card.dialog.open, false);
   assert.equal(card.routineDialog.open, true);
-  assert.equal(card.$("routine-title").textContent, "Cleaning preferences");
+  assert.equal(card.$("routine-title").textContent, "Example robot · Cleaning preferences");
   assert.equal(card.$("routine-picker").hidden, true);
   assert.equal(card.$("routine-name").state.required, false);
   assert.equal(card.$("save-routine").hidden, true);
@@ -1242,7 +1244,7 @@ test("one-off preferences can become a named routine with their order choice int
   card.routineDraft.regions[1].mode = "mop";
   const previous = card.routineDraft.regions;
   await card.saveCleaningAsRoutine();
-  assert.equal(card.$("routine-title").textContent, "Cleaning routines");
+  assert.equal(card.$("routine-title").textContent, "Example robot · Cleaning routines");
   assert.equal(card.$("routine-name").focused, true);
   assert.equal(card.$("routine-name").state.required, true);
   assert.equal(card.$("routine-appearance").hidden, false);
@@ -1410,7 +1412,7 @@ test("choose either remembered variant even when Roomba has no preferred one", (
       { mode_code: 512, can_apply: false, settings: { mode: "vacuum_then_mop", suction_level: 4 } },
     ] },
   };
-  const currentDetails = () => card.$("routine-regions").children[0].querySelector("details");
+  const currentDetails = () => card.$("routine-regions").children[0].querySelector("[data-remembered]");
   const rows = () => currentDetails().querySelector("ul").children;
   const button = (index) => rows()[index].querySelector("button");
   card.renderRoutine();
@@ -3850,7 +3852,7 @@ test("a saved furniture routine shows its order and requires a fresh confirmatio
     async callAction() { return { routines: [saved] }; },
     _hass: { async callService(...args) { calls.push(args); } },
     $(id) {
-      if (!elements.has(id)) elements.set(id, {});
+      if (!elements.has(id)) elements.set(id, mockElement());
       return elements.get(id);
     },
   });
@@ -4110,7 +4112,7 @@ test("a missing map keeps live robot status, errors and independent command revi
   assert.equal(card.snapshot, null);
   assert.equal(card.$("scene").hidden, true);
   assert.equal(card.$("title").textContent, "Living room robot");
-  assert.equal(card.$("robot-status").textContent, "At dock · Drying mop · Battery 0%");
+  assert.equal(card.$("robot-status").textContent, "Needs attention · At dock · Drying mop · Battery 0%");
   assert.equal(card.$("active-errors").hidden, false);
   assert.equal(card.$("clean-everywhere").hidden, false);
   card.reviewCleanEverywhere();
@@ -4546,13 +4548,17 @@ test("quick start requires an explicit saved routine and ignores a second tap", 
   assert.equal(calls.length, 0);
   card.quickStart = true;
   await card.startOnce();
-  assert.deepEqual(picker, [true]);
+  assert.deepEqual(picker, []);
   assert.equal(calls.length, 0);
   card.routines.selection = "kitchen";
   card.overview.can_clean_everywhere = false;
   await card.startOnce();
   assert.equal(calls.length, 0);
   card.overview.can_clean_everywhere = true;
+  card.overview.active_errors = [{ code: 517 }];
+  await card.startOnce();
+  assert.equal(calls.length, 0);
+  card.overview.active_errors = [];
   const running = card.startOnce();
   await card.startOnce();
   assert.equal(calls.length, 1);
@@ -4625,8 +4631,16 @@ test("compact card renders both fault and maintenance notices and clears each in
   card.renderAlerts(errors, reminders);
   assert.equal(card.$("error-alert").state.title, "Clean water is low · Error 451");
   assert.match(card.$("error-alert").state.message, /Refill/);
-  assert.equal(card.$("maintenance-notice").state.message, "Replace part · 0 combo missions remaining");
+  assert.equal(card.$("maintenance-notice").state.message, "Replacement pending · View instructions");
   assert.equal(card.$("maintenance-alert").href, "/details?roomba_maintenance=mop_roller");
+  assert.equal(card.$("error-alert").hidden, false);
+  assert.equal(card.$("error-alert").state.tone, "error");
+  assert.equal(card.$("maintenance-alert").hidden, false);
+  assert.equal(card.$("maintenance-notice").state.tone, "warning");
+  assert.equal(card.$("other-alerts").hidden, true);
+  card.renderAlerts([...errors, { code: 999, reason: "unknown_code" }], [...reminders, { part: "filter", category: "maintenance" }]);
+  assert.equal(card.$("other-alert-summary").textContent, "Other alerts (2)");
+  assert.equal(card.$("other-alert-list").children.length, 2);
   card.renderAlerts([], reminders);
   assert.equal(card.$("error-alert").hidden, true);
   assert.equal(card.$("maintenance-alert").hidden, false);
@@ -4751,4 +4765,118 @@ test("compact card presents dock supply alerts without inventing a level", () =>
 
   card.renderDockSupplies(undefined);
   assert.equal(card.$("dock-supplies").hidden, true);
+});
+
+test("compact mission controls reject a changed review and do not dispatch a second command", async () => {
+  const elements = new Map();
+  const calls = [];
+  let finish;
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    entity: "vacuum.example", locale: { language: "en" },
+    t: (key, ...values) => translate({}, key, ...values),
+    overview: { robot: "Robot", current_mission: { elapsed_seconds: 120, cleaned_area_m2: 4.2 }, mission_controls: { review_id: "mission-1", commands: ["pause", "stop"] } },
+    $(id) { if (!elements.has(id)) elements.set(id, mockElement()); return elements.get(id); },
+    _hass: { callService(...args) { calls.push(args); return new Promise((resolve) => { finish = resolve; }); } },
+    render() {}, async refresh() {},
+  });
+  await card.sendMission({ command: "pause", review_id: "old-mission" });
+  assert.equal(calls.length, 0);
+  card.reviewMission("stop");
+  assert.equal(card.missionDraft.command, "stop");
+  assert.equal(card.$("mission-review").hidden, false);
+  card.overview.mission_controls = { review_id: "mission-2", commands: ["pause"] };
+  card.renderMissionControls();
+  assert.equal(card.missionDraft, null);
+  assert.equal(card.$("mission-review").hidden, true);
+  const first = card.sendMission({ command: "pause", review_id: "mission-2" });
+  await card.sendMission({ command: "pause", review_id: "mission-2" });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].slice(0, 2), ["roomba_home", "control_current_mission"]);
+  assert.equal(calls[0][2].review_id, "mission-2");
+  finish();
+  await first;
+  assert.equal(card.overview.mission_controls, null);
+});
+
+test("a failed robot refresh retains its last reading and refuses a cached physical action", async () => {
+  const overview = { robot: "Robot", robot_status: { connected: true, activity: "docked" }, classic_actions: ["start"] };
+  let calls = 0;
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    entity: "vacuum.example", isConnected: true, overview,
+    _hass: { callWS: async () => { throw Error("synthetic network failure"); }, callService: async () => { calls++; } },
+    render() {},
+  });
+  await card.refresh();
+  assert.equal(card.overview, overview);
+  assert.equal(card.failed, true);
+  await card.runClassicAction("start");
+  assert.equal(calls, 0);
+});
+
+test("opening inline history does not invoke dialog focus behavior", async () => {
+  const { card, dialog } = modalCard("mission-history-dialog");
+  Object.assign(card, { config: { entity: "vacuum.example" }, _hass: {}, refreshMissionHistory: async () => {} });
+  dialog.show = () => { throw Error("a history panel must not invoke dialog.show"); };
+  await card.openMissionHistory();
+  assert.equal(dialog.open, true);
+});
+
+test("a failed workspace routine start keeps recovery feedback and releases the pending state", async () => {
+  const { card } = mockCard(0);
+  const reading = { entity: "vacuum.example", rows: [] };
+  const routine = { id: "saved", region_settings: [{ id: "room" }] };
+  Object.assign(card, {
+    config: { entity: "vacuum.example" }, workspaceRoutines: reading, robotOverview: { can_clean_everywhere: true },
+    _hass: { callService: async () => { throw Error("unconfirmed"); } },
+    renderWorkspaceRoutines() {}, async refresh() {},
+  });
+  await card.startWorkspaceRoutine(routine, reading);
+  assert.equal(reading.starting, false);
+  assert.match(reading.message, /Check its state/);
+});
+
+test("the routine picker updates its label when the asynchronous translation catalog arrives", () => {
+  const elements = new Map();
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    quickStart: true, locale: { language: "es" },
+    overview: { can_select_routine: true, can_clean_everywhere: true },
+    routines: { choices: [{ id: "routine", name: "Morning", region_settings: [{ id: "room" }] }] },
+    t: key => key,
+    $(id) { if (!elements.has(id)) elements.set(id, mockElement()); return elements.get(id); },
+  });
+  card.renderQuickControls();
+  assert.equal(card.$("routine-picker").state.label, "Selected routine");
+  card.t = key => translate(require("../../custom_components/roomba_home/frontend/locales/es.json"), key);
+  card.renderQuickControls();
+  assert.equal(card.$("routine-picker").state.label, "Rutina seleccionada");
+  assert.equal(card.$("quick-start").hidden, true);
+});
+
+test("history summaries localize numbers and omit measurements the provider did not report", () => {
+  const { card } = mockCard(0);
+  Object.assign(card, { locale: { language: "es" }, historyTime: () => "29 nov", historyLabel: () => "Finalizada" });
+  assert.equal(card.historySummary({ duration_minutes: null, area_m2: null }), "29 nov · Finalizada");
+  assert.match(card.historySummary({ area_m2: 21.42 }), /21,42 m²/);
+  assert.doesNotMatch(card.historySummary({ duration_minutes: null }), /null|undefined|min/);
+});
+
+test("compact cards request the floor preview by default, allow opting out and keep Classic cards map-free", async () => {
+  const queries = [];
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    render() {},
+    _hass: { callWS: async query => { queries.push(query); return { robot: "Robot", map_preview: null }; } },
+    locale: { language: "en" },
+    $(id) { return mockElement(id); },
+  });
+  card.setConfig({ entity: "vacuum.example" });
+  card.isConnected = true;
+  await card.refresh();
+  assert.equal(queries[0].include_preview, true);
+  assert.equal(card.getCardSize(), 6);
+  card.setConfig({ entity: "vacuum.example", show_preview: false });
+  await card.refresh();
+  assert.equal(queries[1].include_preview, false);
+  card.overview.classic_actions = ["start"];
+  card.showPreview = true;
+  assert.equal(card.getCardSize(), 3);
 });

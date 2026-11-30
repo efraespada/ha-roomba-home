@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -14,6 +15,23 @@ from custom_components.roomba_home.core.errors import (
 
 INPUT = {"username": "fixture-login", "password": "fixture-password", "country": "ES"}
 VALIDATE = "custom_components.roomba_home.config_flow.validate_account"
+
+
+async def test_country_failure_explains_active_scope_and_names_missing_selected_robots(hass, entry):
+    current = tuple(entry.data["robots"])
+    entry.runtime_data = SimpleNamespace(data={current[1]: SimpleNamespace(name="Upstairs robot")})
+    with patch(VALIDATE, AsyncMock(return_value=(entry.unique_id, {current[0]: "Robot"}))):
+        form = await open_option(hass, entry, "country")
+        assert form["description_placeholders"]["current_country"] == "ES"
+        assert form["description_placeholders"]["robot_count"] == str(len(current))
+        result = await hass.config_entries.options.async_configure(
+            form["flow_id"], {"country": "FR"}
+        )
+    assert result["errors"] == {"base": "country_missing_robots"}
+    assert result["description_placeholders"]["missing_robots"] == "Upstairs robot, Roomba 3"
+    assert result["description_placeholders"]["current_country"] == "ES"
+    assert result["data_schema"]({}) == {"country": "FR"}
+    assert "country" not in entry.options
 
 
 async def open_option(hass, entry, option):
@@ -318,8 +336,8 @@ async def test_country_options_keeps_existing_selection_when_change_cannot_apply
         validator.assert_not_awaited()
     else:
         key = {
-            "unsupported": "unsupported_country",
-            "different_account": "reauth_different_account",
+            "unsupported": "country_unsupported_country",
+            "different_account": "country_different_account",
             "missing_robots": "country_missing_robots",
         }[attempt]
         assert result["errors"] == {"base": key}

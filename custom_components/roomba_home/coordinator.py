@@ -2768,7 +2768,23 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
 
     async def async_list_cleaning_routines(self, robot_id):
         async with self._routine_transaction(robot_id):
-            return {"routines": await self.client.list_cleaning_routines(robot_id)}
+            routines = await self.client.list_cleaning_routines(robot_id)
+            names = {}
+            for floor in self.maps_for_robot(robot_id):
+                mapped = self._zone_labels_from_archive(robot_id, floor)
+                regions = list(mapped.regions)
+                if plan := self._floor_plans.get((robot_id, floor.geometry_key)):
+                    regions.extend(furniture_regions(plan))
+                names.update((region.segment_id(floor.map_id), region.name) for region in regions)
+            return {
+                "routines": [
+                    {
+                        **routine,
+                        "area_names": [names.get(area) for area in routine.get("regions", ())],
+                    }
+                    for routine in routines
+                ]
+            }
 
     async def async_create_cleaning_routine(
         self, robot_id, name, selections, *, ordered=True, reviewed_map=None, **appearance

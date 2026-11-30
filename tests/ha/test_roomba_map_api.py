@@ -5741,3 +5741,37 @@ async def test_virtual_wall_editor_creates_moves_and_removes_a_line(
     ]
     assert [row[0] for row in writes] == [2, 2, 1]
     assert writes[1][2] == ["101", 2, 3, 3, 3, 3, 3, 1, 3, 1]
+
+
+@pytest.mark.parametrize("cached_plan", [False, True])
+async def test_routine_preview_adds_current_area_names_without_mutating_provider_settings(
+    configured, cached_plan
+):
+    if cached_plan:
+        await configured.async_floor_plan("fixture-0", MAP)
+    row = {
+        "id": "routine-preview",
+        "name": "Morning",
+        "regions": ["map-a:rid:room-a", "map-a:zid:zone-a", "map-a:rid:removed"],
+        "region_settings": [{"id": "map-a:rid:room-a", "mode": "vacuum"}],
+    }
+    configured.client.list_cleaning_routines = AsyncMock(return_value=[row])
+    response = await configured.async_list_cleaning_routines("fixture-0")
+    assert response["routines"][0]["area_names"] == ["Office", "Dining zone", None]
+    assert "area_names" not in row
+    assert response["routines"][0]["region_settings"] == row["region_settings"]
+
+
+@pytest.mark.parametrize("connection", [False, None, True])
+async def test_overview_exposes_connection_restrictions_separately_from_control_permission(
+    configured, hass_ws_client, connection
+):
+    robot = configured.data["fixture-0"]
+    configured.async_set_updated_data({robot.robot_id: replace(robot, connected=connection)})
+    socket = await hass_ws_client()
+    await socket.send_json({"id": 1, "type": "roomba_home/robot_overview", "entity_id": ENTITY})
+    result = (await socket.receive_json())["result"]
+    assert result["control_access"] == "control"
+    assert result["control_reason"] == (
+        "offline" if connection is False else "connectivity_unknown" if connection is None else None
+    )

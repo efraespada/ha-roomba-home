@@ -1365,8 +1365,8 @@
         }
       },
       "country": {
-        "title": "Changer de pays",
-        "description": "Sélectionnez le pays pour la connexion à iRobot, l’aide et les pièces de rechange.",
+        "title": "Valider et changer de pays",
+        "description": "Pays actif : **{current_country}** · **{robot_count} robots**. Modifie la région de connexion iRobot et les catalogues d’aide et de pièces de tout le compte. Ne modifie ni la langue ni la position physique. Le pays est enregistré après validation du compte et de tous les robots sélectionnés.",
         "data": {
           "country": "Pays"
         }
@@ -1380,8 +1380,15 @@
       "rate_limited": "Trop de demandes. Attendez avant de réessayer.",
       "unsupported_response": "Le service a renvoyé une réponse non prise en charge.",
       "unsupported_country": "iRobot ne propose pas de connexion pour ce pays.",
-      "country_missing_robots": "Certains robots sélectionnés sont absents de l’inventaire du compte pour ce pays. Vos réglages ont été conservés.",
-      "reauth_different_account": "Utilisez le compte initialement configuré."
+      "country_missing_robots": "Ces robots sélectionnés sont absents dans ce pays : {missing_robots}. Aucune modification appliquée. Le pays actif reste {current_country}.",
+      "reauth_different_account": "Utilisez le compte initialement configuré.",
+      "country_invalid_auth": "Le compte n'a pas pu être authentifié. Aucune modification appliquée. Le pays actif reste {current_country}.",
+      "country_cannot_connect": "Impossible de se connecter à Roomba Home. Aucune modification appliquée. Le pays actif reste {current_country}.",
+      "country_invalid_country": "Sélectionnez un pays valide. Aucune modification appliquée. Le pays actif reste {current_country}.",
+      "country_rate_limited": "Trop de demandes. Attendez avant de réessayer. Aucune modification appliquée. Le pays actif reste {current_country}.",
+      "country_unsupported_response": "Le service a renvoyé une réponse non prise en charge. Aucune modification appliquée. Le pays actif reste {current_country}.",
+      "country_unsupported_country": "iRobot ne propose pas de connexion pour ce pays. Aucune modification appliquée. Le pays actif reste {current_country}.",
+      "country_different_account": "Le pays doit correspondre au même compte iRobot. Aucune modification appliquée. Le pays actif reste {current_country}."
     },
     "abort": {
       "invalid_auth": "Le compte n'a pas pu être authentifié.",

@@ -50,6 +50,7 @@ FRONTEND_ASSETS = (
     "roomba-home-localization.js",
     "roomba-home-robot-card.js",
     "roomba-home-geometry.js",
+    "roomba-home-presentation.js",
     "vendor/ha-ui.js",
     *(f"locales/{language}.json" for language in ("es", "fr", "de", "it")),
 )
@@ -106,6 +107,18 @@ def _robot_overview(hass, vacuum, state, permissions, can_control, now):
         activity = "mapping"
     return {
         "robot": state.name,
+        "control_access": "control" if can_control else "read_only",
+        "control_reason": (
+            "read_only"
+            if not can_control
+            else "cloud_unavailable"
+            if not updated
+            else "offline"
+            if connected is False
+            else "connectivity_unknown"
+            if connected is None
+            else None
+        ),
         "robot_status": {
             "connected": connected,
             "activity": activity,
