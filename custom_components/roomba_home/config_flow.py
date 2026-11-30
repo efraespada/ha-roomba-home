@@ -8,13 +8,28 @@ from aiohttp import ClientError
 from homeassistant import config_entries
 from homeassistant.const import CONF_COUNTRY, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
+from homeassistant.generated.countries import COUNTRIES
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .compatibility import CLASSIC_MODEL
-from .const import CONF_PROFILE, CONF_ROBOTS, CONF_SHOW_MAPS, DOMAIN, SUPPORTED_SKU, selected_robots
+from .const import (
+    CONF_PROFILE,
+    CONF_ROBOTS,
+    CONF_SHOW_MAPS,
+    DOMAIN,
+    SUPPORTED_SKU,
+    account_country,
+    selected_robots,
+)
 from .core.client import RoombaClient
-from .core.errors import AuthenticationError, ProtocolError, RateLimited, RoombaError
+from .core.errors import (
+    AuthenticationError,
+    ProtocolError,
+    RateLimited,
+    RoombaError,
+    UnsupportedCountry,
+)
 from .core.models import AppProfile, LoginDetails
 from .core.transport import AiohttpTransport
 
@@ -52,11 +67,17 @@ def error_key(error):
         return "invalid_auth"
     if isinstance(error, RateLimited):
         return "rate_limited"
+    if isinstance(error, UnsupportedCountry):
+        return "unsupported_country"
     if isinstance(error, ProtocolError):
         return "unsupported_response"
     if isinstance(error, ValueError):
         return "invalid_country"
     return "cannot_connect"
+
+
+def country_selector():
+    return selector.CountrySelector(selector.CountrySelectorConfig(countries=sorted(COUNTRIES)))
 
 
 def robot_selection(robots, selected):
@@ -90,7 +111,10 @@ class RoombaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None):
         errors = {}
+        country = self.hass.config.country
+        default_country = country if country in COUNTRIES else "ES"
         if user_input is not None:
+            default_country = user_input[CONF_COUNTRY]
             try:
                 identity, self.robots = await validate_account(self.hass, user_input, self.profile)
             except Exception as error:
@@ -115,7 +139,7 @@ class RoombaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_PASSWORD): selector.TextSelector(
                         selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
                     ),
-                    vol.Required(CONF_COUNTRY, default="ES"): str,
+                    vol.Required(CONF_COUNTRY, default=default_country): country_selector(),
                 }
             ),
             errors=errors,
@@ -144,7 +168,11 @@ class RoombaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         entry = self._get_reauth_entry()
         if user_input is not None:
-            values = {**entry.data, CONF_PASSWORD: user_input[CONF_PASSWORD]}
+            values = {
+                **entry.data,
+                CONF_COUNTRY: account_country(entry),
+                CONF_PASSWORD: user_input[CONF_PASSWORD],
+            }
             try:
                 identity, robots = await validate_account(
                     self.hass, values, entry.data[CONF_PROFILE]
@@ -177,11 +205,53 @@ class RoombaOptionsFlow(config_entries.OptionsFlowWithReload):
         self.robots = {}
 
     async def async_step_init(self, user_input=None):
+        return self.async_show_menu(step_id="init", menu_options=["robots", "country"])
+
+    async def async_step_country(self, user_input=None):
+        entry = self.config_entry
+        country = account_country(entry)
+        errors = {}
+        if user_input is not None:
+            selected_country = user_input[CONF_COUNTRY]
+            if selected_country == country:
+                return self.async_create_entry(data=dict(entry.options))
+            try:
+                identity, inventory = await validate_account(
+                    self.hass,
+                    {**entry.data, CONF_COUNTRY: selected_country},
+                    entry.data[CONF_PROFILE],
+                )
+            except Exception as error:
+                errors["base"] = error_key(error)
+            else:
+                if identity != entry.unique_id:
+                    errors["base"] = "reauth_different_account"
+                elif not set(selected_robots(entry)).issubset(inventory):
+                    errors["base"] = "country_missing_robots"
+                else:
+                    options = dict(entry.options)
+                    if selected_country == entry.data[CONF_COUNTRY]:
+                        options.pop(CONF_COUNTRY, None)
+                    else:
+                        options[CONF_COUNTRY] = selected_country
+                    return self.async_create_entry(data=options)
+            country = selected_country
+        return self.async_show_form(
+            step_id="country",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_COUNTRY, default=country): country_selector()}
+            ),
+            errors=errors,
+        )
+
+    async def async_step_robots(self, user_input=None):
         entry = self.config_entry
         if user_input is None:
             try:
                 identity, self.robots = await validate_account(
-                    self.hass, entry.data, entry.data[CONF_PROFILE]
+                    self.hass,
+                    {**entry.data, CONF_COUNTRY: account_country(entry)},
+                    entry.data[CONF_PROFILE],
                 )
             except Exception as error:
                 return self.async_abort(reason=error_key(error))
@@ -205,7 +275,7 @@ class RoombaOptionsFlow(config_entries.OptionsFlowWithReload):
             errors["base"] = "invalid_selection"
 
         return self.async_show_form(
-            step_id="init",
+            step_id="robots",
             data_schema=robot_selection(
                 self.robots, [key for key in previous if key in self.robots]
             ).extend(

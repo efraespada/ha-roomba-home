@@ -5,9 +5,9 @@
       "id": "native-api",
       "title": "Native authentication and signed HTTP requests",
       "status": "as-built-baseline",
-      "scope": "Regional discovery, authentication, session renewal, and signed HTTP requests for Home Assistant and local validation",
+      "scope": "Regional discovery, market validation, native Roomba Home and Classic authentication, session renewal, and signed HTTP requests",
       "owner": "ha-roomba-home maintainer",
-      "lastVerified": "2026-11-28",
+      "lastVerified": "2026-11-30",
       "specs": [
         "specs/001-native-api.md"
       ],
@@ -38,9 +38,9 @@
       "id": "mqtt-state",
       "title": "Robot state and live observations over MQTT",
       "status": "as-built-baseline",
-      "scope": "Bounded named-shadow reads, separately authorized position subscriptions, and correlated mission timelines",
+      "scope": "Scoped modern named shadows, Classic state and connectivity shadows, authorized live positions, and correlated mission timelines",
       "owner": "ha-roomba-home maintainer",
-      "lastVerified": "2026-11-28",
+      "lastVerified": "2026-11-30",
       "specs": [
         "specs/002-mqtt-state.md"
       ],
@@ -106,9 +106,9 @@
       "id": "home-assistant",
       "title": "Home Assistant integration and confirmed control",
       "status": "as-built-baseline",
-      "scope": "Account configuration, per-robot and dock registry lifecycle, typed observations, and confirmed control",
+      "scope": "Account and country configuration, stable robot and dock registry lifecycle, typed observations, and confirmed control across both app generations",
       "owner": "ha-roomba-home maintainer",
-      "lastVerified": "2026-11-28",
+      "lastVerified": "2026-11-30",
       "specs": [
         "specs/003-home-assistant.md"
       ],
@@ -300,9 +300,9 @@
       "id": "mission-detail-and-map-card",
       "title": "Mission Detail and Interactive Floor Maps",
       "status": "proposed",
-      "scope": "Per-room history and cleaning scores, archived reports, live progress and route recovery, dashboard selection, and household checks",
+      "scope": "Classic compact actions and faults, modern per-room reports, archived maps, live progress, and dashboard controls",
       "owner": "ha-roomba-home maintainer",
-      "lastVerified": "2026-11-26",
+      "lastVerified": "2026-11-30",
       "specs": [
         "specs/008-mission-detail-and-map-card.md"
       ],
@@ -321,7 +321,8 @@
         "custom_components/roomba_home/core/point_maps.py",
         "custom_components/roomba_home/core/mqtt.py",
         "custom_components/roomba_home/map_api.py",
-        "custom_components/roomba_home/frontend/roomba-home-map-card.js"
+        "custom_components/roomba_home/frontend/roomba-home-map-card.js",
+        "custom_components/roomba_home/frontend/roomba-home-robot-card.js"
       ],
       "tests": [
         "tests/test_history.py",
@@ -331,7 +332,9 @@
         "tests/test_mqtt.py",
         "tests/ha/test_live_map_entities.py",
         "tests/ha/test_roomba_map_api.py",
-        "tests/frontend/map-card.test.cjs"
+        "tests/frontend/map-card.test.cjs",
+        "tests/test_application.py",
+        "tests/test_problems.py"
       ],
       "documentation": [
         "README.md",

@@ -3,7 +3,7 @@
 - Status: As-built baseline
 - Date: 2026-11-23
 - Catalog capability ID: native-api
-- Last verified: 2026-11-28
+- Last verified: 2026-11-30
 - Owners: ha-roomba-home maintainer
 - Scope: Regional discovery, native authentication, session renewal, and signed HTTP requests
 - Related issues/PRs: Native API validation and the Home Assistant release workflow
@@ -52,6 +52,7 @@ signing and for establishing authorized MQTT connections.
 - API-03: Concurrent callers MUST share one session renewal using a lock and a second cache check.
 - API-04: The transport MUST bound HTTP reads, reject redirects, and preserve the exact bytes used in request signing.
 - API-05: Representations, errors, diagnostics, and public evidence MUST omit private values.
+- API-06: Both profiles MUST use the effective account country for discovery. A valid deployment without sign-in configuration MUST fail before credential submission.
 
 MQTT state, physical commands, and entity behavior have their own contracts.
 Higher-level map, schedule, and routine services govern the operations that
@@ -89,7 +90,7 @@ try again. Each HTTP response is validated for the particular operation.
 
 | Input | Where supplied | Validation |
 | --- | --- | --- |
-| Country | Home Assistant or CLI | Two ASCII letters, normalized to uppercase |
+| Country | Home Assistant or CLI | ISO 3166-1 alpha-2 selector in Home Assistant, two uppercase ASCII letters at the transport boundary |
 | Credentials | Private Home Assistant entry or protected CLI file | Required account and password |
 | App profile | Generated during Home Assistant setup or CLI bootstrap | Stable native client configuration |
 | Reference capture | Optional, local validation CLI | Replay only previously successful JSON GET requests |
@@ -199,6 +200,7 @@ account setup and storage. The security policy defines published evidence.
 | API-03 | `RoombaClient.ensure_session` | [Concurrency and cancellation tests](../tests/test_api_client.py) |
 | API-04 | `core/transport.py`, signed request | [Transport tests](../tests/test_transport_and_tools.py) |
 | API-05 | Core models and local tools | [Architecture and privacy tests](../tests/test_architecture_and_privacy.py) |
+| API-06 | `RoombaClient._authenticate`, account options | [Discovery tests](../tests/test_api_client.py) and [regional verification](../docs/validation.md#regional-discovery-check) |
 
 ## 18. Implementation sequence
 

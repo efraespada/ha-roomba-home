@@ -298,6 +298,26 @@ max: 20
 
 The example follows the pattern of [HA event entities](https://contributors.home-assistant.io/core/entities/event/). Do not erase robot errors or reset teller. Check the source and app before maintenance; a reinitiation of an attester does not fix malfunction.
 
+### Classic Roomba 981 errors
+
+The unnamed Classic shadow reports mission errors in `cleanMissionStatus.error`.
+The card, mission error sensor, and problem events use the 981's documented
+code meanings. The card shows the numeric code, translated diagnosis, and
+care guidance where known. Unmapped codes remain visible with a general notice.
+
+| Code | Meaning | iRobot reference |
+| --- | --- | --- |
+| 1 | Wheel off the ground | [Error 1](https://homesupport.irobot.com/articles/en_US/Knowledge/532) |
+| 2 | Brushes blocked | [Error 2](https://homesupport.irobot.com/s/article/8957) |
+| 5 | Drive wheels blocked | [Error 5](https://homesupport.irobot.com/articles/en_US/Knowledge/7563) |
+| 6 | Cliff sensor alert | [Error 6](https://homesupport.irobot.com/articles/en_US/Knowledge/8960) |
+| 9 | Bumper stuck | [Error 9](https://homesupport.irobot.com/articles/en_US/Knowledge/8962) |
+| 11 | Vacuum problem | [Error 11](https://homesupport.irobot.com/articles/en_US/Knowledge/8965) |
+| 14 | Dust bin missing | [Error 14](https://homesupport.irobot.com/articles/en_US/Knowledge/8966) |
+| 16 | Robot tilted or bumper displaced | [Error 16](https://homesupport.irobot.com/s/article/8968) |
+| 17 | Cleaning could not finish | [Error 17](https://homesupport.irobot.com/articles/en_US/Knowledge/8969) |
+| 18 | Could not reach the dock | [Error 18](https://homesupport.irobot.com/articles/en_US/Knowledge/31099) |
+
 ### Mission finished event
 
 The **Mission finished** event entity emits `mission_finished` when a newer

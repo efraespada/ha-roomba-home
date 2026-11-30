@@ -4,16 +4,16 @@
     "step": {
       "user": {
         "title": "Mit Roomba Home verbinden",
-        "description": "Melden Sie sich mit dem Konto an, das von der Roomba Home-App verwendet wird.",
+        "description": "Melde dich mit deinem iRobot-Konto an, um Geräte aus beiden Apps zu verbinden.",
         "data": {
           "username": "E-Mail",
           "password": "Passwort",
-          "country": "Ländercode"
+          "country": "Land"
         }
       },
       "robots": {
         "title": "Wählen Sie Roboter aus",
-        "description": "Es werden nur validierte moderne Roboter aufgeführt.",
+        "description": "Wähle die kompatiblen Roboter aus Roomba Home und iRobot Home (Classic) aus.",
         "data": {
           "robots": "Roboter"
         }
@@ -29,14 +29,15 @@
     "error": {
       "invalid_auth": "Das Konto konnte nicht authentifiziert werden.",
       "cannot_connect": "Es konnte keine Verbindung zu Roomba Home hergestellt werden.",
-      "invalid_country": "Geben Sie einen aus zwei Buchstaben bestehenden Ländercode ein.",
+      "invalid_country": "Wähle ein gültiges Land aus.",
       "invalid_selection": "Wählen Sie mindestens einen aufgelisteten Roboter aus.",
       "rate_limited": "Zu viele Anfragen. Warten Sie, bevor Sie es erneut versuchen.",
-      "unsupported_response": "Der Dienst hat eine nicht unterstützte Antwort zurückgegeben."
+      "unsupported_response": "Der Dienst hat eine nicht unterstützte Antwort zurückgegeben.",
+      "unsupported_country": "iRobot bietet für dieses Land keine Anmeldung an."
     },
     "abort": {
       "already_configured": "Dieses Konto ist bereits konfiguriert.",
-      "no_supported_robots": "Es wurden keine validierten modernen Roboter gefunden.",
+      "no_supported_robots": "Es wurden keine unterstützten Roboter gefunden.",
       "reauth_different_account": "Verwenden Sie das ursprünglich konfigurierte Konto.",
       "reauth_successful": "Authentifizierung aktualisiert."
     }
@@ -1346,6 +1347,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Roomba Home-Optionen",
+        "menu_options": {
+          "robots": "Roboter und Karten",
+          "country": "Land ändern"
+        }
+      },
+      "robots": {
         "title": "Wählen Sie Roboter aus",
         "description": "Wählen Sie die Roboter aus, die Sie in Home Assistant verwalten möchten.",
         "data": {
@@ -1355,19 +1363,35 @@
         "data_description": {
           "show_maps": "Zeigt Grundrisse und aktuelle Raumnamen in Ihrem Home Assistant an."
         }
+      },
+      "country": {
+        "title": "Land ändern",
+        "description": "Wähle das Land für die iRobot-Anmeldung, Hilfe und Ersatzteile.",
+        "data": {
+          "country": "Land"
+        }
       }
     },
     "error": {
-      "invalid_selection": "Wählen Sie mindestens einen aufgelisteten Roboter aus."
+      "invalid_selection": "Wählen Sie mindestens einen aufgelisteten Roboter aus.",
+      "invalid_auth": "Das Konto konnte nicht authentifiziert werden.",
+      "cannot_connect": "Es konnte keine Verbindung zu Roomba Home hergestellt werden.",
+      "invalid_country": "Wähle ein gültiges Land aus.",
+      "rate_limited": "Zu viele Anfragen. Warten Sie, bevor Sie es erneut versuchen.",
+      "unsupported_response": "Der Dienst hat eine nicht unterstützte Antwort zurückgegeben.",
+      "unsupported_country": "iRobot bietet für dieses Land keine Anmeldung an.",
+      "country_missing_robots": "Einige ausgewählte Roboter fehlen in der Geräteliste des Kontos für dieses Land. Deine Einstellungen wurden beibehalten.",
+      "reauth_different_account": "Verwenden Sie das ursprünglich konfigurierte Konto."
     },
     "abort": {
       "invalid_auth": "Das Konto konnte nicht authentifiziert werden.",
       "cannot_connect": "Es konnte keine Verbindung zu Roomba Home hergestellt werden.",
-      "invalid_country": "Geben Sie einen aus zwei Buchstaben bestehenden Ländercode ein.",
+      "invalid_country": "Wähle ein gültiges Land aus.",
       "rate_limited": "Zu viele Anfragen. Warten Sie, bevor Sie es erneut versuchen.",
       "unsupported_response": "Der Dienst hat eine nicht unterstützte Antwort zurückgegeben.",
-      "no_supported_robots": "Es wurden keine validierten modernen Roboter gefunden.",
-      "reauth_different_account": "Verwenden Sie das ursprünglich konfigurierte Konto."
+      "no_supported_robots": "Es wurden keine unterstützten Roboter gefunden.",
+      "reauth_different_account": "Verwenden Sie das ursprünglich konfigurierte Konto.",
+      "unsupported_country": "iRobot bietet für dieses Land keine Anmeldung an."
     }
   }
 }

@@ -54,6 +54,36 @@ during the exchange at `POST /v2/login`. The client preserves it as an API
 error and configuration reports a connection failure.
 [Exchange evidence](evidence/2026-11-23-temporary-zone-history.json)
 
+## Regional discovery and content
+
+Both native profiles call regional discovery using the configured ISO 3166-1
+alpha-2 account country. The response supplies `current_deployment`, the
+deployment table, and the Gigya domain and application key. When the
+deployment is valid and the response omits `gigya`, the client returns an
+unsupported-country error before forwarding credentials. A malformed
+deployment or malformed sign-in configuration returns a protocol error.
+
+| Domain or discovered host | Data and operation |
+| --- | --- |
+| `disc-prod.iot.irobotapi.com` | `GET /v1/discover/endpoints?country_code={country}` for deployment and identity-provider settings |
+| Discovered `accounts.*.gigya.com` | `POST /accounts.login` for the account identity assertion |
+| `httpBase` on `irobotapi.com` | `POST /v2/login` for temporary credentials, robot associations, and scoped MQTT tokens |
+| `httpBaseAuth` on `irobotapi.com` | Signed account, map, mission, settings, and consumable operations listed below |
+| Discovered `mqttAts` on `iot.*.amazonaws.com` | TLS WebSocket at `/mqtt` for correlated shadows, live observations, and commands |
+| `content-prod.iot.irobotapi.com` | Public model-specific help, parts, firmware, and voice catalogs |
+| `directory.irobotapi.com`, `prod-help-content.care.irobotapi.com`, and iRobot stores | Validated links to provider support and parts shown to the user |
+
+The parts catalog is `GET /v2/{locale}/{market}/{sku}/parts`. Help uses
+`GET /v2/help/{locale}/{market}/{sku}?track={yyyy.mm}`. Their locale combines
+the Home Assistant language with the selected market. The card language
+follows the signed-in Home Assistant user. Robot capabilities come from the
+model and reported state.
+
+Public discovery checks for ES, FR, DE, GB, US, CA, AU, and JP returned the
+same default deployment, broker, and Gigya settings. `ZZ` returned HTTP 200
+without sign-in configuration. Market-specific buy links and help documents
+were confirmed separately. [Regional evidence](validation.md#regional-discovery-check)
+
 ## Verified HTTP reads
 
 The client signs these `GET` requests against the discovered authenticated
@@ -849,6 +879,19 @@ Start, pause, and dock in the Classic app used the command route below with
 `command`, `time`, and `initiator=rmtApp`. The start payload had no `params`.
 The integration also allows resume and stop through the same envelope.
 [Physical observation and fixture checks](validation.md#classic-roomba-981)
+
+### Classic compact card data
+
+`roomba_home/robot_overview` accepts the vacuum `entity_id`. The result includes
+`robot_status` with connectivity, activity, and battery, and `active_errors`
+with source, provider code, and a model-specific reason. Classic results include
+`classic_actions`, an array containing the currently valid subset of `start`,
+`pause`, `resume`, `stop`, and `return_to_base`. It is empty when an action is
+unavailable, the account snapshot failed, or the user lacks control access.
+Modern cards retain their routine and map data. Each Classic action calls a
+standard Home Assistant `vacuum` service. `resume` calls `vacuum.start`, which
+resumes the existing mission through the shared control policy. Error guidance
+is localized by the frontend. [Fault reference](telemetry.md#classic-roomba-981-errors)
 
 ## Verified commands
 

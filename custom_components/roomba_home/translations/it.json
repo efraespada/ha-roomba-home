@@ -4,16 +4,16 @@
     "step": {
       "user": {
         "title": "Connetti a Roomba Home",
-        "description": "Accedi con l'account utilizzato dall'app Roomba Home.",
+        "description": "Accedi con il tuo account iRobot per collegare i dispositivi di entrambe le app.",
         "data": {
           "username": "E-mail",
           "password": "Parola d'ordine",
-          "country": "Codice paese"
+          "country": "Paese"
         }
       },
       "robots": {
         "title": "Seleziona robot",
-        "description": "Sono elencati solo i robot moderni convalidati.",
+        "description": "Scegli i robot compatibili di Roomba Home e iRobot Home (Classic) da gestire.",
         "data": {
           "robots": "Robot"
         }
@@ -29,14 +29,15 @@
     "error": {
       "invalid_auth": "Impossibile autenticare l'account.",
       "cannot_connect": "Impossibile connettersi a Roomba Home.",
-      "invalid_country": "Inserisci un codice paese di due lettere.",
+      "invalid_country": "Seleziona un paese valido.",
       "invalid_selection": "Seleziona almeno un robot elencato.",
       "rate_limited": "Troppe richieste. Aspetta prima di riprovare.",
-      "unsupported_response": "Il servizio ha restituito una risposta non supportata."
+      "unsupported_response": "Il servizio ha restituito una risposta non supportata.",
+      "unsupported_country": "iRobot non offre l’accesso per questo paese."
     },
     "abort": {
       "already_configured": "Questo account è già configurato.",
-      "no_supported_robots": "Non è stato trovato alcun robot moderno convalidato.",
+      "no_supported_robots": "Non è stato trovato alcun robot compatibile.",
       "reauth_different_account": "Utilizza l'account originariamente configurato.",
       "reauth_successful": "Autenticazione aggiornata."
     }
@@ -1346,6 +1347,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Opzioni di Roomba Home",
+        "menu_options": {
+          "robots": "Robot e mappe",
+          "country": "Cambia paese"
+        }
+      },
+      "robots": {
         "title": "Seleziona robot",
         "description": "Scegli i robot da gestire in Home Assistant.",
         "data": {
@@ -1355,19 +1363,35 @@
         "data_description": {
           "show_maps": "Visualizza le planimetrie e i nomi delle stanze attuali nel tuo Home Assistant."
         }
+      },
+      "country": {
+        "title": "Cambia paese",
+        "description": "Seleziona il paese da usare per l’accesso a iRobot, l’assistenza e i ricambi.",
+        "data": {
+          "country": "Paese"
+        }
       }
     },
     "error": {
-      "invalid_selection": "Seleziona almeno un robot elencato."
+      "invalid_selection": "Seleziona almeno un robot elencato.",
+      "invalid_auth": "Impossibile autenticare l'account.",
+      "cannot_connect": "Impossibile connettersi a Roomba Home.",
+      "invalid_country": "Seleziona un paese valido.",
+      "rate_limited": "Troppe richieste. Aspetta prima di riprovare.",
+      "unsupported_response": "Il servizio ha restituito una risposta non supportata.",
+      "unsupported_country": "iRobot non offre l’accesso per questo paese.",
+      "country_missing_robots": "Alcuni robot selezionati non sono presenti nell’inventario dell’account per questo paese. Le impostazioni sono state conservate.",
+      "reauth_different_account": "Utilizza l'account originariamente configurato."
     },
     "abort": {
       "invalid_auth": "Impossibile autenticare l'account.",
       "cannot_connect": "Impossibile connettersi a Roomba Home.",
-      "invalid_country": "Inserisci un codice paese di due lettere.",
+      "invalid_country": "Seleziona un paese valido.",
       "rate_limited": "Troppe richieste. Aspetta prima di riprovare.",
       "unsupported_response": "Il servizio ha restituito una risposta non supportata.",
-      "no_supported_robots": "Non è stato trovato alcun robot moderno convalidato.",
-      "reauth_different_account": "Utilizza l'account originariamente configurato."
+      "no_supported_robots": "Non è stato trovato alcun robot compatibile.",
+      "reauth_different_account": "Utilizza l'account originariamente configurato.",
+      "unsupported_country": "iRobot non offre l’accesso per questo paese."
     }
   }
 }

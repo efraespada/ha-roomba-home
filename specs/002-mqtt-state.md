@@ -3,7 +3,7 @@
 - Status: As-built baseline
 - Date: 2026-11-23
 - Catalog capability ID: mqtt-state
-- Last verified: 2026-11-28
+- Last verified: 2026-11-30
 - Owners: ha-roomba-home maintainer
 - Scope: Named shadows, authorized live-map messages, and correlated mission timeline reports
 - Related issues/PRs: Native state validation and household live-map trials
@@ -12,7 +12,8 @@
 
 ## 1. Executive summary
 
-The MQTT reader retrieves named Roomba cloud shadows and can sample live
+The MQTT reader retrieves named Roomba Home shadows, the Classic state and
+connectivity shadows, and can sample live
 position and timeline events during a recognized mission. Home Assistant
 also uses a separately authorized position subscription between polls.
 It projects accepted data into state and measures connectivity from its
@@ -59,6 +60,7 @@ correlated observation.
 - MQ-05: The reader MUST preserve correlated rejections as unavailable documents.
 - MQ-06: Live observations MUST be authorized, fresh, and non-retained. Position batches MUST stay bounded.
 - MQ-07: The position stream MUST use its own authorized client identity and release a watch when its robot, mission, or map scope changes.
+- MQ-08: For the Classic Roomba 981, the adapter MUST resolve the associated broker from the robot's deployment and read only the unnamed state and named connectivity shadows using a grant for that robot.
 
 Physical commands and settings writes use the separate command adapter.
 The polling coordinator owns read cadence, renewal, and retry timing.
@@ -214,6 +216,7 @@ Use the household validation log for behavior observed in Home Assistant.
 | MQ-02 through MQ-05 | `MqttShadowReader` | [Broker and shadow contract](../tests/test_mqtt.py) |
 | MQ-06 | Live-map parser and coordinator | [Position and timeline tests](../tests/test_live_maps.py), [Home Assistant projection](../tests/ha/test_live_map_entities.py) |
 | MQ-07 | `MqttLiveReader` and `LiveMapStream` | [Subscription lifecycle](../tests/test_live_stream.py) |
+| MQ-08 | `MqttProfile`, `MqttShadowReader`, and Classic state projection | [Broker and shadow tests](../tests/test_mqtt.py) and [mixed-account coordinator tests](../tests/ha/test_coordinator.py) |
 
 ## 18. Implementation sequence
 

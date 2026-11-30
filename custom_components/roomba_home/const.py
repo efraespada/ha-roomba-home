@@ -1,5 +1,7 @@
 """Home Assistant composition constants."""
 
+from homeassistant.const import CONF_COUNTRY
+
 from .compatibility import VALIDATED_MODEL
 
 DOMAIN = "roomba_home"
@@ -31,3 +33,7 @@ HISTORY_SECONDS = 1800
 
 def selected_robots(entry):
     return entry.options.get(CONF_ROBOTS, entry.data[CONF_ROBOTS])
+
+
+def account_country(entry):
+    return entry.options.get(CONF_COUNTRY, entry.data[CONF_COUNTRY])

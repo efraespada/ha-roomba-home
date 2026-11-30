@@ -15,7 +15,9 @@ validation report distinguishes the evidence for each release.
 | Check the icon and its formats | [Branding](branding.md) |
 | Use entities and actions | [Usage](usage.md) |
 | Understand authentication, HTTP reads, and MQTT | [API reference](api.md) |
-| Understand the design and planned changes | [Architecture](architecture.md) |
+| Change account market and understand regional discovery | [Country settings](installation.md#change-the-account-country) and [regional endpoints](api.md#regional-discovery-and-content) |
+| Add a Classic card and look up documented errors | [Classic controls](usage.md#classic-roomba-controls) and [fault reference](telemetry.md#classic-roomba-981-errors) |
+| Understand the design and data models | [Architecture](architecture.md) |
 | Set up tools and repeat tests | [Development](development.md) |
 | Protect credentials, maps, and captures | [Privacy](../SECURITY.md) |
 | Review contracts and acceptance criteria | [SDD catalog](../specs/CATALOG.md) |

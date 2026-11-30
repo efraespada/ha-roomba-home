@@ -381,6 +381,28 @@ def prepare_control(
     return plan
 
 
+def classic_quick_actions(state: ControlState) -> tuple[str, ...]:
+    """Only offer relevant controls that pass the standard command preflight."""
+    candidates = (
+        ("start", Command.VACUUM, {"idle", "docked"}),
+        ("resume", Command.VACUUM, {"paused"}),
+        ("pause", Command.PAUSE, {"cleaning"}),
+        ("stop", Command.CANCEL, {"cleaning", "paused", "returning", "docked", "error"}),
+        ("return_to_base", Command.DOCK, {"idle", "cleaning", "paused", "error"}),
+    )
+    actions = []
+    for name, command, relevant in candidates:
+        if state.activity not in relevant:
+            continue
+        try:
+            plan = prepare_control(command, state, CleaningProfile())
+        except ControlError:
+            continue
+        if not plan.already_confirmed:
+            actions.append(name)
+    return tuple(actions)
+
+
 class ControlPort(Protocol):
     """A bound robot, supplied by composition; no provider DTO crosses this port."""
 

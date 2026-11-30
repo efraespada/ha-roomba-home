@@ -31,6 +31,7 @@ from custom_components.roomba_home.core.errors import (
     RoutineUpdateUnconfirmed,
     ScheduleNotEditable,
     ScheduleUpdateUnconfirmed,
+    UnsupportedCountry,
 )
 from custom_components.roomba_home.core.floor_settings import prepare_floor_settings
 from custom_components.roomba_home.core.live_route import raw_route_reference
@@ -736,6 +737,18 @@ async def test_incomplete_discovery_never_sends_credentials(change):
     with pytest.raises(ProtocolError):
         await client(h).ensure_session()
     assert len(h.calls) == 1
+
+
+async def test_country_without_gigya_configuration_never_sends_credentials():
+    regional = discovery()
+    regional.pop("gigya")
+    transport = FakeHttp([HttpResponse(200, regional)])
+    with pytest.raises(UnsupportedCountry):
+        await client(transport, country="AQ").ensure_session()
+    assert len(transport.calls) == 1
+    assert transport.calls[0][0] == "GET"
+    assert transport.calls[0][1].endswith("country_code=AQ")
+    assert transport.calls[0][3] is None
 
 
 @pytest.mark.parametrize(
