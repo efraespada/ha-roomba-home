@@ -57,6 +57,7 @@ have distinct sources and lifetimes.
 - HA-05: Reload and unload MUST clean up tasks, subscriptions, and owned operations.
 - HA-06: Diagnostic exports MUST omit credentials, account identifiers, robot names, and floor data.
 - HA-07: Selection changes MUST preserve registry identity and saved preferences.
+- HA-08: One iRobot account MUST present supported modern and Classic robots in the same selector. Each family MUST use its observed client profile. The Roomba 981 MUST expose the standard vacuum controls, battery, and connectivity.
 
 Companion specifications cover capability-specific controls and map
 workflows. Initial provisioning, factory reset, and enrollment changes
@@ -128,6 +129,13 @@ the read and control ports and owns cloud scheduling. Blocking
 MQTT operations run outside the event loop and are scoped to their account
 and connection group. Entities render Home Assistant state and delegate
 controls through the coordinator.
+
+Classic reuses the iRobot authentication client with an independent profile
+and session cache. Setup checks the account identity before merging the
+inventories. MQTT resolves the Classic broker and shadow routes and releases
+the same typed state to the application. Command policy shares transition
+confirmation, while the Classic adapter owns its payload format and limits
+the published operations.
 
 ## 9. UI/UX and content contract
 
@@ -210,6 +218,7 @@ and tests.
 7. Unload or reload safely with work in flight.
 8. Export redacted diagnostics and validate the translated strings.
 9. Deselect and reselect a robot without losing customizations or preferences.
+10. Select both families after one sign-in. Verify Classic vacuum controls and ensure an unavailable Classic broker leaves modern state and controls operational.
 
 ## 17. Requirements traceability
 
@@ -219,6 +228,7 @@ and tests.
 | HA-02 and HA-03 | Coordinator and entity platforms | [Entities](../tests/ha/test_entities.py), [Core state](../tests/test_state.py) |
 | HA-04 and HA-05 | Command application and coordinator lifecycle | [Coordinator](../tests/ha/test_coordinator.py), [Installed validation](../docs/validation.md) |
 | HA-06 | `diagnostics.py` and translated strings | [Entity diagnostics](../tests/ha/test_entities.py), [Privacy checks](../tests/test_architecture_and_privacy.py) |
+| HA-08 | Shared account flow, Classic MQTT, state, and commands | [Config flow](../tests/ha/test_flow.py), [MQTT](../tests/test_mqtt.py), [Mixed coordinator](../tests/ha/test_coordinator.py), [Vacuum controls](../tests/ha/test_cleaning_controls.py) |
 
 ## 18. Implementation sequence
 

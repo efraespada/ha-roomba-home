@@ -5,6 +5,26 @@ vacuuming and mopping. The examples use synthetic entity and region IDs.
 Use your own IDs from the entity registry and the region listing action.
 [Capability matrix](capabilities.md)
 
+## Classic Roomba controls
+
+A supported Classic Roomba 981 appears as a standard `vacuum` entity under the
+same iRobot account. Start resumes a paused mission. You can also pause, stop,
+and return the robot to its dock. Battery and cloud connectivity are available
+as separate entities. Use the built-in Tile card for a compact dashboard control.
+
+```yaml
+type: tile
+entity: vacuum.classic_roomba
+features:
+  - type: vacuum-commands
+    commands:
+      - start_pause
+      - stop
+      - return_home
+```
+
+[Home Assistant vacuum commands](https://www.home-assistant.io/dashboards/features/#vacuum-commands)
+
 ## Compact Roomba dashboard
 
 The compact card shows the robot's status, battery, and a preview of its

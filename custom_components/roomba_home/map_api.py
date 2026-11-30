@@ -16,6 +16,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry
 
 from .button import DOCK_BUTTONS
+from .compatibility import CLASSIC_MODEL
 from .const import DOMAIN
 from .coordinator import control_snapshot, dock_snapshot, mission_review
 from .core.capabilities import supports_point_clean
@@ -653,7 +654,7 @@ async def websocket_robot_overview(hass, connection, message):
     can_control = permissions.check_entity(entity_id, POLICY_CONTROL)
     now = datetime.now(UTC)
     result = _robot_overview(hass, vacuum, state, permissions, can_control, now)
-    result["can_select_routine"] = can_control
+    result["can_select_routine"] = can_control and state.sku != CLASSIC_MODEL
     if message["include_preview"]:
         result["map_preview"] = await _map_preview(vacuum, state, now, message.get("known_preview"))
     connection.send_result(message["id"], result)

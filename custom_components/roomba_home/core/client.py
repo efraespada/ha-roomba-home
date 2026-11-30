@@ -36,6 +36,7 @@ from .map_programs import program_selection
 from .maps import AreaTarget, PersistentMap, map_identifier, parse_maps
 from .models import (
     AppProfile,
+    ClassicAppProfile,
     CloudSession,
     LoginDetails,
     RobotAsset,
@@ -138,6 +139,21 @@ class RoombaClient:
 
     def __repr__(self) -> str:
         return "RoombaClient(<private account>)"
+
+    def classic_client(self) -> RoombaClient:
+        return RoombaClient(
+            self.http,
+            self.login_details,
+            ClassicAppProfile.for_account(self.profile),
+            self.country,
+            self.clock,
+        )
+
+    async def ensure_same_account_session(self, primary: CloudSession) -> CloudSession:
+        session = await self.ensure_session()
+        if session.account_id != primary.account_id:
+            raise ProtocolError("iRobot session belongs to a different account")
+        return session
 
     def invalidate_session(self) -> None:
         self._session = None

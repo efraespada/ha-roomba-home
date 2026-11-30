@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import replace
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -7,7 +8,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import device_registry
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
-from custom_components.roomba_home.coordinator import RoombaCoordinator
+from custom_components.roomba_home.coordinator import RobotControlAdapter, RoombaCoordinator
 from custom_components.roomba_home.core.capabilities import DockCapabilities
 from custom_components.roomba_home.core.cleaning import CleaningCapabilities, CleaningProfile
 from custom_components.roomba_home.core.commands import Command
@@ -880,6 +881,123 @@ async def test_read_composition_keeps_robots_isolated_and_skips_old_models(
     }
     assert set(requested) == {"fixture-0", "fixture-1", "fixture-2"}
     assert [result[f"fixture-{i}"].battery for i in range(3)] == [0, 10, 20]
+
+
+@pytest.mark.parametrize(
+    "classic_available,seen_before", [(True, False), (False, True), (False, False)]
+)
+async def test_mixed_account_reads_classic_robot_on_its_own_broker(
+    coordinator, cloud_session, classic_available, seen_before
+):
+    from copy import deepcopy
+
+    from custom_components.roomba_home.core.mqtt import CLASSIC_SHADOWS
+
+    robot_id = "fixture-0"
+    cloud_session.raw["robots"][robot_id].update(sku="R981040", svcDeplId="classic")
+    classic_host = "classic-fixture.iot.us-east-1.amazonaws.com"
+    cloud_session.discovery["deployments"]["classic"] = {
+        "mqttAts": classic_host,
+    }
+    previous_read = datetime.now(UTC) if seen_before else None
+    if seen_before:
+        coordinator.data[robot_id] = replace(coordinator.data[robot_id], observed_at=previous_read)
+    else:
+        del coordinator.data[robot_id]
+    coordinator.client.ensure_session.return_value = cloud_session
+    classic_session = deepcopy(cloud_session)
+    coordinator._classic_client.ensure_same_account_session = AsyncMock(
+        return_value=classic_session
+    )
+    coordinator._optional_sources = AsyncMock()
+    coordinator._refresh_maps = AsyncMock()
+    coordinator._refresh_history = AsyncMock()
+    coordinator._refresh_schedules = AsyncMock()
+    requests = []
+
+    class Reader:
+        def __init__(self, profile):
+            self.profile = profile
+
+        def read(self, shadows, *, allow_partial):
+            requests.append((self.profile.host, tuple(self.profile.devices), shadows))
+            if self.profile.host == classic_host:
+                if not classic_available:
+                    raise ProtocolError("Failed Classic read")
+                return [
+                    ShadowReply(
+                        robot_id,
+                        "classic-state",
+                        True,
+                        {
+                            "state": {
+                                "reported": {
+                                    "cleanMissionStatus": {"phase": "stop", "cycle": "clean"},
+                                    "batPct": 68,
+                                }
+                            }
+                        },
+                    ),
+                    ShadowReply(
+                        robot_id, "rw-constatus", True, {"state": {"reported": {"connected": True}}}
+                    ),
+                    ShadowReply(robot_id, "discarded", False, {}),
+                ]
+            if (
+                shadows == ("ro-currentstate", "rw-constatus")
+                and "fixture-1" in self.profile.devices
+            ):
+                return [
+                    ShadowReply(
+                        "fixture-1",
+                        "ro-currentstate",
+                        True,
+                        {"state": {"reported": {"batPct": 91}}},
+                    )
+                ]
+            return []
+
+    with patch("custom_components.roomba_home.coordinator.MqttShadowReader", Reader):
+        result = await coordinator._read_account_state()
+        details = coordinator._read(cloud_session, ("rw-settings",))
+    assert (classic_host, (robot_id,), CLASSIC_SHADOWS) in requests
+    assert details == {}
+    assert all(robot_id not in devices for host, devices, _ in requests if host != classic_host)
+    assert result["fixture-1"].sku == "X185240"
+    assert result["fixture-1"].battery == 91
+    coordinator._classic_client.ensure_same_account_session.assert_awaited_once_with(cloud_session)
+    assert result[robot_id].capabilities.persistent_maps is False
+    assert result[robot_id].connected is (True if classic_available else None)
+    assert result[robot_id].activity == ("paused" if classic_available else None)
+    assert result[robot_id].battery == (68 if classic_available else None)
+    if classic_available:
+        assert result[robot_id].observed_at is not None
+    else:
+        assert result[robot_id].observed_at == previous_read
+    coordinator.async_set_updated_data(result)
+    with pytest.raises(HomeAssistantError) as error:
+        await coordinator.async_list_cleaning_routines(robot_id)
+    assert error.value.translation_key == "routine_unavailable"
+    if classic_available:
+        with patch("custom_components.roomba_home.coordinator.MqttCommandSender") as sender_type:
+            await RobotControlAdapter(coordinator, robot_id).send(Command.DOCK, None)
+        sender_type.assert_called_once_with(classic_session, robot_id)
+        sender_type.return_value.send.assert_called_once_with(Command.DOCK)
+
+
+async def test_classic_rate_limit_does_not_trigger_modern_reauthentication(
+    coordinator, cloud_session
+):
+    coordinator._clock = lambda: 100
+    inventory = cloud_session.raw["robots"].copy()
+    del inventory["fixture-0"]
+    coordinator._classic_client.ensure_same_account_session = AsyncMock(
+        side_effect=RateLimited(600)
+    )
+    assert await coordinator._classic_inventory(cloud_session, inventory) == ({}, {})
+    assert coordinator._classic_retry_at == 700
+    assert await coordinator._classic_inventory(cloud_session, inventory) == ({}, {})
+    coordinator._classic_client.ensure_same_account_session.assert_awaited_once()
 
 
 async def test_command_auth_error_requests_reauthentication_without_claiming_success(coordinator):

@@ -3281,6 +3281,29 @@ Campaign initiated by 2026-11-23 with authorisation from the holder, a actual te
 and an app Roomba Home 3.4.1 on Android. Temporary credentials and complete evidence remains
 outside the repository.
 
+## Classic Roomba 981
+
+The account inventory contained three Max 700 Combo robots and one Roomba 981
+(`R981040`). On the 981, the Android Classic app reported a full battery while
+charging. A physical test started vacuuming, paused it, and returned it to its
+dock. The app showed cleaning, paused, returning, and ready to vacuum, with the
+robot back on charge at the end. The observed iRobot MQTT exchange used an
+unnamed state shadow and a named connectivity shadow. Its start, pause, and
+dock commands carried no cleaning parameters.
+
+Proxyman captured a Classic sign-out and successful password sign-in on
+Android 7.18.0. Gigya returned the identity assertion. The app retrieved
+account information and exchanged the assertion with iRobot at `/v2/login`
+using its Classic app identity. An independent read-only check used each
+integration profile, verified matching account identities and four supported
+associations, and retrieved battery, docked activity, and connectivity from
+the 981 through both Classic shadows.
+
+Simulated integration tests cover mixed inventory from one account, separate
+sessions and MQTT routing, operation when the Classic connection fails, and
+the supported Home Assistant controls. Resume and stop have fixture coverage.
+The physical commands in this check used the Android app.
+
 ## Completed checks
 
 | Area | Observed result | Scope |
@@ -3291,7 +3314,7 @@ outside the repository.
 | HTTP Validation | 26 checks, 0 Failed | Access 24 and forced renewal |
 | Forced renewal | Rotated credentials and stable inventory | New complete access and does not wait for natural expiry |
 | MQTT independent | 2 accepted connections and subscriptions | Torens separated from the app |
-| Classic Shadow | 4 responses accepted | That's bad for a modern state. |
+| Classic Shadow | 4 responses accepted | Initial shadow availability check |
 | Modern Shadows | 24 accepted and 3 Rejected 404 | 9 for 3 robots |
 | Contrast with app | Accessible robot Connectivity and Display | The app also shows map and consumables |
 | Reusable tool MQTT | 36 responses, 2 connections | 9 for 4 and associations; classified absences |

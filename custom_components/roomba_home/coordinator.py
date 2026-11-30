@@ -21,6 +21,7 @@ from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
+from .compatibility import CLASSIC_MODEL
 from .const import (
     ACTIVE_POLL_SECONDS,
     ASSET_REFRESH_SECONDS,
@@ -111,7 +112,7 @@ from .core.mission_time import (
     with_live_area_elapsed,
 )
 from .core.models import AppProfile, LoginDetails
-from .core.mqtt import MqttProfile, MqttShadowReader, live_map_topic
+from .core.mqtt import CLASSIC_SHADOWS, MqttProfile, MqttShadowReader, live_map_topic
 from .core.point_maps import (
     PointTarget,
     read_floor_plan,
@@ -129,7 +130,7 @@ from .core.room_edits import edited_revision, prepare_room_edit, review_room_det
 from .core.routine_presets import smart_routine_presets
 from .core.schedules import next_schedule_start, once_weekday
 from .core.settings_protocol import DEVICE_CONFIGURATION_SETTINGS, RobotSetting
-from .core.state import RobotState, project_state
+from .core.state import RobotState, project_classic_state, project_state
 from .core.telemetry import (
     DETAIL_SHADOWS,
     FAST_SHADOWS,
@@ -187,6 +188,8 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             AppProfile.from_mapping(entry.data[CONF_PROFILE]),
             entry.data[CONF_COUNTRY],
         )
+        self._classic_client = self.client.classic_client()
+        self._classic_retry_at = 0
         self.selected = frozenset(selected_robots(entry))
         self.show_maps = entry.options.get(CONF_SHOW_MAPS) is True
         self._floor_plans = {}
@@ -322,9 +325,15 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
         documents = {}
         received = False
         failure = None
+        classic_targets = {}
         for index in range(len(session.raw["connection_tokens"])):
             try:
                 profile = MqttProfile.from_session(session, index)
+                if shadows == CLASSIC_SHADOWS:
+                    for key in profile.devices.keys() & self.selected:
+                        if session.raw["robots"][key].get("sku") == CLASSIC_MODEL:
+                            classic_targets.setdefault(key, index)
+                    continue
                 devices = {
                     k: v
                     for k, v in profile.devices.items()
@@ -357,9 +366,43 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             for reply in replies:
                 if reply.accepted:
                     documents.setdefault(reply.robot_id, {})[reply.shadow] = reply.document
+        for robot_id, index in classic_targets.items():
+            try:
+                classic = MqttProfile.from_session(session, index, classic_robot=robot_id)
+                replies = MqttShadowReader(classic).read(CLASSIC_SHADOWS, allow_partial=True)
+            except (OSError, ProtocolError) as error:
+                failure = error
+                continue
+            received = True
+            for reply in replies:
+                if reply.accepted:
+                    documents.setdefault(robot_id, {})[reply.shadow] = reply.document
         if failure is not None and not received:
             raise failure
         return documents
+
+    async def _classic_inventory(self, primary, inventory):
+        if self.selected.issubset(inventory) and not any(
+            record.get("sku") == CLASSIC_MODEL and key in self.selected
+            for key, record in inventory.items()
+        ):
+            return {}, {}
+        now = self._clock()
+        if now < self._classic_retry_at:
+            return {}, {}
+        try:
+            session = await self._classic_client.ensure_same_account_session(primary)
+            documents = await self._executor(self._read, session, CLASSIC_SHADOWS)
+        except (RoombaError, ClientError, OSError) as error:
+            retry_after = error.retry_after if isinstance(error, RateLimited) else DETAIL_SECONDS
+            self._classic_retry_at = now + retry_after
+            _LOGGER.debug("Classic refresh failed: %s", type(error).__name__)
+            return {}, {}
+        return {
+            key: record
+            for key, record in session.raw["robots"].items()
+            if record.get("sku") == CLASSIC_MODEL
+        }, documents
 
     async def _optional_sources(self, session, now):
         if now >= self._details_due:
@@ -1905,13 +1948,23 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             )
         else:
             documents = await self._executor(self._read, session)
+        inventory = session.raw["robots"]
+        classic_inventory, classic_documents = await self._classic_inventory(session, inventory)
         observed_at = datetime.now(UTC)
         await self._optional_sources(session, self._clock())
         part_references = project_part_references(
             self._part_catalog, self.client.country, model=SUPPORTED_SKU
         )
         result = {}
-        for robot_id, details in session.raw["robots"].items():
+        for robot_id, details in (inventory | classic_inventory).items():
+            if robot_id in self.selected and details.get("sku") == CLASSIC_MODEL:
+                live = classic_documents.get(robot_id, {})
+                previous = (self.data or {}).get(robot_id)
+                result[robot_id] = replace(
+                    project_classic_state(robot_id, details, live),
+                    observed_at=observed_at if live else previous.observed_at if previous else None,
+                )
+                continue
             if robot_id not in self.selected or details.get("sku") != SUPPORTED_SKU:
                 continue
             live = documents.get(robot_id, {})
@@ -2779,6 +2832,8 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             state = (self.data or {}).get(robot_id)
             if self._closed or robot_id not in self.selected or state is None:
                 raise action_error("not_configured", "Robot is not configured")
+            if state.sku == CLASSIC_MODEL:
+                raise action_error("routine_unavailable", "Saved routines are unavailable")
             if self._clock() < max(self._read_retry_until, self._routines_retry_until):
                 raise action_error("routine_rate_limited", "Waiting to retry routines")
             try:
@@ -3109,6 +3164,8 @@ class RobotControlAdapter:
         coordinator = self.coordinator
         async with coordinator._io_lock:
             session = await coordinator.client.ensure_session()
+            if coordinator.data[self.robot_id].sku == CLASSIC_MODEL:
+                session = await coordinator._classic_client.ensure_same_account_session(session)
             sender = MqttCommandSender(session, self.robot_id)
             if profile is None:
                 await coordinator._executor(sender.send, command)
@@ -3181,7 +3238,7 @@ def control_snapshot(state, timeline=None):
         skip_observation=timeline.skip_observation() if timeline is not None else None,
         mapping_supported=state.capabilities.persistent_maps is True,
         mapping=state.mapping is True,
-        pause_before_return=state.sku == SUPPORTED_SKU,
+        pause_before_return=state.sku in (SUPPORTED_SKU, CLASSIC_MODEL),
         ending_return=state.phase in {"hmUsrDock", "hmPostMsn"},
     )
 
