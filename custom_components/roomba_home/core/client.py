@@ -27,6 +27,7 @@ from .errors import (
     RoutineUpdateUnconfirmed,
     ScheduleNotEditable,
     ScheduleUpdateUnconfirmed,
+    UnsupportedCountry,
 )
 from .floor_settings import FloorSettingsEdit
 from .help_catalog import project_help_catalog
@@ -177,6 +178,8 @@ class RoombaClient:
             deployment = discovery["deployments"][discovery["current_deployment"]]
             base = trusted_url(deployment["httpBase"])
             trusted_url(deployment["httpBaseAuth"])
+            if "gigya" not in discovery:
+                raise UnsupportedCountry("iRobot does not offer sign-in for this country.")
             domain = discovery["gigya"]["datacenter_domain"]
             if not isinstance(domain, str) or "/" in domain:
                 raise ValueError

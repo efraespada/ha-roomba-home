@@ -2,28 +2,29 @@
 
 <img src="custom_components/roomba_home/brand/icon.png" alt="Roomba Home" width="96" height="96">
 
-Control modern Roomba robots managed by the **Roomba Home** app. Follow
-cleaning missions, pick rooms or saved zones from an interactive floor plan,
-and use robot and dock readings in Home Assistant automations. The integration
-uses Roomba's own cloud services for device data and control.
-The same account also supports basic vacuum controls for the Roomba 981
-from **iRobot Home (Classic)**. [Classic controls](docs/usage.md#classic-roomba-controls)
+One Home Assistant integration for the modern **Roomba Home** and
+**iRobot Home (Classic)** generations. One iRobot account connects both
+families through their own cloud protocols. Each robot gets a dashboard
+card, diagnostics, and controls for its supported capabilities.
+
+| App generation | Verified model | Home Assistant features |
+| --- | --- | --- |
+| Roomba Home | Max 700 Combo (`X185240`) | Vacuum and mop, smart maps, routines, schedules, history, dock controls, and maintenance |
+| iRobot Home (Classic) | Roomba 981 (`R981040`) | Vacuum controls, activity, battery, connectivity, and localized faults |
+
+See the [compatibility matrix](docs/capabilities.md) for the validated SKUs and evidence.
 
 ## Quick start
-
-The verified model is **Roomba Max 700 Combo (X185240)**, linked to a Roomba Home
-account. The household checks verified three robots and their docks, the
-first-clean checklist, and the archived dock timeline and emptying counts.
-[Capability matrix](docs/capabilities.md) · [Household verification](docs/validation.md#household-installation-of-0712)
 
 1. In **HACS → Custom repositories**, add `efraespada/ha-roomba-home` as an
    **Integration** and download the latest release. The installation guide
    also covers installing without HACS. [Installation and troubleshooting](docs/installation.md)
 2. Restart Home Assistant. Open **Settings → Devices & services → Add
    integration** and select **Roomba Home**.
-3. Enter your iRobot account credentials and a two-letter country code,
-   such as `ES`. Both supported families appear in the same robot selector.
-   Existing installations can add a Classic robot from the integration options.
+3. Enter your iRobot account credentials and choose a country. Home Assistant
+   suggests its configured country. Both supported families appear in the same
+   robot selector. Existing installations can add Classic robots from **Robots
+   and maps**. Use **Change country** to update the region on the same entry.
 4. Open a robot's device page to find its vacuum, next-cleaning controls,
    sensors, and linked dock. Enable maps in the integration options if you
    want the interactive dashboard.
@@ -255,7 +256,19 @@ target, 2.69 m² across the passes, and a separate mission total of 2.79 m².
 
 ## Roomba dashboard
 
-The compact robot card shows activity, battery, a floor preview, and
+The compact robot card shows activity and battery for both app generations.
+Classic robots also get start, pause, resume, stop, and return-to-dock
+controls and a localized fault banner with guidance for documented errors.
+[Classic dashboard setup](docs/usage.md#classic-roomba-controls)
+
+<p>
+  <img src="docs/screenshots/roomba-classic-controls.png" width="304" alt="Classic Roomba 981 card while paused, with resume, stop cleaning, and return to dock">
+  <img src="docs/screenshots/roomba-classic-error.png" width="304" alt="Classic Roomba 981 card with docking error 18 and guidance to check power and clear the path">
+</p>
+
+These 320px viewport previews use synthetic Classic robot state.
+
+For a modern robot, the card shows a floor preview and
 [clean-water, dirty-water, and dust-bag indicators](docs/usage.md#dock-supply-indicators)
 for compatible docks. Error and maintenance banners can appear together.
 The maintenance shortcut opens the affected part and its care instructions.
@@ -297,7 +310,7 @@ the map and last updated its revision. [Floor dates and automation example](docs
 
 1. Enable **Show saved floor plans and live room updates** in the integration
    options. This also creates the native floor plan image and live room sensors.
-2. Add `/roomba_home/roomba-home-map-card.js?v=0.106.0` as a **JavaScript module**
+2. Add `/roomba_home/roomba-home-map-card.js?v=0.107.0` as a **JavaScript module**
    in **Settings → Dashboards → Resources**. Update the version in the URL after each upgrade. Enable Advanced
    Mode in your user profile if Resources is hidden. [Home Assistant resource setup](https://contributors.home-assistant.io/frontend/custom-ui/resources/)
 3. Add a manual card with your robot's vacuum entity.
@@ -621,8 +634,14 @@ docked. [Robot and dock problems](docs/telemetry.md#problems-and-events) ·
 
 ## Documentation and development
 
+- [Documentation index and coverage](docs/index.md)
+- [Installation, account country, and upgrades](docs/installation.md)
+- [Supported models and capability matrix](docs/capabilities.md)
 - [Usage, entities, and actions](docs/usage.md)
-- [Roomba API reference](docs/api.md)
+- [Roomba API, domains, endpoints, and payloads](docs/api.md)
+- [Architecture and data models](docs/architecture.md)
+- [Telemetry, error codes, and events](docs/telemetry.md)
+- [Household verification and known limits](docs/validation.md)
 - [Development and testing](docs/development.md)
 - [Specification catalog](specs/CATALOG.md)
 - [Roadmap](docs/roadmap.md)

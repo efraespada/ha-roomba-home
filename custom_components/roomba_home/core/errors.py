@@ -17,6 +17,10 @@ class ProtocolError(RoombaError):
     """A provider response violates the expected contract."""
 
 
+class UnsupportedCountry(ProtocolError):
+    """Regional discovery has no sign-in configuration for the selected country."""
+
+
 class ScheduleNotEditable(RoombaError):
     """The requested weekly schedule is missing, ambiguous, or unsupported."""
 

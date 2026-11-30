@@ -3,7 +3,7 @@
 - Status: Draft
 - Date: 2026-11-24
 - Catalog capability ID: mission-detail-and-map-card
-- Last verified: 2026-11-29
+- Last verified: 2026-11-30
 - Owners: ha-roomba-home maintainer
 - Scope: Per-destination results, live progress, physical scenario verification, and map-based cleaning selection.
 - Related issues/PRs: Local development and authorized household validation.
@@ -222,6 +222,10 @@ trajectory contains observed positions and retains sequence gaps.
   from current Roomba dock codes, distinguish missing readings from a
   reported absence of alerts, and avoid interpreting unverified level
   codes or disabled counters as fill percentages.
+- MAP-36: Present a compact Classic card with battery, cloud status, and
+  state-aware start, pause, resume, stop, and return controls. Follow entity
+  permissions and shared command preflight. Show the numeric error and
+  localized model-specific diagnosis and guidance when available.
 - All device data MUST originate from Roomba. Home Assistant supplies permissions, presentation, and automation.
 - Fixtures use synthetic house data. Installed interface screenshots show only the relevant controls and values without private geometry or identifiers.
 
@@ -664,6 +668,7 @@ features, physical results, and open scenarios.
 | MAP-32 | [Home Assistant language property](https://contributors.home-assistant.io/frontend/reference/hass-object/) | [Catalog, fallback, and delayed response tests](../tests/frontend/localization.test.cjs) and [responsive dashboard verification](../docs/validation.md#localized-responsive-dashboard) |
 | MAP-33 | [Compact routine shortcut](../docs/usage.md#one-tap-cleaning) | [Selection, scope, and command tests](../tests/frontend/map-card.test.cjs) |
 | MAP-35 | [Dock supply projection](../docs/api.md#robot-overview-without-a-floor-plan) | [Code interpretation tests](../tests/test_problems.py), [authenticated overview tests](../tests/ha/test_roomba_map_api.py), and [compact card tests](../tests/frontend/map-card.test.cjs) |
+| MAP-36 | [Classic overview contract](../docs/api.md#classic-compact-card-data) | [Control policy](../tests/test_application.py), [authenticated overview](../tests/ha/test_roomba_map_api.py), and [localized controls and faults](../tests/frontend/map-card.test.cjs) |
 
 ## 18. Implementation sequence
 

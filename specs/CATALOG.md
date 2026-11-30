@@ -10,14 +10,14 @@ debt or convert unknown historic intent into a design decision.
 
 | Capability ID | Status | Scope | Primary SDD | Evidence |
 |---|---|---|---|---|
-| `native-api` | As-built baseline | Regional discovery, authentication, session renewal, and signed HTTP requests for Home Assistant and local validation | [Native authentication and signed HTTP requests](./001-native-api.md) | 13 paths · 2026-11-28 |
-| `mqtt-state` | As-built baseline | Bounded named-shadow reads, separately authorized position subscriptions, and correlated mission timelines | [Robot state and live observations over MQTT](./002-mqtt-state.md) | 14 paths · 2026-11-28 |
+| `native-api` | As-built baseline | Regional discovery, market validation, native Roomba Home and Classic authentication, session renewal, and signed HTTP requests | [Native authentication and signed HTTP requests](./001-native-api.md) | 13 paths · 2026-11-30 |
+| `mqtt-state` | As-built baseline | Scoped modern named shadows, Classic state and connectivity shadows, authorized live positions, and correlated mission timelines | [Robot state and live observations over MQTT](./002-mqtt-state.md) | 14 paths · 2026-11-30 |
 | `native-commands` | As-built baseline | Single native command dispatch and physical verification, including the current destination skip | [Native commands and physical validation](./004-command-validation.md) | 14 paths · 2026-11-25 |
-| `home-assistant` | As-built baseline | Account configuration, per-robot and dock registry lifecycle, typed observations, and confirmed control | [Home Assistant integration and confirmed control](./003-home-assistant.md) | 24 paths · 2026-11-28 |
+| `home-assistant` | As-built baseline | Account and country configuration, stable robot and dock registry lifecycle, typed observations, and confirmed control across both app generations | [Home Assistant integration and confirmed control](./003-home-assistant.md) | 24 paths · 2026-11-30 |
 | `telemetry-and-problems` | Proposed | Typed telemetry, consumables, problem events, provider connectivity timestamps, and mission results | [Telemetry&#44; progress&#44; and problem events](./005-telemetry-and-problems.md) | 22 paths · 2026-11-28 |
 | `cleaning-profiles` | Proposed | Capability-based modes, next-cleaning settings, ordered per-area profiles, and physical confirmation | [Cleaning modes and per&#45;area profiles](./006-cleaning-profiles.md) | 26 paths · 2026-11-28 |
 | `device-capabilities` | Proposed | Shared discovery, device coordination, dock actions, regions, recovery, live map position, and cleaning schedules | [Capability&#45;driven integration](./007-device-capabilities.md) | 40 paths · 2026-11-28 |
-| `mission-detail-and-map-card` | Proposed | Per-room history and cleaning scores, archived reports, live progress and route recovery, dashboard selection, and household checks | [Mission Detail and Interactive Floor Maps](./008-mission-detail-and-map-card.md) | 32 paths · 2026-11-26 |
+| `mission-detail-and-map-card` | Proposed | Classic compact actions and faults, modern per-room reports, archived maps, live progress, and dashboard controls | [Mission Detail and Interactive Floor Maps](./008-mission-detail-and-map-card.md) | 35 paths · 2026-11-30 |
 | `map-zone-editor` | Proposed | Floor settings, rooms, cleaning zones, restrictions and furniture, local floor backups, and settings and zone recovery | [Map and Zone Editor](./009-map-zone-editor.md) | 39 paths · 2026-11-25 |
 | `saved-cleaning-routines` | Implemented | Editing and launching supported one-robot routines and one-off cleanings with per-area profiles, order, remembered settings, estimates, and routine appearance | [Saved Cleaning Routines](./010-saved-cleaning-routines.md) | 34 paths · 2026-11-26 |
 
@@ -26,7 +26,7 @@ debt or convert unknown historic intent into a design decision.
 ### `native-api` — Native authentication and signed HTTP requests
 
 - Owner: ha-roomba-home maintainer
-- Last verified: 2026-11-28
+- Last verified: 2026-11-30
 - Specifications: [`specs/001-native-api.md`](./001-native-api.md)
 - Workflows: Not applicable for this capability.
 - Entrypoints: [`tools/validate_api.py`](../tools/validate_api.py) · [`tools/bootstrap_profile.py`](../tools/bootstrap_profile.py)
@@ -37,7 +37,7 @@ debt or convert unknown historic intent into a design decision.
 ### `mqtt-state` — Robot state and live observations over MQTT
 
 - Owner: ha-roomba-home maintainer
-- Last verified: 2026-11-28
+- Last verified: 2026-11-30
 - Specifications: [`specs/002-mqtt-state.md`](./002-mqtt-state.md)
 - Workflows: Not applicable for this capability.
 - Entrypoints: [`tools/validate_mqtt.py`](../tools/validate_mqtt.py)
@@ -59,7 +59,7 @@ debt or convert unknown historic intent into a design decision.
 ### `home-assistant` — Home Assistant integration and confirmed control
 
 - Owner: ha-roomba-home maintainer
-- Last verified: 2026-11-28
+- Last verified: 2026-11-30
 - Specifications: [`specs/003-home-assistant.md`](./003-home-assistant.md)
 - Workflows: [`.github/workflows/validate.yml`](../.github/workflows/validate.yml)
 - Entrypoints: [`custom_components/roomba_home/__init__.py`](../custom_components/roomba_home/__init__.py) · [`custom_components/roomba_home/config_flow.py`](../custom_components/roomba_home/config_flow.py)
@@ -103,12 +103,12 @@ debt or convert unknown historic intent into a design decision.
 ### `mission-detail-and-map-card` — Mission Detail and Interactive Floor Maps
 
 - Owner: ha-roomba-home maintainer
-- Last verified: 2026-11-26
+- Last verified: 2026-11-30
 - Specifications: [`specs/008-mission-detail-and-map-card.md`](./008-mission-detail-and-map-card.md)
 - Workflows: [`.github/workflows/validate.yml`](../.github/workflows/validate.yml)
 - Entrypoints: [`custom_components/roomba_home/__init__.py`](../custom_components/roomba_home/__init__.py)
-- Core code: [`custom_components/roomba_home/core/history.py`](../custom_components/roomba_home/core/history.py) · [`custom_components/roomba_home/core/clean_scores.py`](../custom_components/roomba_home/core/clean_scores.py) · [`custom_components/roomba_home/core/mission_map.py`](../custom_components/roomba_home/core/mission_map.py) · [`custom_components/roomba_home/core/live_maps.py`](../custom_components/roomba_home/core/live_maps.py) · [`custom_components/roomba_home/core/live_route.py`](../custom_components/roomba_home/core/live_route.py) · [`custom_components/roomba_home/core/point_maps.py`](../custom_components/roomba_home/core/point_maps.py) · [`custom_components/roomba_home/core/mqtt.py`](../custom_components/roomba_home/core/mqtt.py) · [`custom_components/roomba_home/map_api.py`](../custom_components/roomba_home/map_api.py) · [`custom_components/roomba_home/frontend/roomba-home-map-card.js`](../custom_components/roomba_home/frontend/roomba-home-map-card.js)
-- Tests: [`tests/test_history.py`](../tests/test_history.py) · [`tests/test_clean_scores.py`](../tests/test_clean_scores.py) · [`tests/test_mission_map.py`](../tests/test_mission_map.py) · [`tests/test_live_route.py`](../tests/test_live_route.py) · [`tests/test_mqtt.py`](../tests/test_mqtt.py) · [`tests/ha/test_live_map_entities.py`](../tests/ha/test_live_map_entities.py) · [`tests/ha/test_roomba_map_api.py`](../tests/ha/test_roomba_map_api.py) · [`tests/frontend/map-card.test.cjs`](../tests/frontend/map-card.test.cjs)
+- Core code: [`custom_components/roomba_home/core/history.py`](../custom_components/roomba_home/core/history.py) · [`custom_components/roomba_home/core/clean_scores.py`](../custom_components/roomba_home/core/clean_scores.py) · [`custom_components/roomba_home/core/mission_map.py`](../custom_components/roomba_home/core/mission_map.py) · [`custom_components/roomba_home/core/live_maps.py`](../custom_components/roomba_home/core/live_maps.py) · [`custom_components/roomba_home/core/live_route.py`](../custom_components/roomba_home/core/live_route.py) · [`custom_components/roomba_home/core/point_maps.py`](../custom_components/roomba_home/core/point_maps.py) · [`custom_components/roomba_home/core/mqtt.py`](../custom_components/roomba_home/core/mqtt.py) · [`custom_components/roomba_home/map_api.py`](../custom_components/roomba_home/map_api.py) · [`custom_components/roomba_home/frontend/roomba-home-map-card.js`](../custom_components/roomba_home/frontend/roomba-home-map-card.js) · [`custom_components/roomba_home/frontend/roomba-home-robot-card.js`](../custom_components/roomba_home/frontend/roomba-home-robot-card.js)
+- Tests: [`tests/test_history.py`](../tests/test_history.py) · [`tests/test_clean_scores.py`](../tests/test_clean_scores.py) · [`tests/test_mission_map.py`](../tests/test_mission_map.py) · [`tests/test_live_route.py`](../tests/test_live_route.py) · [`tests/test_mqtt.py`](../tests/test_mqtt.py) · [`tests/ha/test_live_map_entities.py`](../tests/ha/test_live_map_entities.py) · [`tests/ha/test_roomba_map_api.py`](../tests/ha/test_roomba_map_api.py) · [`tests/frontend/map-card.test.cjs`](../tests/frontend/map-card.test.cjs) · [`tests/test_application.py`](../tests/test_application.py) · [`tests/test_problems.py`](../tests/test_problems.py)
 - User documentation: [`README.md`](../README.md) · [`docs/usage.md`](../docs/usage.md) · [`docs/telemetry.md`](../docs/telemetry.md) · [`docs/validation.md`](../docs/validation.md) · [`docs/evidence/2026-11-24-live-progress.json`](../docs/evidence/2026-11-24-live-progress.json) · [`docs/evidence/2026-11-25-ordered-furniture-completion.json`](../docs/evidence/2026-11-25-ordered-furniture-completion.json) · [`docs/evidence/2026-11-25-directed-sequence.json`](../docs/evidence/2026-11-25-directed-sequence.json) · [`docs/evidence/2026-11-25-archived-cleaning-reports.json`](../docs/evidence/2026-11-25-archived-cleaning-reports.json) · [`docs/evidence/2026-11-25-live-route-activity.json`](../docs/evidence/2026-11-25-live-route-activity.json) · [`docs/evidence/2026-11-25-live-route-backfill.json`](../docs/evidence/2026-11-25-live-route-backfill.json) · [`docs/evidence/2026-11-25-wet-route-activity.json`](../docs/evidence/2026-11-25-wet-route-activity.json) · [`docs/evidence/2026-11-25-room-cleaning-scores.json`](../docs/evidence/2026-11-25-room-cleaning-scores.json) · [`docs/evidence/2026-11-26-live-countdown.json`](../docs/evidence/2026-11-26-live-countdown.json)
 
 ### `map-zone-editor` — Map and Zone Editor

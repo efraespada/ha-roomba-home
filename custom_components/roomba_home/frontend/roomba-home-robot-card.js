@@ -6,6 +6,14 @@ const ACTIVITIES = {
   returning: "Returning to dock", error: "Needs attention", mapping: "Mapping",
 };
 
+const CLASSIC_ACTIONS = {
+  start: ["Start cleaning", "start"],
+  resume: ["Resume mission", "start"],
+  pause: ["Pause mission", "pause"],
+  stop: ["Stop cleaning", "stop"],
+  return_to_base: ["Return to dock", "return_to_base"],
+};
+
 const DOCK_SUPPLIES = [
   { key: "clean_water", label: "Clean water", icon: "mdi:water" },
   { key: "dirty_water", label: "Dirty water", icon: "mdi:water-opacity" },
@@ -32,6 +40,16 @@ const ERROR_GUIDANCE = {
   bag_full: ["Dust bag is full", "Replace the dust bag in the dock."],
   path_blocked: ["Path blocked", "Check the robot’s path and clear any obstacles."],
   robot_stuck: ["Robot stuck", "Free the robot and clear the area around it."],
+  wheel_off_ground: ["Wheel off the ground", "Place the robot on a flat surface and check the wheels for debris."],
+  main_brush_stalled: ["Brushes blocked", "Remove hair and debris from the main brushes so they can turn freely."],
+  wheels_jammed: ["Wheels blocked", "Check both drive wheels and remove anything that prevents them from turning."],
+  cliff_sensor: ["Cliff sensor alert", "Move the robot away from steps and wipe the cliff sensors with a dry cloth."],
+  bumper_jammed: ["Bumper stuck", "Check for debris around the front bumper and make sure it moves freely."],
+  vacuum_failed: ["Vacuum problem", "Check the bin and filter. If the error persists, consult iRobot support."],
+  bin_missing: ["Bin missing", "Reinstall the dust bin and make sure it is seated securely."],
+  robot_tilted: ["Robot tilted", "Put the robot on a level surface and check that the bumper is seated correctly."],
+  mission_incomplete: ["Cleaning could not finish", "Check for closed doors, obstacles, and poor lighting along the robot’s route."],
+  docking_failed: ["Could not reach the dock", "Check the dock's power and clear the path in front of it."],
 };
 const PART_ICONS = {
   side_brush: "mdi:brush", main_brushes: "mdi:brush", filter: "mdi:air-filter", dust_bag: "mdi:sack",
@@ -119,8 +137,11 @@ template.innerHTML = `
       #dock-supplies::part(grid) { grid-template-columns:repeat(auto-fit,minmax(86px,1fr)); }
     }
     #quick-actions { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:6px; }
-    #quick-actions vyp-ha-button { min-width:0; --vyp-ha-button-height:46px; }
-    #quick-actions vyp-ha-button::part(button), #quick-actions vyp-ha-button::part(surface) { width:100%; }
+    #classic-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+    #classic-primary { grid-column:1/-1; }
+    :is(#quick-actions,#classic-actions) vyp-ha-button { min-width:0; --vyp-ha-button-height:46px; }
+    :is(#quick-actions,#classic-actions) vyp-ha-button::part(button),
+    :is(#quick-actions,#classic-actions) vyp-ha-button::part(surface) { width:100%; }
     #quick-start {
       display:flex; min-width:0; min-height:46px; align-items:center; justify-content:center; gap:5px; padding:5px 7px;
       border:0; border-radius:var(--ha-button-border-radius,10px);
@@ -145,7 +166,7 @@ template.innerHTML = `
     #maintenance-link:hover { text-decoration:underline; }
     #maintenance-link ha-icon { --mdc-icon-size:16px; color:var(--primary-color,#147863); }
     @container (max-width:222px) {
-      #quick-actions { grid-template-columns:minmax(0,1fr); }
+      #quick-actions, #classic-actions { grid-template-columns:minmax(0,1fr); }
     }
     [hidden] { display:none !important; }
   </style>
@@ -179,6 +200,12 @@ template.innerHTML = `
           <span class="supply-status"></span>
         </div>`).join("")}
     </vyp-ha-grid>
+    <div id="classic-actions" hidden>
+      <vyp-ha-button id="classic-primary"></vyp-ha-button>
+      <vyp-ha-button id="classic-stop"></vyp-ha-button>
+      <vyp-ha-button id="classic-dock"></vyp-ha-button>
+    </div>
+    <vyp-ha-feedback id="classic-feedback" hidden></vyp-ha-feedback>
     <div id="quick-actions" hidden>
       <button type="button" id="quick-start">
         <ha-icon icon="mdi:play" aria-hidden="true"></ha-icon>
@@ -192,7 +219,7 @@ template.innerHTML = `
       <p id="routine-status" class="secondary" role="status" hidden></p>
     </div>
     <vyp-ha-feedback id="quick-feedback" hidden></vyp-ha-feedback>
-    <div class="footer">
+    <div class="footer" id="maintenance-footer" hidden>
       <a id="maintenance-link"><ha-icon icon="mdi:wrench" aria-hidden="true"></ha-icon><span id="maintenance-label"></span></a>
       <span class="secondary" id="maintenance-count" hidden></span>
     </div>
@@ -222,23 +249,28 @@ class RoombaHomeRobotCard extends HTMLElement {
       this.showRoutines(!this.routines?.open));
     this.$("routine-picker").addEventListener("ha-select-request", ({ detail }) => this.selectRoutine(detail.value));
     this.$("routine-native").addEventListener("change", ({ target }) => this.selectRoutine(target.value));
+    this.$("classic-primary").addEventListener("ha-press-request", () => this.runClassicAction(this.classicPrimary));
+    this.$("classic-stop").addEventListener("ha-press-request", () => this.runClassicAction("stop"));
+    this.$("classic-dock").addEventListener("ha-press-request", () => this.runClassicAction("return_to_base"));
   }
 
   setConfig(config) {
     if (!/^vacuum\.[a-z0-9_]+$/.test(config.entity ?? "")) throw new Error("Choose a Roomba vacuum entity.");
     const details = this.$("details");
-    const url = detailsUrl(config.details_path);
+    this.detailsPath = config.details_path == null ? null : detailsUrl(config.details_path);
     const changed = this.entity !== config.entity;
     this.entity = config.entity;
     this.quickStart = config.quick_start === true;
-    details.href = url;
-    details.hidden = false;
-    this.$("maintenance-link").href = this.maintenanceUrl("all");
+    if (this.detailsPath) {
+      details.href = this.detailsPath;
+      this.$("maintenance-link").href = this.maintenanceUrl("all");
+    }
     this.resetRoutineSelection();
     if (changed) {
       this.overview = null;
       this.request = null;
       this.failed = false;
+      this.classicRequest = this.classicError = null;
       void this.refresh();
     }
     this.render();
@@ -251,6 +283,7 @@ class RoombaHomeRobotCard extends HTMLElement {
       this.overview = null;
       this.request = null;
       this.failed = false;
+      this.classicRequest = this.classicError = null;
       this.resetRoutineSelection();
     }
     this.locale.update(hass, () => {
@@ -425,6 +458,53 @@ class RoombaHomeRobotCard extends HTMLElement {
         if (failed) void this.loadRoutines(true);
         void this.refresh();
       }
+    }
+  }
+
+  async runClassicAction(action) {
+    if (!Object.hasOwn(CLASSIC_ACTIONS, action) || this.classicRequest ||
+        !this.overview?.classic_actions?.includes(action)) return;
+    const request = {};
+    this.classicRequest = request;
+    this.classicError = null;
+    this.render();
+    try {
+      await this._hass.callService("vacuum", CLASSIC_ACTIONS[action][1], {}, { entity_id: this.entity });
+    } catch {
+      if (this.classicRequest === request) this.classicError = "Roomba did not confirm the action.";
+    } finally {
+      if (this.classicRequest === request) {
+        this.classicRequest = null;
+        if (this.overview) this.overview.classic_actions = [];
+        this.request = null;
+        this.render();
+        void this.refresh();
+      }
+    }
+  }
+
+  renderClassicControls(actions) {
+    const classic = Array.isArray(actions);
+    const panel = this.$("classic-actions");
+    const feedback = this.$("classic-feedback");
+    panel.hidden = !classic;
+    feedback.hidden = !classic || !(this.classicRequest || this.classicError);
+    if (!classic) return;
+    this.classicPrimary = actions.includes("pause") ? "pause" : actions.includes("resume") ? "resume" : "start";
+    for (const [id, action, variant] of [
+      ["classic-primary", this.classicPrimary, "filled"],
+      ["classic-stop", "stop", "outlined"],
+      ["classic-dock", "return_to_base", "outlined"],
+    ]) {
+      const button = this.$(id);
+      button.state = { label: this.t(CLASSIC_ACTIONS[action][0]), variant };
+      button.disabled = Boolean(this.classicRequest) || !actions.includes(action);
+    }
+    if (!feedback.hidden) {
+      feedback.state = {
+        kind: "notice", tone: this.classicError ? "warning" : "info",
+        message: this.t(this.classicError ?? "Waiting for Roomba to confirm…"),
+      };
     }
   }
 
@@ -618,10 +698,14 @@ class RoombaHomeRobotCard extends HTMLElement {
       this.$("charge").textContent = percent;
     }
     this.$("maintenance-label").textContent = this.t("Maintenance");
-    this.renderAlerts(overview?.active_errors, overview?.maintenance_reminders);
-    this.renderFloorPreview(name, overview?.map_preview);
+    const showDetails = Boolean(this.detailsPath) && !Array.isArray(overview?.classic_actions);
+    this.$("details").hidden = !showDetails;
+    this.$("maintenance-footer").hidden = !showDetails;
+    this.renderAlerts(overview?.active_errors, showDetails ? overview?.maintenance_reminders : []);
+    if (showDetails) this.renderFloorPreview(name, overview?.map_preview);
     this.renderDockSupplies(overview?.dock_supplies);
     this.renderQuickControls();
+    this.renderClassicControls(overview?.classic_actions);
   }
 
   getCardSize() { return 6; }
@@ -634,6 +718,6 @@ export function registerRobotCard() {
   (window.customCards ??= []).push({
     type: "roomba-home-robot-card",
     name: "Roomba Home robot",
-    description: "Show one robot's map, alerts, dock supplies, and saved routine shortcut.",
+    description: "Show one robot's status, alerts, and controls for its supported features.",
   });
 }

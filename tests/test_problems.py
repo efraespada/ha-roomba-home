@@ -5,6 +5,7 @@ import pytest
 from custom_components.roomba_home.core.capabilities import DockCapabilities
 from custom_components.roomba_home.core.problems import (
     ProblemTracker,
+    active_device_errors,
     dock_has_problem,
     dock_supply_status,
     has_problem,
@@ -12,6 +13,19 @@ from custom_components.roomba_home.core.problems import (
     reason,
 )
 from custom_components.roomba_home.core.state import RobotState
+
+
+def test_classic_fault_codes_are_projected_in_the_classic_namespace(robot):
+    classic = replace(robot, sku="R981040", error=16, telemetry={})
+    assert active_device_errors(classic) == [
+        {"source": "mission", "code": 16, "reason": "robot_tilted"}
+    ]
+    assert reason("mission", 16) == "navigation_failed"
+    assert active_device_errors(replace(classic, error=654)) == [
+        {"source": "mission", "code": 654, "reason": "provider_code"}
+    ]
+    [change] = ProblemTracker().observe({"mission": 18})
+    assert change.attributes(sku=classic.sku)["reason"] == "docking_failed"
 
 
 @pytest.fixture

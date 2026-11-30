@@ -4,16 +4,16 @@
     "step": {
       "user": {
         "title": "Connect to Roomba Home",
-        "description": "Sign in with the account used by the Roomba Home app.",
+        "description": "Sign in with your iRobot account to connect devices from both apps.",
         "data": {
           "username": "Email",
           "password": "Password",
-          "country": "Country code"
+          "country": "Country"
         }
       },
       "robots": {
         "title": "Select robots",
-        "description": "Only validated modern robots are listed.",
+        "description": "Choose the supported Roomba Home and iRobot Home (Classic) robots to manage.",
         "data": {
           "robots": "Robots"
         }
@@ -29,14 +29,15 @@
     "error": {
       "invalid_auth": "The account could not be authenticated.",
       "cannot_connect": "Could not connect to Roomba Home.",
-      "invalid_country": "Enter a two-letter country code.",
+      "invalid_country": "Choose a valid country.",
       "invalid_selection": "Select at least one listed robot.",
       "rate_limited": "Too many requests. Wait before trying again.",
-      "unsupported_response": "The service returned an unsupported response."
+      "unsupported_response": "The service returned an unsupported response.",
+      "unsupported_country": "iRobot does not offer sign-in for this country."
     },
     "abort": {
       "already_configured": "This account is already configured.",
-      "no_supported_robots": "No validated modern robots were found.",
+      "no_supported_robots": "No supported robots were found.",
       "reauth_different_account": "Use the account that was originally configured.",
       "reauth_successful": "Authentication updated."
     }
@@ -1315,6 +1316,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Roomba Home options",
+        "menu_options": {
+          "robots": "Robots and maps",
+          "country": "Change country"
+        }
+      },
+      "robots": {
         "title": "Select robots",
         "description": "Choose the robots to manage in Home Assistant.",
         "data": {
@@ -1324,19 +1332,35 @@
         "data_description": {
           "show_maps": "Displays floor plans and current room names in your Home Assistant."
         }
+      },
+      "country": {
+        "title": "Change country",
+        "description": "Select the country to use for iRobot sign-in, help, and replacement parts.",
+        "data": {
+          "country": "Country"
+        }
       }
     },
     "error": {
-      "invalid_selection": "Select at least one listed robot."
+      "invalid_selection": "Select at least one listed robot.",
+      "invalid_auth": "The account could not be authenticated.",
+      "cannot_connect": "Could not connect to Roomba Home.",
+      "invalid_country": "Choose a valid country.",
+      "rate_limited": "Too many requests. Wait before trying again.",
+      "unsupported_response": "The service returned an unsupported response.",
+      "unsupported_country": "iRobot does not offer sign-in for this country.",
+      "country_missing_robots": "Some selected robots are missing from the account inventory for this country. Your current settings were kept.",
+      "reauth_different_account": "Use the account that was originally configured."
     },
     "abort": {
       "invalid_auth": "The account could not be authenticated.",
       "cannot_connect": "Could not connect to Roomba Home.",
-      "invalid_country": "Enter a two-letter country code.",
+      "invalid_country": "Choose a valid country.",
       "rate_limited": "Too many requests. Wait before trying again.",
       "unsupported_response": "The service returned an unsupported response.",
-      "no_supported_robots": "No validated modern robots were found.",
-      "reauth_different_account": "Use the account that was originally configured."
+      "no_supported_robots": "No supported robots were found.",
+      "reauth_different_account": "Use the account that was originally configured.",
+      "unsupported_country": "iRobot does not offer sign-in for this country."
     }
   }
 }

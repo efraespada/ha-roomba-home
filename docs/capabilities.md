@@ -9,7 +9,7 @@ recorded on 2026-11-23.
 | Model / SKU | Associations | Available evidence | Supported scope |
 |---|---:|---|---|
 | X185240 | 3 | Native access, capabilities, eight accepted shadows, and seven consumables per robot | Validated family, with movement tests on two authorized robots |
-| R981040, Roomba 981 | 1 | Shared account inventory, Classic app and protocol fixtures | Standard vacuum controls, activity, battery, and cloud connectivity. [Validation](validation.md#classic-roomba-981) |
+| R981040, Roomba 981 | 1 | Shared account inventory, Classic app capture, and physical Home Assistant controls | Standard vacuum controls, activity, battery, cloud connectivity, and a compact card with localized faults. [Validation](validation.md#classic-roomba-981) |
 
 Cleaning capabilities come from `robots.*.cap` fields `oMode`, `suctionLvl`,
 `ppWetLvl`, `scrub`, `multiPass`, and `carpetBoost`. Firmware is reported by

@@ -59,7 +59,7 @@ class RoombaProblemEvent(RoombaEntity, EventEntity):
             if self._dock:
                 values = {source: values[source] for source in DOCK_PROBLEM_SOURCES}
             for change in self.tracker.observe(values):
-                self._trigger_event(change.event_type, change.attributes())
+                self._trigger_event(change.event_type, change.attributes(sku=self.robot.sku))
                 self.async_write_ha_state()
 
     @callback

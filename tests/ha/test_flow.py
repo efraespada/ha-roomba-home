@@ -9,10 +9,31 @@ from custom_components.roomba_home.core.errors import (
     AuthenticationError,
     ProtocolError,
     RateLimited,
+    UnsupportedCountry,
 )
 
 INPUT = {"username": "fixture-login", "password": "fixture-password", "country": "ES"}
 VALIDATE = "custom_components.roomba_home.config_flow.validate_account"
+
+
+async def open_option(hass, entry, option):
+    menu = await hass.config_entries.options.async_init(entry.entry_id)
+    assert menu["menu_options"] == ["robots", "country"]
+    return await hass.config_entries.options.async_configure(
+        menu["flow_id"], {"next_step_id": option}
+    )
+
+
+async def test_setup_country_suggests_home_assistant_country_and_rejects_unknown_codes(hass):
+    hass.config.country = "FR"
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    selector = next(
+        value for key, value in result["data_schema"].schema.items() if key == "country"
+    )
+    assert selector.serialize()["selector"].keys() == {"country"}
+    assert result["data_schema"]({"username": "fixture", "password": "fixture"})["country"] == "FR"
+    with pytest.raises(InvalidData):
+        await hass.config_entries.flow.async_configure(result["flow_id"], INPUT | {"country": "ZZ"})
 
 
 async def test_account_flow_selects_multiple_robots_and_creates_private_identity(hass):
@@ -40,6 +61,7 @@ async def test_account_flow_selects_multiple_robots_and_creates_private_identity
         (ApiError(403), "cannot_connect"),
         (ProtocolError("fixture"), "unsupported_response"),
         (RateLimited(), "rate_limited"),
+        (UnsupportedCountry(), "unsupported_country"),
         (OSError(), "cannot_connect"),
         (ValueError(), "invalid_country"),
     ],
@@ -199,7 +221,7 @@ async def test_options_preserves_selection_if_account_validation_fails(
     hass, entry, result, error, reason
 ):
     with patch(VALIDATE, AsyncMock(return_value=result, side_effect=error)):
-        form = await hass.config_entries.options.async_init(entry.entry_id)
+        form = await open_option(hass, entry, "robots")
     assert form["reason"] == reason
     assert entry.options == {}
     assert len(entry.data["robots"]) == 3
@@ -223,7 +245,7 @@ async def test_options_reselects_robot_with_registry_and_saved_preferences(
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         account = entry.runtime_data
-        form = await hass.config_entries.options.async_init(entry.entry_id)
+        form = await open_option(hass, entry, "robots")
         unchanged = await hass.config_entries.options.async_configure(
             form["flow_id"], {"robots": list(reversed(robot_states)), "show_maps": False}
         )
@@ -237,7 +259,7 @@ async def test_options_reselects_robot_with_registry_and_saved_preferences(
         await entry.runtime_data.async_set_profile("fixture-0", suction_level=2)
         initial_profile = entry.options["cleaning_profiles"]["fixture-0"]
 
-        form = await hass.config_entries.options.async_init(entry.entry_id)
+        form = await open_option(hass, entry, "robots")
         invalid = await hass.config_entries.options.async_configure(
             form["flow_id"], {"robots": [], "show_maps": False}
         )
@@ -253,7 +275,7 @@ async def test_options_reselects_robot_with_registry_and_saved_preferences(
         await entry.runtime_data.async_set_profile("fixture-1", suction_level=3)
         assert entry.options["cleaning_profiles"]["fixture-0"] == initial_profile
 
-        form = await hass.config_entries.options.async_init(entry.entry_id)
+        form = await open_option(hass, entry, "robots")
         await hass.config_entries.options.async_configure(
             form["flow_id"], {"robots": ["fixture-0", "fixture-1"], "show_maps": False}
         )
@@ -267,3 +289,92 @@ async def test_options_reselects_robot_with_registry_and_saved_preferences(
         assert restored.name == "Custom vacuum name"
         assert hass.states.get(restored.entity_id).state == "docked"
         assert entry.data["robots"] == list(robot_states)
+
+
+@pytest.mark.parametrize("attempt", ["unsupported", "different_account", "missing_robots", "same"])
+async def test_country_options_keeps_existing_selection_when_change_cannot_apply(
+    hass, entry, attempt
+):
+    current = tuple(entry.data["robots"])
+    hass.config_entries.async_update_entry(
+        entry, options={"robots": list(current), "show_maps": True}
+    )
+    validator = AsyncMock(
+        side_effect=UnsupportedCountry() if attempt == "unsupported" else None,
+        return_value=(
+            "different" if attempt == "different_account" else entry.unique_id,
+            {current[0]: "Robot"},
+        ),
+    )
+    with patch(VALIDATE, validator):
+        form = await open_option(hass, entry, "country")
+        assert form["data_schema"]({}) == {"country": "ES"}
+        next_country = "ES" if attempt == "same" else "AQ"
+        result = await hass.config_entries.options.async_configure(
+            form["flow_id"], {"country": next_country}
+        )
+    if attempt == "same":
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        validator.assert_not_awaited()
+    else:
+        key = {
+            "unsupported": "unsupported_country",
+            "different_account": "reauth_different_account",
+            "missing_robots": "country_missing_robots",
+        }[attempt]
+        assert result["errors"] == {"base": key}
+        assert result["data_schema"]({}) == {"country": "AQ"}
+    assert entry.options == {"robots": list(current), "show_maps": True}
+
+
+async def test_country_options_reload_keeps_registry_ids_and_uses_new_country(
+    hass, entry, robot_states
+):
+    from homeassistant.helpers import entity_registry
+
+    from custom_components.roomba_home.coordinator import RoombaCoordinator
+
+    changes = AsyncMock(
+        return_value=(entry.unique_id, {key: item.name for key, item in robot_states.items()})
+    )
+    hass.config_entries.async_update_entry(entry, options={"show_maps": True})
+    with (
+        patch(VALIDATE, changes),
+        patch.object(RoombaCoordinator, "_async_update_data", AsyncMock(return_value=robot_states)),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        entities = entity_registry.async_get(hass)
+        current = entities.async_get("vacuum.robot_0")
+        entities.async_update_entity(current.entity_id, name="Custom robot")
+        await entry.runtime_data.async_set_profile("fixture-0", suction_level=2)
+        old_options = dict(entry.options)
+        form = await open_option(hass, entry, "country")
+        result = await hass.config_entries.options.async_configure(
+            form["flow_id"], {"country": "FR"}
+        )
+        await hass.async_block_till_done()
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert entry.runtime_data.client.country == "FR"
+        assert entry.runtime_data.selected == set(robot_states)
+        assert entry.options == old_options | {"country": "FR"}
+        assert entry.data["country"] == "ES"
+        updated = entities.async_get(current.entity_id)
+        assert (updated.id, updated.device_id, updated.name) == (
+            current.id,
+            current.device_id,
+            "Custom robot",
+        )
+        assert hass.states.get(updated.entity_id).state == "docked"
+        reauth = await entry.start_reauth_flow(hass)
+        await hass.config_entries.flow.async_configure(
+            reauth["flow_id"], {"password": "fixture-replacement"}
+        )
+        await hass.async_block_till_done()
+        form = await open_option(hass, entry, "country")
+        await hass.config_entries.options.async_configure(form["flow_id"], {"country": "ES"})
+        await hass.async_block_till_done()
+        assert entry.runtime_data.client.country == "ES"
+        assert entry.options == old_options
+        assert entities.async_get(current.entity_id).id == current.id
+    assert [call.args[1]["country"] for call in changes.await_args_list] == ["FR", "FR", "ES"]
