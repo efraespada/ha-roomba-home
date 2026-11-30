@@ -197,12 +197,19 @@ trajectory contains observed positions and retains sequence gaps.
   expired. Publish the three timestamps on the opt-in floor image and
   keep map revision and edit identity independent of these timestamps.
 - MAP-31: Provide a compact card per robot with current activity, battery,
-  and a floor preview that opens its workspace. Show the active error and
-  maintenance banners independently, with a localized error description
-  and a link to the affected part's care instructions. Divide the
-  workspace into Map, Routines, History, and Settings.
+  mission controls, direct workspace links, and a floor preview visible by
+  default with an explicit opt-out. Show the primary error and maintenance
+  banners independently, retain every additional error and maintenance task
+  under an explicit count without duplicates, and link each to relevant help.
+  Keep dock indicators visible below the map and maintenance in the footer.
+  Divide the workspace into Map, Routines,
+  inline History, and Settings. Encode robot and view in the URL and respect
+  browser back/forward. Preserve focus and source-card position on return
+  when session storage is available.
   Keep existing card configurations valid, preserve selected destinations
-  while switching views, and verify navigation and forms in a 320px viewport.
+  while switching views, and verify navigation and forms at 320px and 360px.
+  Use 44px touch targets, visible keyboard focus, readable theme contrast,
+  consistent 12px mobile/16px desktop workspace padding, and wrapped labels.
 - MAP-32: Ship English, Spanish, French, German, and Italian for Home
   Assistant entities, setup, actions, and dashboard controls. Resolve the
   dashboard locale from the signed-in user's Home Assistant profile.
@@ -210,10 +217,16 @@ trajectory contains observed positions and retains sequence gaps.
   user-supplied names, and the placeholders in translated messages.
 - MAP-33: Offer an opt-in one-tap shortcut for the last saved routine the
   user selected for each robot. Store the choice per Home Assistant user
-  and vacuum in the browser, and show its name on the button. Use the
+  and vacuum in the browser. Show the selected name and a plan with named
+  destinations where available, modes, order, and saved estimate. Keep
+  the selector separate from the start action and replace both with current
+  mission controls during a mission. Put saved routines directly in the
+  Routines view, with explicit Start, Edit, and Create actions. Use the
   existing saved-routine action with current permissions and readiness.
-  Open the picker when there is no valid choice, and suppress duplicate
-  requests while a start is pending.
+  Require a choice when none is valid, suppress duplicate pending requests,
+  and expose retry after a failed read. Retain and label stale observations
+  while disabling commands until refreshed. Explain permission, connection,
+  and state restrictions without relying on disabled-button tooltips.
 - MAP-34: Guide Wi-Fi changes via the app and display current cloud
   connectivity for the selected robot. The dashboard accepts no Wi-Fi
   credentials and issues no network-changing command.

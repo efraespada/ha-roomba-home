@@ -49,7 +49,7 @@ test("service and entity locale files preserve keys and named placeholders", () 
 });
 
 test("all localized dashboard messages and their placeholders ship for each language", () => {
-  const source = ["roomba-home-map-card.js", "roomba-home-robot-card.js"]
+  const source = ["roomba-home-map-card.js", "roomba-home-robot-card.js", "roomba-home-presentation.js"]
     .map((file) => readFileSync(join(frontend, file), "utf8")).join("\n");
   const used = new Set(Array.from(source.matchAll(/\bt\(("(?:[^"\\]|\\.)+")[,)]/g), ([, key]) => JSON.parse(key)));
   const catalogKeys = Object.keys(json("frontend/locales/es.json"));

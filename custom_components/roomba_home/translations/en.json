@@ -1365,8 +1365,8 @@
         }
       },
       "country": {
-        "title": "Change country",
-        "description": "Select the country to use for iRobot sign-in, help, and replacement parts.",
+        "title": "Validate and change country",
+        "description": "Current country: **{current_country}** · **{robot_count} robots**. This changes the iRobot sign-in region and the help and replacement-part catalog for the whole account. It does not change the language or physical location. The new country is saved only after validating the account and every selected robot.",
         "data": {
           "country": "Country"
         }
@@ -1380,8 +1380,15 @@
       "rate_limited": "Too many requests. Wait before trying again.",
       "unsupported_response": "The service returned an unsupported response.",
       "unsupported_country": "iRobot does not offer sign-in for this country.",
-      "country_missing_robots": "Some selected robots are missing from the account inventory for this country. Your current settings were kept.",
-      "reauth_different_account": "Use the account that was originally configured."
+      "country_missing_robots": "These selected robots are missing in this country: {missing_robots}. No change was applied. The active country is still {current_country}.",
+      "reauth_different_account": "Use the account that was originally configured.",
+      "country_invalid_auth": "The account could not be authenticated. No change was applied. The active country is still {current_country}.",
+      "country_cannot_connect": "Could not connect to Roomba Home. No change was applied. The active country is still {current_country}.",
+      "country_invalid_country": "Choose a valid country. No change was applied. The active country is still {current_country}.",
+      "country_rate_limited": "Too many requests. Wait before trying again. No change was applied. The active country is still {current_country}.",
+      "country_unsupported_response": "The service returned an unsupported response. No change was applied. The active country is still {current_country}.",
+      "country_unsupported_country": "iRobot does not offer sign-in for this country. No change was applied. The active country is still {current_country}.",
+      "country_different_account": "The country must belong to the same iRobot account. No change was applied. The active country is still {current_country}."
     },
     "abort": {
       "invalid_auth": "The account could not be authenticated.",

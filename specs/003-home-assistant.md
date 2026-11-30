@@ -58,7 +58,7 @@ have distinct sources and lifetimes.
 - HA-06: Diagnostic exports MUST omit credentials, account identifiers, robot names, and floor data.
 - HA-07: Selection changes MUST preserve registry identity and saved preferences.
 - HA-08: One iRobot account MUST present supported modern and Classic robots in the same selector. Each family MUST use its observed client profile. The Roomba 981 MUST expose the standard vacuum controls, battery, and connectivity.
-- HA-09: Setup MUST suggest the Home Assistant country. A country change in options MUST preserve the stable account, all selected devices, entity IDs, and preferences. Reject the change if validation fails or a selected device is missing.
+- HA-09: Setup MUST suggest the Home Assistant country. A country change in options MUST preserve the stable account, all selected devices, entity IDs, and preferences. Reject the change if validation fails or a selected device is missing. Before submission, explain the active country, the selected-robot count, and the account-wide service-region scope. Every validation error MUST say the previous country remains active; name missing robots where available and retain the attempted country for correction.
 
 Companion specifications cover capability-specific controls and map
 workflows. Initial provisioning, factory reset, and enrollment changes

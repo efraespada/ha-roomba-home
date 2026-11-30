@@ -1365,8 +1365,8 @@
         }
       },
       "country": {
-        "title": "Land ändern",
-        "description": "Wähle das Land für die iRobot-Anmeldung, Hilfe und Ersatzteile.",
+        "title": "Land prüfen und ändern",
+        "description": "Aktives Land: **{current_country}** · **{robot_count} Roboter**. Ändert die iRobot-Anmelderegion sowie Hilfe- und Ersatzteilkataloge des gesamten Kontos. Sprache und physischer Standort bleiben gleich. Das Land wird erst nach Prüfung des Kontos und aller ausgewählten Roboter gespeichert.",
         "data": {
           "country": "Land"
         }
@@ -1380,8 +1380,15 @@
       "rate_limited": "Zu viele Anfragen. Warten Sie, bevor Sie es erneut versuchen.",
       "unsupported_response": "Der Dienst hat eine nicht unterstützte Antwort zurückgegeben.",
       "unsupported_country": "iRobot bietet für dieses Land keine Anmeldung an.",
-      "country_missing_robots": "Einige ausgewählte Roboter fehlen in der Geräteliste des Kontos für dieses Land. Deine Einstellungen wurden beibehalten.",
-      "reauth_different_account": "Verwenden Sie das ursprünglich konfigurierte Konto."
+      "country_missing_robots": "Diese ausgewählten Roboter fehlen in diesem Land: {missing_robots}. Keine Änderung angewendet. Das aktive Land bleibt {current_country}.",
+      "reauth_different_account": "Verwenden Sie das ursprünglich konfigurierte Konto.",
+      "country_invalid_auth": "Das Konto konnte nicht authentifiziert werden. Keine Änderung angewendet. Das aktive Land bleibt {current_country}.",
+      "country_cannot_connect": "Es konnte keine Verbindung zu Roomba Home hergestellt werden. Keine Änderung angewendet. Das aktive Land bleibt {current_country}.",
+      "country_invalid_country": "Wähle ein gültiges Land aus. Keine Änderung angewendet. Das aktive Land bleibt {current_country}.",
+      "country_rate_limited": "Zu viele Anfragen. Warten Sie, bevor Sie es erneut versuchen. Keine Änderung angewendet. Das aktive Land bleibt {current_country}.",
+      "country_unsupported_response": "Der Dienst hat eine nicht unterstützte Antwort zurückgegeben. Keine Änderung angewendet. Das aktive Land bleibt {current_country}.",
+      "country_unsupported_country": "iRobot bietet für dieses Land keine Anmeldung an. Keine Änderung angewendet. Das aktive Land bleibt {current_country}.",
+      "country_different_account": "Das Land muss zum selben iRobot-Konto gehören. Keine Änderung angewendet. Das aktive Land bleibt {current_country}."
     },
     "abort": {
       "invalid_auth": "Das Konto konnte nicht authentifiziert werden.",
