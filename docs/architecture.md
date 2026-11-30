@@ -36,7 +36,7 @@ and lifecycle decisions at their respective entry points.
 | `core/models.py` | Private session values, native app profile, and destination validation |
 | `core/client.py` | Discovery, single-flight authentication, signing, and typed HTTP operations |
 | `core/transport.py` | HTTP timeouts, response limits, TLS transport, and redirect policy |
-| `core/mqtt.py` | Scoped named shadows and bounded live position and timeline observations |
+| `core/mqtt.py` | Scoped modern named shadows, Classic state and connectivity shadows, and bounded live observations |
 | `core/mqtt_live.py` and `live_stream.py` | Separately authenticated position subscriptions and watch lifecycle |
 | `core/commands.py` | Serialize and issue a supported native command |
 | `core/cleaning.py` and `core/cleaning_protocol.py` | Semantic profiles, capabilities, and translation to native settings |
@@ -86,6 +86,29 @@ config entry. Diagnostics disclose model, counts, and problem
 classifications without private account or map data.
 [Integration lifecycle](../specs/003-home-assistant.md) ·
 [Security](../SECURITY.md)
+
+The account country is saved with the original entry or overridden in its
+options. The country options flow verifies the account identity and selected
+inventory before reloading. It reuses the initial entry, profile, and robot
+selection. Both profile clients use the effective country for discovery.
+Home Assistant language and country feed the public catalogs independently
+of the user's card language and the robot's reported capabilities.
+
+## Data models and integration surfaces
+
+| Model | Source and role |
+| --- | --- |
+| `LoginDetails`, `AppProfile`, `ClassicAppProfile` | Private account input and stable client identities for each app family |
+| `CloudSession` | Regional discovery, temporary credentials, robot inventory, and MQTT grants |
+| `MqttProfile`, `ShadowReply` | Scoped broker connection and correlated response with its accepted/rejected status |
+| `RobotState`, `DeviceCapabilities`, `DockSnapshot` | Independent connectivity, battery, mission state, supported settings, and dock observations |
+| `CleaningProfile`, `ControlState`, `ControlPlan` | Semantic preferences, current preconditions, and the confirmed or unconfirmed command lifecycle |
+| `PersistentMap`, `AreaTarget`, `PointTarget`, `PositionBatch`, `MissionTimeline` | Revision-scoped modern map geometry, selection, and authorized live observations |
+| `MissionReport` and local backup stores | Archived per-mission reports, optional local route records, and recoverable floor configurations |
+| `ProblemChange` | Model-specific reason, prior code, and current code for restorable Home Assistant events |
+| `roomba_home/robot_overview` response | Shared state, typed faults, Classic actions, and optional modern map and routine affordances |
+
+[HTTP and MQTT data](api.md) · [Entity field inventory](telemetry.md#field-inventory) · [Dashboard actions](usage.md)
 
 ## Cleaning profiles and device capabilities
 

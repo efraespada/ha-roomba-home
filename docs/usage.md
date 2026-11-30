@@ -8,9 +8,22 @@ Use your own IDs from the entity registry and the region listing action.
 ## Classic Roomba controls
 
 A supported Classic Roomba 981 appears as a standard `vacuum` entity under the
-same iRobot account. Start resumes a paused mission. You can also pause, stop,
-and return the robot to its dock. Battery and cloud connectivity are available
-as separate entities. Use the built-in Tile card for a compact dashboard control.
+same iRobot account. The compact dashboard card automatically switches to
+Classic controls based on the entity. Add one card for each Classic robot.
+
+```yaml
+type: custom:roomba-home-robot-card
+entity: vacuum.classic_roomba
+```
+
+The main button starts cleaning, pauses, or resumes according to the latest
+state. The secondary buttons stop cleaning and send the robot to its dock.
+Actions require control permission and confirmed availability. The card shows
+battery, connection, and the reported error code with its localized description
+and guidance where known. Battery and connectivity also remain available to
+automations as separate entities. [Classic errors](telemetry.md#classic-roomba-981-errors)
+
+Home Assistant's built-in Tile card can also expose the standard actions.
 
 ```yaml
 type: tile
@@ -52,9 +65,10 @@ The workspace has four views:
 Use the [resource setup in the README](../README.md#roomba-dashboard) for
 both cards. Create a Home Assistant dashboard with the URL path
 `roomba-home`. In that dashboard's raw configuration editor, paste the
-example below and substitute two of your vacuum entities. Copy a
-card and its matching detail view for each additional robot. If you use
-another dashboard path, adjust each `details_path` to match.
+example below and substitute your vacuum entities. Copy the compact card
+for each additional robot and add a matching detail view for each modern
+map-enabled robot. If you use another dashboard path, adjust each
+`details_path` to match.
 
 ```yaml
 title: Roomba Home
@@ -69,6 +83,8 @@ views:
       - type: custom:roomba-home-robot-card
         entity: vacuum.downstairs
         details_path: /roomba-home/downstairs
+      - type: custom:roomba-home-robot-card
+        entity: vacuum.classic_roomba
   - title: Upstairs
     path: upstairs
     type: panel

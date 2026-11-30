@@ -4638,6 +4638,86 @@ test("compact card renders both fault and maintenance notices and clears each in
   assert.equal(card.$("alerts").hidden, true);
 });
 
+test("Classic quick controls fit the current state and translate the native actions", () => {
+  const elements = new Map();
+  const messages = require("../../custom_components/roomba_home/frontend/locales/es.json");
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    t: (message, ...args) => translate(messages, message, ...args),
+    $(id) {
+      if (!elements.has(id)) elements.set(id, mockElement("div"));
+      return elements.get(id);
+    },
+  });
+  card.renderClassicControls(undefined);
+  assert.equal(card.$("classic-actions").hidden, true);
+  card.renderClassicControls([]);
+  assert.equal(card.$("classic-actions").hidden, false);
+  assert.equal(card.$("classic-primary").disabled, true);
+  assert.equal(card.$("classic-primary").state.label, "Iniciar limpieza");
+  card.renderClassicControls(["pause", "stop", "return_to_base"]);
+  assert.equal(card.$("classic-primary").state.label, "Pausar misión");
+  assert.equal(card.$("classic-dock").state.label, "Volver a la base");
+  assert.equal(card.$("classic-stop").disabled, false);
+  card.classicRequest = {};
+  card.renderClassicControls(["resume", "stop", "return_to_base"]);
+  assert.equal(card.$("classic-primary").state.label, "Reanudar misión");
+  assert.equal(card.$("classic-primary").disabled, true);
+  assert.equal(card.$("classic-feedback").state.tone, "info");
+});
+
+test("Classic card calls only a currently offered service on its bound vacuum", async () => {
+  const calls = [];
+  let finish;
+  let refreshes = 0;
+  const card = Object.assign(Object.create(compactSandbox.robotCard), {
+    entity: "vacuum.classic",
+    overview: { classic_actions: ["resume", "stop"] },
+    _hass: { callService: (...args) => {
+      calls.push(args);
+      return new Promise(resolve => { finish = resolve; });
+    } },
+    render() {},
+    refresh() { refreshes++; },
+  });
+  await card.runClassicAction("return_to_base");
+  await card.runClassicAction("not_a_service");
+  const first = card.runClassicAction("resume");
+  await card.runClassicAction("stop");
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].slice(0, 2), ["vacuum", "start"]);
+  assert.deepEqual({ ...calls[0][3] }, { entity_id: "vacuum.classic" });
+  finish();
+  await first;
+  assert.equal(refreshes, 1);
+  assert.equal(card.overview.classic_actions.length, 0);
+
+  card.overview.classic_actions = ["stop"];
+  card._hass.callService = async () => { throw new Error("private provider error"); };
+  await card.runClassicAction("stop");
+  assert.equal(card.classicError, "Roomba did not confirm the action.");
+  assert.equal(refreshes, 2);
+});
+
+test("Classic faults have a diagnosis and a localized action in each card language", () => {
+  for (const language of ["es", "fr", "de", "it"]) {
+    const messages = require(`../../custom_components/roomba_home/frontend/locales/${language}.json`);
+    const elements = new Map();
+    const card = Object.assign(Object.create(compactSandbox.robotCard), {
+      t: (message, ...args) => translate(messages, message, ...args),
+      $(id) {
+        if (!elements.has(id)) elements.set(id, mockElement("div"));
+        return elements.get(id);
+      },
+    });
+    card.renderAlerts([{ source: "mission", code: 18, reason: "docking_failed" }]);
+    const notice = card.$("error-alert").state;
+    assert.match(notice.title, /18/);
+    assert.ok(notice.title.includes(messages["Could not reach the dock"]));
+    assert.equal(notice.message, messages["Check the dock's power and clear the path in front of it."]);
+    assert.notEqual(notice.message, "Check the dock's power and clear the path in front of it.");
+  }
+});
+
 test("compact card presents dock supply alerts without inventing a level", () => {
   const ids = new Map();
   const card = Object.assign(Object.create(compactSandbox.robotCard), {

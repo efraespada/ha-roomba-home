@@ -19,6 +19,7 @@ from .button import DOCK_BUTTONS
 from .compatibility import CLASSIC_MODEL
 from .const import DOMAIN
 from .coordinator import control_snapshot, dock_snapshot, mission_review
+from .core.application import classic_quick_actions
 from .core.capabilities import supports_point_clean
 from .core.cleaning import CleaningMode
 from .core.cleaning_protocol import reported_cleaning_mode
@@ -654,7 +655,14 @@ async def websocket_robot_overview(hass, connection, message):
     can_control = permissions.check_entity(entity_id, POLICY_CONTROL)
     now = datetime.now(UTC)
     result = _robot_overview(hass, vacuum, state, permissions, can_control, now)
-    result["can_select_routine"] = can_control and state.sku != CLASSIC_MODEL
+    classic = state.sku == CLASSIC_MODEL
+    result["can_select_routine"] = can_control and not classic
+    if classic:
+        result["classic_actions"] = (
+            classic_quick_actions(control_snapshot(state))
+            if can_control and vacuum.account.last_update_success
+            else ()
+        )
     if message["include_preview"]:
         result["map_preview"] = await _map_preview(vacuum, state, now, message.get("known_preview"))
     connection.send_result(message["id"], result)

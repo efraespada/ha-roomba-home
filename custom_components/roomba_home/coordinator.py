@@ -12,7 +12,7 @@ from itertools import batched
 from time import monotonic
 
 from aiohttp import ClientError
-from homeassistant.const import CONF_COUNTRY, CONF_PASSWORD, CONF_USERNAME
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import device_registry
@@ -35,6 +35,7 @@ from .const import (
     PARTS_SECONDS,
     POLL_SECONDS,
     SUPPORTED_SKU,
+    account_country,
     selected_robots,
 )
 from .core.application import (
@@ -186,7 +187,7 @@ class RoombaCoordinator(DataUpdateCoordinator[dict[str, RobotState]]):
             AiohttpTransport(async_get_clientsession(hass)),
             LoginDetails(entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD]),
             AppProfile.from_mapping(entry.data[CONF_PROFILE]),
-            entry.data[CONF_COUNTRY],
+            account_country(entry),
         )
         self._classic_client = self.client.classic_client()
         self._classic_retry_at = 0

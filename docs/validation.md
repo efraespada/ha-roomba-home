@@ -77,7 +77,7 @@ unconfirmed floor cannot close the earlier visit.
 A two-pass vacuum run reached 10% battery after almost two hours of
 cleaning. R2-D2 reported `hmMidMsn` and then `charge` with the `clean`
 cycle still open. The mission number and start time matched throughout.
-Roomba Home showed **Limpieza en pausa. Cargando...** and Home Assistant
+Roomba Home showed **Cleaning paused. Charging…** and Home Assistant
 0.104.4 showed **Charging during mission**. Both later reported 15%
 battery with the same mission still charging. The robot reported no error.
 
@@ -106,7 +106,7 @@ was unavailable for that trial at the verification check.
 
 In a separate low-battery run, 0.104.10 again showed the robot return to
 the dock under the same open cleaning mission. When Roomba Home showed
-**Limpieza en pausa. Cargando...**, Home Assistant turned on **Docked
+**Cleaning paused. Charging…**, Home Assistant turned on **Docked
 during cleaning** and kept the room's accumulated cleaning time. The
 remaining estimate was hidden on successive reads during the recharge.
 
@@ -3302,7 +3302,41 @@ the 981 through both Classic shadows.
 Simulated integration tests cover mixed inventory from one account, separate
 sessions and MQTT routing, operation when the Classic connection fails, and
 the supported Home Assistant controls. Resume and stop have fixture coverage.
-The physical commands in this check used the Android app.
+The Android app supplied the initial physical checks. In Home Assistant
+0.106.0, one entry retained the three Max 700 Combo robots and their docks
+after Core restarted. Adding the Roomba 981 registered a seventh device.
+Home Assistant reported cleaning, paused, cleaning again, idle, returning,
+and docked when the corresponding vacuum services ran on the 981.
+
+The compact Classic card was exercised in Chromium between 320 and 390 pixels,
+including the light and dark themes and all five supported languages. Synthetic
+fault evidence verifies the localized Error 18 guidance without disrupting
+the physical robot. [Dashboard screenshots](../README.md#roomba-dashboard)
+
+The `0.107.0.dev0` test build loaded the same dashboard with all three modern
+cards and one Classic card. The Classic card started, paused, resumed, stopped,
+and returned the 981 to its dock. The final live card showed the 981 docked
+with a full battery. The modern robots received no cleaning commands.
+
+## Regional discovery check
+
+Public iRobot discovery returned the same Gigya configuration, default
+deployment, and default MQTT broker for ES, FR, DE, GB, US, CA, AU, and JP.
+`ZZ` returned a deployment with HTTP 200 and no sign-in configuration.
+Parts and help responses differed by market. The UK and US help catalogs
+returned different article locales with English held fixed. The Japan
+catalog yielded no verified purchase link for the Max 700 Combo.
+
+Home Assistant tests confirm that a country change preserves the entry,
+device and entity IDs, selected robots, map setting, custom names, and
+cleaning preferences. The flow keeps the installed country when iRobot
+omits sign-in settings, returns another account, or omits a selected robot.
+
+In the household instance, the account country changed from Spain to France
+and back to Spain using the new options screen. The same entry retained seven
+devices throughout. A digest of the four vacuum entity IDs and their linked
+device IDs matched before the change, with France active, and after restoration.
+The dashboard controls remained in the user's Spanish interface language.
 
 ## Completed checks
 

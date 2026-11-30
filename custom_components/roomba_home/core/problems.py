@@ -6,6 +6,7 @@ They are not evidence that every physical failure was induced and tested.
 
 from dataclasses import dataclass
 
+from ..compatibility import CLASSIC_MODEL
 from .dock import DOCK_COMPONENT_CAPABILITIES, DOCK_FIELDS, component_fault
 from .telemetry import DOCK_PARTS, PARTS, PHASE_PROBLEMS, PHASES, integer, maintenance_due
 
@@ -33,7 +34,7 @@ SOURCES = (
 DOCK_PROBLEM_SOURCES = frozenset({"dock", *DOCK_FIELDS, *(f"part_{part}" for part in DOCK_PARTS)})
 
 
-def reason(source, code):
+def reason(source, code, *, sku=None):
     if source == "connection":
         return "disconnected"
     if source.startswith("part_"):
@@ -43,6 +44,8 @@ def reason(source, code):
     if source == READINESS_CONDITIONS:
         return "reported_conditions"
     if source == "mission":
+        if sku == CLASSIC_MODEL:
+            return CLASSIC_ERROR_NAMES.get(code, "provider_code")
         if code in DOCUMENTED_DOCK_MESSAGE_CODES:
             return ERROR_NAMES[code]
         return MISSION_ERROR_NAMES.get(code, "provider_code")
@@ -123,7 +126,7 @@ def active_device_errors(state):
     """Project current robot and dock faults using their existing code namespaces."""
     codes = observations(state)
     return [
-        {"source": source, "code": code, "reason": reason(source, code)}
+        {"source": source, "code": code, "reason": reason(source, code, sku=state.sku)}
         for source in ("mission", "dock", *DOCK_FIELDS)
         if (code := codes[source])
     ]
@@ -222,12 +225,12 @@ class ProblemChange:
     code: int | tuple[int, ...]
     previous_code: int | tuple[int, ...] | None
 
-    def attributes(self):
+    def attributes(self, *, sku=None):
         result = {
             "source": self.source,
             "code": self.code,
             "previous_code": self.previous_code,
-            "reason": reason(self.source, self.code or self.previous_code),
+            "reason": reason(self.source, self.code or self.previous_code, sku=sku),
         }
         if isinstance(self.code, tuple):
             previous = self.previous_code
@@ -267,6 +270,21 @@ class ProblemTracker:
             )
             changes.append(ProblemChange(event_type, source, code, previous))
         return changes
+
+
+# Model-specific iRobot support articles for the Classic 900 series.
+CLASSIC_ERROR_NAMES = {
+    1: "wheel_off_ground",
+    2: "main_brush_stalled",
+    5: "wheels_jammed",
+    6: "cliff_sensor",
+    9: "bumper_jammed",
+    11: "vacuum_failed",
+    14: "bin_missing",
+    16: "robot_tilted",
+    17: "mission_incomplete",
+    18: "docking_failed",
+}
 
 
 # iRobot support chart 10502, entries applicable to the modern Max 700 series.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.107.0
+
+- Suggest the Home Assistant country during setup and allow safe country changes from the existing entry.
+- Report unsupported iRobot countries before sending account credentials.
+- Add state-aware Classic vacuum actions and localized, model-specific error guidance to the compact card.
+
 ## 0.106.0
 
 - Discover the Roomba 981 (R981040) alongside Max 700 Combo robots in one iRobot account.

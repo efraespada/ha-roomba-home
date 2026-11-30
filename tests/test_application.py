@@ -15,6 +15,7 @@ from custom_components.roomba_home.core.application import (
     ReturnConfirmation,
     SkipAreaEvent,
     SkipObservation,
+    classic_quick_actions,
     execute_control,
     mission_commands,
     prepare_control,
@@ -39,6 +40,22 @@ MISSION_IDENTITY = (10, datetime.fromtimestamp(100, UTC))
 PREPARING = replace(
     RUNNING, mode=CleaningMode.MOP, preparing_mop=True, mission_identity=MISSION_IDENTITY
 )
+
+
+@pytest.mark.parametrize(
+    "state,expected",
+    [
+        (BASE, ("start",)),
+        (replace(BASE, activity="idle"), ("start", "return_to_base")),
+        (RUNNING, ("pause", "stop", "return_to_base")),
+        (PAUSED, ("resume", "stop", "return_to_base")),
+        (replace(RUNNING, activity="returning"), ("stop",)),
+        (replace(BASE, ready=False), ()),
+        (replace(RUNNING, connected=False), ()),
+    ],
+)
+def test_classic_actions_follow_robot_state_and_command_preflight(state, expected):
+    assert classic_quick_actions(state) == expected
 
 
 class Port:

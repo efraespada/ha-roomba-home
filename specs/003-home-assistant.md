@@ -3,7 +3,7 @@
 - Status: As-built baseline
 - Date: 2026-11-23
 - Catalog capability ID: home-assistant
-- Last verified: 2026-11-28
+- Last verified: 2026-11-30
 - Owners: ha-roomba-home maintainer
 - Scope: Account setup, robot selection, lifecycle, state projection, and confirmed control
 - Related issues/PRs: Household deployment and the Home Assistant validation workflow
@@ -58,6 +58,7 @@ have distinct sources and lifetimes.
 - HA-06: Diagnostic exports MUST omit credentials, account identifiers, robot names, and floor data.
 - HA-07: Selection changes MUST preserve registry identity and saved preferences.
 - HA-08: One iRobot account MUST present supported modern and Classic robots in the same selector. Each family MUST use its observed client profile. The Roomba 981 MUST expose the standard vacuum controls, battery, and connectivity.
+- HA-09: Setup MUST suggest the Home Assistant country. A country change in options MUST preserve the stable account, all selected devices, entity IDs, and preferences. Reject the change if validation fails or a selected device is missing.
 
 Companion specifications cover capability-specific controls and map
 workflows. Initial provisioning, factory reset, and enrollment changes
@@ -109,7 +110,7 @@ uses the chosen settings.
 | Input | Default | Persistence |
 | --- | --- | --- |
 | Account and password | Required | Private config entry |
-| Country | ES | Normalized two-letter country code |
+| Country | Configured Home Assistant country, with ES as the fallback | ISO country on the entry, with an optional override in **Change country** |
 | Selected robots | Supported inventory | At least one robot |
 | Saved maps and live room updates | Off | Entry option |
 
@@ -219,6 +220,7 @@ and tests.
 8. Export redacted diagnostics and validate the translated strings.
 9. Deselect and reselect a robot without losing customizations or preferences.
 10. Select both families after one sign-in. Verify Classic vacuum controls and ensure an unavailable Classic broker leaves modern state and controls operational.
+11. Change country without losing any selected robots or registry IDs. Reject an unsupported country or incomplete inventory and retain the previous configuration.
 
 ## 17. Requirements traceability
 
@@ -229,6 +231,7 @@ and tests.
 | HA-04 and HA-05 | Command application and coordinator lifecycle | [Coordinator](../tests/ha/test_coordinator.py), [Installed validation](../docs/validation.md) |
 | HA-06 | `diagnostics.py` and translated strings | [Entity diagnostics](../tests/ha/test_entities.py), [Privacy checks](../tests/test_architecture_and_privacy.py) |
 | HA-08 | Shared account flow, Classic MQTT, state, and commands | [Config flow](../tests/ha/test_flow.py), [MQTT](../tests/test_mqtt.py), [Mixed coordinator](../tests/ha/test_coordinator.py), [Vacuum controls](../tests/ha/test_cleaning_controls.py) |
+| HA-09 | Options flow, country selector, and stable registry lifecycle | [Country flow and registry tests](../tests/ha/test_flow.py) and [installation](../docs/installation.md#change-the-account-country) |
 
 ## 18. Implementation sequence
 

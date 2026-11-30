@@ -29,6 +29,12 @@ REVIEWED_BINARY_ASSETS = {
     "docs/screenshots/roomba-mobile-settings.png": (
         "f715c1e3f3e2f5733f43e41cae4f72538902582b7219bb38cf17cadbb67993e4"
     ),
+    "docs/screenshots/roomba-classic-controls.png": (
+        "0773e9b6131312b7dcb0d040ae3898e540e7792c8e8ef25c6ccba5bea342e495"
+    ),
+    "docs/screenshots/roomba-classic-error.png": (
+        "6ef7626e3bce536a12f5a4c710917c20b5c1ba32f77da2cc747b0ca06f3f3463"
+    ),
     "docs/screenshots/roomba-map-live.png": (
         "a7e82c1574a9947e275224bdee59466b39e3210267124f79f5c893f49f45ec97"
     ),

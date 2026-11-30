@@ -130,7 +130,7 @@ class RoombaMissionError(RoombaEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         code = self.native_value
-        return {"meaning": reason("mission", code)} if code else None
+        return {"meaning": reason("mission", code, sku=self.robot.sku)} if code else None
 
 
 class RoombaLastCommand(RoombaEntity, SensorEntity):

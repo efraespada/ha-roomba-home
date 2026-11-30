@@ -17,7 +17,9 @@ through HACS as a custom repository or as a manual download.
 Use the HACS listing or its update entity to download the next release. Restart
 Home Assistant and update the existing map card resource URL to the release
 version shown in the README. Reload the dashboard in the browser after
-saving the URL. [HACS custom repositories](https://www.hacs.xyz/docs/faq/custom_repositories/) ·
+saving the URL. If an older card still appears, reload the page without cached
+resources so the browser refreshes its imported modules.
+[HACS custom repositories](https://www.hacs.xyz/docs/faq/custom_repositories/) ·
 [GitHub releases](https://github.com/efraespada/ha-roomba-home/releases)
 
 ## Manual installation
@@ -27,8 +29,9 @@ saving the URL. [HACS custom repositories](https://www.hacs.xyz/docs/faq/custom_
 2. Restart Home Assistant.
 3. Open **Settings → Devices & services → Add integration** and search for
    **Roomba Home**.
-4. Enter the account email, password, and two-letter country code, such as
-   `ES`. Select the robots to manage.
+4. Enter the account email and password, then select your country. The form
+   suggests the country configured for Home Assistant and uses Spain when
+   Home Assistant has no valid country setting. Select the robots to manage.
 
 The setup flow stores the credentials and app profile in private Home
 Assistant configuration. Protect configuration backups. Diagnostic downloads
@@ -41,6 +44,20 @@ Classic client profiles. Both authenticate to iRobot through Gigya and open
 temporary cloud sessions. The integration reuses active sessions and renews
 them on demand when fewer than five minutes remain. Both supported families
 appear under the same entry. [Authentication](api.md#authentication)
+
+## Change the account country
+
+1. Open **Settings → Devices & services → Roomba Home → Configure**.
+2. Choose **Change country**, select the country, and submit.
+3. Home Assistant verifies the same iRobot account and every selected robot
+   before saving the new country and reloading the entry. Device IDs, entity
+   IDs, names, selected robots, and saved cleaning preferences carry forward.
+
+The country selects the provider discovery request and the market for help and
+replacement parts. The provider tells the integration which cloud deployment
+to use. If sign-in is unavailable for the country, or the inventory lacks a
+selected robot, Home Assistant shows the reason and keeps the current entry.
+[Regional discovery and catalogs](api.md#regional-discovery-and-content)
 
 ## Dashboard language
 
@@ -59,7 +76,7 @@ confirmation reads. [Telemetry](telemetry.md) · [Capabilities](capabilities.md)
 If the password changes, Home Assistant can ask for reauthentication.
 Reauthentication preserves the selected robots, app profile, and registry IDs.
 
-Open the integration's options to change which robots Home Assistant manages.
+Open **Configure → Robots and maps** to change which robots Home Assistant manages.
 Select the Classic robot there if you upgraded an existing entry.
 Keep at least one selected. Deselecting a robot stops its reads and controls.
 Reselecting it restores its existing entities and saved cleaning preferences.
