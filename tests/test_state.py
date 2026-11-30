@@ -4,7 +4,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from custom_components.roomba_home.core.capabilities import DeviceCapabilities, DockCapabilities
-from custom_components.roomba_home.core.state import RobotState, project_state
+from custom_components.roomba_home.core.state import (
+    RobotState,
+    project_classic_state,
+    project_state,
+)
 
 
 @pytest.mark.parametrize(
@@ -282,3 +286,39 @@ def test_malformed_mission_has_no_invented_activity_or_mode(mission):
         "fixture", {}, {"ro-currentstate": {"state": {"reported": {"cleanMissionStatus": mission}}}}
     )
     assert state.activity is None and state.mode is None and state.error is None
+
+
+@pytest.mark.parametrize(
+    ("phase", "cycle", "activity", "mode"),
+    (
+        ("charge", "none", "docked", None),
+        ("run", "clean", "cleaning", 2),
+        ("stop", "clean", "paused", 2),
+        ("hmUsrDock", "dock", "returning", None),
+    ),
+)
+def test_classic_state_is_vacuum_only_and_preserves_reported_activity(phase, cycle, activity, mode):
+    state = project_classic_state(
+        "fixture-robot",
+        {"sku": "R981040", "name": "Classic robot", "cap": {"p2maps": 1}},
+        {
+            "classic-state": {
+                "state": {
+                    "reported": {
+                        "batPct": 100,
+                        "cleanMissionStatus": {"phase": phase, "cycle": cycle, "error": 0},
+                    },
+                },
+            },
+            "rw-constatus": {"state": {"reported": {"connected": True}}},
+        },
+    )
+    assert (state.battery, state.connected, state.activity, state.mode) == (
+        100,
+        True,
+        activity,
+        mode,
+    )
+    assert state.capabilities.cleaning.modes == {"vacuum"}
+    assert state.capabilities.docking is True
+    assert state.capabilities.persistent_maps is False

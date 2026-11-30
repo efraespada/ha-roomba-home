@@ -94,6 +94,36 @@ def test_mapping_command_requires_advertised_persistent_maps():
     assert json.loads(broker.calls[0][1])["command"] == "train"
 
 
+def test_classic_commands_use_the_observed_envelope_and_reject_advanced_operations():
+    auth = session()
+    auth.raw["robots"]["fixture-robot"]["sku"] = "R981040"
+    broker = Broker()
+    sender = MqttCommandSender(auth, "fixture-robot", client_factory=lambda *a, **k: broker)
+    for command in (Command.VACUUM, Command.RESUME, Command.PAUSE, Command.CANCEL, Command.DOCK):
+        receipt = sender.send(command, CleaningProfile() if command is Command.VACUUM else None)
+        topic, data, options = broker.calls[-1]
+        body = json.loads(data)
+        assert body == {"command": command, "time": body["time"], "initiator": "rmtApp"}
+        assert topic == "fixture-irbt/things/fixture-robot/cmd"
+        assert options == {"qos": 1, "retain": False}
+        assert receipt.physical_result == "unconfirmed"
+    for command, profile, target in (
+        ("start", None, None),
+        (Command.REBOOT, None, None),
+        (Command.VACUUM, CleaningProfile(CleaningMode.MOP), None),
+        (Command.VACUUM, None, object()),
+    ):
+        with pytest.raises(ValueError, match="basic"):
+            sender.send(command, profile, target)
+    with pytest.raises(ValueError, match="setting"):
+        sender.write_robot_setting(RobotSetting.VOICE_LANGUAGE, "es-es")
+    with pytest.raises(ValueError, match="voice package"):
+        sender.install_voice_pack(
+            "LANG261125120000", VoicePack("es-ES", "picea_lang_pack/es_ES_v10.zip")
+        )
+    assert len(broker.calls) == 5
+
+
 @pytest.mark.parametrize("command", [c for c in Command if c is not Command.POINT_CLEAN])
 def test_observed_command_payload_is_strict_and_only_start_requests_vacuum(command):
     value = json.loads(command_body(command, 123456))

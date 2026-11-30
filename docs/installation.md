@@ -1,9 +1,9 @@
 # Installation and setup
 
-The integration is tested with Home Assistant Core 2026.11.2 and modern
-Roomba robots with SKU X185240. Use the account you sign in to Roomba Home
-with. The integration skips other models. Releases are available through HACS
-as a custom repository or as a manual download.
+The integration is tested with Home Assistant Core 2026.11.2. It supports the
+Roomba Max 700 Combo (X185240) and basic controls for the Classic Roomba 981
+(R981040). Use your iRobot account for both families. Releases are available
+through HACS as a custom repository or as a manual download.
 
 ## HACS installation and upgrades
 
@@ -36,6 +36,12 @@ omit credentials, names, maps, and account identifiers. Emulator, capture,
 and token files belong to the research workflow. The icon loads from the
 local `brand/` directory. [Branding](branding.md)
 
+Home Assistant uses the same account credentials for the Roomba Home and
+Classic client profiles. Both authenticate to iRobot through Gigya and open
+temporary cloud sessions. The integration reuses active sessions and renews
+them on demand when fewer than five minutes remain. Both supported families
+appear under the same entry. [Authentication](api.md#authentication)
+
 ## Dashboard language
 
 Entities, setup, and action labels include English, Spanish, French, German,
@@ -54,6 +60,7 @@ If the password changes, Home Assistant can ask for reauthentication.
 Reauthentication preserves the selected robots, app profile, and registry IDs.
 
 Open the integration's options to change which robots Home Assistant manages.
+Select the Classic robot there if you upgraded an existing entry.
 Keep at least one selected. Deselecting a robot stops its reads and controls.
 Reselecting it restores its existing entities and saved cleaning preferences.
 **Show saved floor plans and live room updates** is off by default.

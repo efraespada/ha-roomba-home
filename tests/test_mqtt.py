@@ -118,6 +118,27 @@ def run_reader(broker, timeout=0.01):
     return MqttShadowReader(profile, timeout=timeout, client_factory=lambda *a, **k: broker)
 
 
+def test_classic_reads_unnamed_state_and_named_connectivity_on_its_own_deployment():
+    session = cloud_session()
+    session.raw["robots"]["fixture-robot"]["svcDeplId"] = "classic"
+    session.discovery["deployments"]["classic"] = {
+        "mqttAts": "classic-ats.iot.us-west-2.amazonaws.com",
+    }
+    profile = MqttProfile.from_session(session, 0, classic_robot="fixture-robot")
+    assert profile.host == "classic-ats.iot.us-west-2.amazonaws.com"
+    assert profile.devices == {"fixture-robot": "$aws"}
+    broker = Broker()
+    reader = MqttShadowReader(profile, client_factory=lambda *a, **k: broker)
+    replies = reader.read(mqtt.CLASSIC_SHADOWS)
+    assert {item.shadow for item in replies} == set(mqtt.CLASSIC_SHADOWS)
+    assert {topic for topic, _, _ in broker.published} == {
+        "$aws/things/fixture-robot/shadow/get",
+        "$aws/things/fixture-robot/shadow/name/rw-constatus/get",
+    }
+    with pytest.raises(ProtocolError, match="Incomplete MQTT"):
+        MqttProfile.from_session(session, 0, classic_robot="foreign-device")
+
+
 LIVE_TOPIC = "fixture-irbt/things/fixture-robot/livemap/update"
 
 

@@ -6,6 +6,8 @@ Control modern Roomba robots managed by the **Roomba Home** app. Follow
 cleaning missions, pick rooms or saved zones from an interactive floor plan,
 and use robot and dock readings in Home Assistant automations. The integration
 uses Roomba's own cloud services for device data and control.
+The same account also supports basic vacuum controls for the Roomba 981
+from **iRobot Home (Classic)**. [Classic controls](docs/usage.md#classic-roomba-controls)
 
 ## Quick start
 
@@ -19,8 +21,9 @@ first-clean checklist, and the archived dock timeline and emptying counts.
    also covers installing without HACS. [Installation and troubleshooting](docs/installation.md)
 2. Restart Home Assistant. Open **Settings → Devices & services → Add
    integration** and select **Roomba Home**.
-3. Enter the account credentials you use in Roomba Home and a two-letter
-   country code, such as `ES`. Select the robots you want to manage.
+3. Enter your iRobot account credentials and a two-letter country code,
+   such as `ES`. Both supported families appear in the same robot selector.
+   Existing installations can add a Classic robot from the integration options.
 4. Open a robot's device page to find its vacuum, next-cleaning controls,
    sensors, and linked dock. Enable maps in the integration options if you
    want the interactive dashboard.
@@ -294,7 +297,7 @@ the map and last updated its revision. [Floor dates and automation example](docs
 
 1. Enable **Show saved floor plans and live room updates** in the integration
    options. This also creates the native floor plan image and live room sensors.
-2. Add `/roomba_home/roomba-home-map-card.js?v=0.105.2` as a **JavaScript module**
+2. Add `/roomba_home/roomba-home-map-card.js?v=0.106.0` as a **JavaScript module**
    in **Settings → Dashboards → Resources**. Update the version in the URL after each upgrade. Enable Advanced
    Mode in your user profile if Resources is hidden. [Home Assistant resource setup](https://contributors.home-assistant.io/frontend/custom-ui/resources/)
 3. Add a manual card with your robot's vacuum entity.

@@ -4,15 +4,17 @@ import hashlib
 from dataclasses import asdict
 
 import voluptuous as vol
+from aiohttp import ClientError
 from homeassistant import config_entries
 from homeassistant.const import CONF_COUNTRY, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .compatibility import CLASSIC_MODEL
 from .const import CONF_PROFILE, CONF_ROBOTS, CONF_SHOW_MAPS, DOMAIN, SUPPORTED_SKU, selected_robots
 from .core.client import RoombaClient
-from .core.errors import AuthenticationError, ProtocolError, RateLimited
+from .core.errors import AuthenticationError, ProtocolError, RateLimited, RoombaError
 from .core.models import AppProfile, LoginDetails
 from .core.transport import AiohttpTransport
 
@@ -25,13 +27,22 @@ async def validate_account(hass, values, profile):
         values[CONF_COUNTRY],
     )
     session = await client.ensure_session()
-    identity = session.raw["credentials"].get("CognitoId")
-    if not isinstance(identity, str) or not identity:
-        raise ProtocolError("Stable account identity is missing")
+    identity = session.account_id
+    inventory = dict(session.raw["robots"])
+    try:
+        classic = await client.classic_client().ensure_same_account_session(session)
+    except RoombaError, ClientError, OSError:
+        pass
+    else:
+        inventory.update(
+            (key, details)
+            for key, details in classic.raw["robots"].items()
+            if details.get("sku") == CLASSIC_MODEL
+        )
     robots = {
         k: v.get("name") or "Roomba"
-        for k, v in session.raw["robots"].items()
-        if v.get("sku") == SUPPORTED_SKU
+        for k, v in inventory.items()
+        if v.get("sku") in (SUPPORTED_SKU, CLASSIC_MODEL)
     }
     return hashlib.sha256(identity.encode()).hexdigest(), robots
 

@@ -2037,6 +2037,36 @@ async def test_compact_preview_availability_never_hides_robot_status(
     assert result["map_preview"] is None
 
 
+async def test_classic_overview_shows_reported_state_without_map_or_routines(
+    configured, hass_ws_client
+):
+    robot_id = "fixture-0"
+    robot = configured.data[robot_id]
+    configured.async_set_updated_data(
+        {
+            robot_id: replace(
+                robot,
+                sku="R981040",
+                capabilities=replace(robot.capabilities, persistent_maps=False),
+            )
+        }
+    )
+    client = await hass_ws_client()
+    await client.send_json(
+        {
+            "id": 1,
+            "type": "roomba_home/robot_overview",
+            "entity_id": ENTITY,
+            "include_preview": True,
+        }
+    )
+    result = (await client.receive_json())["result"]
+    assert result["robot_status"]["battery_pct"] == robot.battery
+    assert result["map_preview"] is None
+    assert result["can_select_routine"] is False
+    assert result["can_clean_everywhere"] is True
+
+
 async def test_robot_overview_is_available_without_maps_and_reuses_the_current_account_state(
     hass, configured, hass_ws_client, hass_admin_user
 ):

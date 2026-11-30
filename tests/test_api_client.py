@@ -588,6 +588,36 @@ async def test_valid_session_is_reused_without_discovery_or_relogin():
     assert len(h.calls) == 3
 
 
+@pytest.mark.parametrize("classic_identity", ["same-account", "other-account"])
+async def test_classic_uses_a_distinct_stable_client_and_checks_account_identity(classic_identity):
+    modern_responses = login_responses()
+    modern_responses[-1].data["credentials"]["CognitoId"] = "same-account"
+    classic_responses = login_responses()
+    classic_responses[-1].data["credentials"]["CognitoId"] = classic_identity
+    transport = FakeHttp(modern_responses + classic_responses)
+    modern = client(transport)
+    classic = modern.classic_client()
+    assert classic.profile == modern.classic_client().profile
+    primary = await modern.ensure_session()
+    if classic_identity == "same-account":
+        secondary = await classic.ensure_same_account_session(primary)
+        assert secondary is await classic.ensure_same_account_session(primary)
+        assert secondary is not primary
+    else:
+        with pytest.raises(ProtocolError, match="different account"):
+            await classic.ensure_same_account_session(primary)
+    assert len(transport.calls) == 6
+    primary_request, classic_request = (json.loads(transport.calls[i][3]) for i in (2, 5))
+    assert primary_request["app_id"] != classic_request["app_id"]
+    assert classic_request["app_id"].startswith("ANDROID-")
+    assert len(classic_request["app_info"]["device_id"]) == 16
+    assert classic_request["app_info"]["version"] == "7.18.0"
+    assert classic_request["authorizer_params"] == {"devices_per_token": 5}
+    assert classic_request["assume_robot_ownership"] == "0"
+    assert classic_request["skip_ownership_check"] == "0"
+    assert classic_request["gigya"] == primary_request["gigya"]
+
+
 async def test_concurrent_session_requests_share_one_login():
     h = FakeHttp(login_responses())
     c = client(h)

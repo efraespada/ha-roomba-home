@@ -3,6 +3,7 @@
 from homeassistant.components.button import ButtonDeviceClass, ButtonEntity
 from homeassistant.const import EntityCategory
 
+from .compatibility import CLASSIC_MODEL
 from .coordinator import dock_snapshot
 from .core.actions import Command
 from .core.capabilities import SkipCapability
@@ -20,6 +21,8 @@ DOCK_BUTTONS = {
 
 async def async_setup_entry(hass, entry, async_add_entities):
     def candidates(state):
+        if state.sku == CLASSIC_MODEL:
+            return
         yield "reboot_robot", RoombaRebootRobot
         if state.capabilities.cleaning.modes:
             yield "reset_cleaning_profile", RoombaResetProfile
